@@ -76,36 +76,13 @@ static void EmitImageTrace(const string &fullPath, ADDRINT low, ADDRINT high, bo
   }
 }
 
-static void OnIoRuleCall(THREADID, const IoActivityRule *rule, ADDRINT a0, ADDRINT a1, ADDRINT a2, ADDRINT a3) {
-  UINT32 osTid = (UINT32)PIN_GetTid();
-
-  std::ostringstream json;
-  json << "{\"ev\":\"io\""
-       << ",\"tid\":" << osTid
-       << ",\"api\":\"" << JsonEscape(rule->func) << "\""
-       << ",\"group\":\"" << JsonEscape(rule->group) << "\""
-       << ",\"kind\":\"" << JsonEscape(rule->kind) << "\""
-       << ",\"a0\":\"" << HexAddr(a0) << "\""
-       << ",\"a1\":\"" << HexAddr(a1) << "\""
-       << ",\"a2\":\"" << HexAddr(a2) << "\""
-       << ",\"a3\":\"" << HexAddr(a3) << "\""
-       << "}";
-  AppendChunkedLine(&gIoLog, json.str());
-
-  std::ostringstream oss;
-  oss << "IO:" << osTid << "," << rule->func << "," << rule->group << "," << rule->kind
-      << "," << HexAddr(a0) << "," << HexAddr(a1) << "," << HexAddr(a2) << "," << HexAddr(a3) << "\n";
-  WriteGlobalTrace(oss.str());
-}
-
 static bool InstallIoHook(IMG img, const IoActivityRule *rule) {
   RTN rtn = RTN_FindByName(img, rule->func.c_str());
   if (!RTN_Valid(rtn)) return false;
+  io_counts::Counter *counter = io_counts::Register(*rule);
   RTN_Open(rtn);
-  RTN_InsertCall(rtn, IPOINT_BEFORE, (AFUNPTR)OnIoRuleCall, IARG_THREAD_ID, IARG_PTR, rule,
-                 IARG_FUNCARG_ENTRYPOINT_VALUE, 0, IARG_FUNCARG_ENTRYPOINT_VALUE, 1,
-                 IARG_FUNCARG_ENTRYPOINT_VALUE, 2, IARG_FUNCARG_ENTRYPOINT_VALUE, 3,
-                 IARG_END);
+  RTN_InsertCall(rtn, IPOINT_BEFORE, (AFUNPTR)io_counts::Increment,
+                 IARG_FAST_ANALYSIS_CALL, IARG_PTR, counter, IARG_END);
   RTN_Close(rtn);
   return true;
 }
@@ -149,9 +126,9 @@ static VOID OnImgLoad(IMG img, VOID *) {
     std::ostringstream managed;
     managed << "{\"ev\":\"managed_exe\""
             << ",\"path\":\"" << JsonEscape(fullPath) << "\""
-            << ",\"note\":\"CLR header detected; RTN hooks skipped to avoid IPOINT_AFTER conflict with .NET GC stack-walker\"}";
+            << ",\"note\":\"CLR header detected\"}";
     AppendChunkedLine(&gImageLog, managed.str());
-    if (KnobDebug.Value()) LogDebug("image", DebugLogBuilder(".NET managed binary detected — RTN hooks disabled").Field("path", fullPath));
+    if (KnobDebug.Value()) LogDebug("image", DebugLogBuilder(".NET managed binary detected").Field("path", fullPath));
   }
 
   InstallTrackedImageHooks(img, baseLower, trackedImage);

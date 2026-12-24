@@ -8,7 +8,8 @@ naming everywhere; everything lives flat at the top of -out_dir:
                                              (one-shot at end-of-run)
     loop_<N>.json                          - per-loop control-flow meta
     loop_<N>.bin                           - per-loop body bytes
-    io_events_<N>.jsonl                    - chunked I/O API events
+    io_events_<N>.jsonl                    - legacy chunked I/O API events
+    io_summary_<N>.jsonl                   - cumulative I/O checkpoints
     crypto_events_<N>.jsonl                - chunked crypto API events
     key_residue_snapshots_<N>.jsonl        - chunked key-birth index
     crypto_<N>.bin                         - key-birth memory snapshot
@@ -24,19 +25,17 @@ import json
 import os
 import re
 
+from .common import io_summary
+from .key_flow import crypto_summary
+from .key_flow.handle_lifetime import has_effect
+
 
 def _read_json(path: str):
-    # empty/corrupt JSON file no longer aborts the whole
-    # trace. Some PinTool runs emit a zero-byte meta file when the loop
-    # finishes before the meta is fully written (trace_Crypted reproducer).
-    # Treat empty / unparseable as "no meta" rather than fatal.
+    # Treat incomplete metadata as missing.
     if not os.path.isfile(path):
         return None
     try:
-        # errors="replace" so a stray non-UTF-8 byte (e.g. a CP949 path fragment
-        # or a truncated multibyte sequence from a mid-write PinTool crash) degrades
-        # to a replacement char rather than raising UnicodeDecodeError and aborting
-        # the whole trace; UnicodeDecodeError is also caught defensively.
+        # Keep readable fields when paths contain invalid UTF-8.
         with open(path, "r", encoding="utf-8", errors="replace") as f:
             txt = f.read().strip()
             if not txt:
@@ -46,32 +45,80 @@ def _read_json(path: str):
         return None
 
 
-def _read_jsonl(path: str) -> list[dict]:
-    if not os.path.isfile(path):
-        return []
-    rows: list[dict] = []
-    # errors="replace" so a single line with invalid UTF-8 does not raise during
-    # iteration (decoding happens in `for line in f`, outside the per-line try);
-    # such a line simply fails json.loads below and is skipped, not fatal.
-    with open(path, "r", encoding="utf-8", errors="replace") as f:
+def _invalid_constant(value):
+    raise ValueError("Non-finite JSON number")
+
+
+_INVALID_UTF8 = re.compile(r"[\udc80-\udcff]")
+
+
+def _jsonl_rows(path, issues):
+    """Preserve usable objects and count bad records without logging payloads."""
+    decoder = json.JSONDecoder(parse_constant=_invalid_constant)
+    with open(path, encoding="utf-8-sig", errors="surrogateescape") as f:
         for line in f:
+            if not line.isascii() and _INVALID_UTF8.search(line):
+                issues["invalid_utf8_rows"] += 1
+                line = line.encode("utf-8", errors="surrogateescape").decode("utf-8", errors="replace")
             line = line.strip()
             if not line:
                 continue
             try:
-                rows.append(json.loads(line))
-            except json.JSONDecodeError:
+                row = decoder.decode(line)
+            except (ValueError, RecursionError):
+                issues["malformed_rows"] += 1
                 continue
+            if not isinstance(row, dict):
+                issues["non_object_rows"] += 1
+            elif row.get("_truncated"):
+                issues["truncated_rows"] += 1
+            else:
+                yield row
+
+
+def _read_stream(paths, base, stream_limits, *, max_chunks, max_rows):
+    issues = dict(malformed_rows=0, non_object_rows=0, truncated_rows=0, invalid_utf8_rows=0)
+    rows = []
+    opened = dropped = 0
+    for path in paths:
+        if opened >= max_chunks or (max_rows is not None and len(rows) >= max_rows):
+            break
+        opened += 1
+        for row in _jsonl_rows(path, issues):
+            if max_rows is not None and len(rows) >= max_rows:
+                dropped += 1
+            else:
+                rows.append(row)
+    if stream_limits is not None:
+        at_cap = max_rows is not None and len(rows) >= max_rows
+        unread = len(paths) - opened
+        # Reaching an exact row cap alone does not prove loss.
+        stream_limits[base] = {
+            "limit_reached": at_cap or len(paths) > max_chunks,
+            "row_limit_reached": at_cap,
+            "skipped_chunks": max(0, len(paths) - max_chunks),
+            "unread_chunks": unread,
+            "rows_dropped": dropped,
+            "partial": bool(unread or dropped or any(issues.values())),
+            **issues,
+        }
     return rows
 
 
-# Numeric-suffix matcher used to assemble chunked streams in order.
+def _read_jsonl(path: str, *, stream_limits: dict | None = None) -> list[dict]:
+    if not os.path.isfile(path):
+        return []
+    base = os.path.splitext(os.path.basename(path))[0]
+    return _read_stream([path], base, stream_limits, max_chunks=1, max_rows=None)
+
+
 _CHUNK_FILE_RE = re.compile(r"^(?P<base>.+)_(?P<n>\d+)\.jsonl$")
 
 
 def _read_jsonl_chunks(trace_dir: str, base: str,
                         max_chunks: int = 2000,
-                        max_rows: int = 1_000_000) -> list[dict]:
+                        max_rows: int = 1_000_000, *,
+                        stream_limits: dict | None = None) -> list[dict]:
     """Concatenate every `<base>_<N>.jsonl` chunk under `trace_dir` in
     ascending N order.  Returns [] when none exist (so callers can still
     iterate without guarding).
@@ -79,14 +126,12 @@ def _read_jsonl_chunks(trace_dir: str, base: str,
     Guard: some ransomware floods file I/O, so the PinTool
     emits tens of thousands of 128KB chunks (trace_Clay/BlackOut had ~45-50k
     io_events chunks). Reading them all OOMs/freezes the host. We cap at
-    `max_chunks` files AND `max_rows` accumulated rows, then stop and append a
-    truncation marker. Loop analysis is UNAFFECTED (loops live in separate
-    loop_<N>.json/.bin files); only the IO/crypto event aggregate becomes a
-    representative prefix for these pathological traces."""
-    if not os.path.isdir(trace_dir):
-        return []
+    `max_chunks` files and `max_rows` accumulated rows. Record any limit
+    separately from the events. An exact row-cap hit alone cannot prove
+    data loss. Count dropped rows only within chunks we actually opened.
+    """
     pairs: list[tuple[int, str]] = []
-    for name in os.listdir(trace_dir):
+    for name in os.listdir(trace_dir) if os.path.isdir(trace_dir) else ():
         m = _CHUNK_FILE_RE.match(name)
         if not m:
             continue
@@ -98,59 +143,50 @@ def _read_jsonl_chunks(trace_dir: str, base: str,
             continue
         pairs.append((n, os.path.join(trace_dir, name)))
     pairs.sort(key=lambda p: p[0])
-    rows: list[dict] = []
-    for idx, (_, p) in enumerate(pairs):
-        if idx >= max_chunks or len(rows) >= max_rows:
-            rows.append({"_truncated": True, "_base": base,
-                         "_total_chunks": len(pairs), "_read_chunks": idx,
-                         "_read_rows": len(rows)})
-            break
-        rows.extend(_read_jsonl(p))
-        # post-extend check ensures a single fat chunk
-        # cannot blow past max_rows by tens of thousands of rows. Truncate
-        # rows to exactly max_rows so the OOM guard is tight, not approximate.
-        if len(rows) >= max_rows:
-            del rows[max_rows:]
-            rows.append({"_truncated": True, "_base": base,
-                         "_total_chunks": len(pairs),
-                         "_read_chunks": idx + 1,
-                         "_read_rows": len(rows)})
-            break
-    # Drop internal truncation markers from the event stream — they are bookkeeping,
-    # not real events, and were miscounted as synthetic '?' entries by the io/crypto
-    # summarizers. No consumer reads the marker (grep-confirmed).
-    return [r for r in rows if not r.get("_truncated")]
+    return _read_stream([path for _, path in pairs], base, stream_limits,
+                        max_chunks=max_chunks, max_rows=max_rows)
+
+
+def read_io_checkpoint(trace_dir, *, done=None):
+    if done is None:
+        done = _read_json(os.path.join(trace_dir, "ransomflow_done.json")) or {}
+    summary, limits = io_summary.read_checkpoint(trace_dir)
+    if "io_summary_version" in done:
+        version = done["io_summary_version"]
+        if type(version) is not int or version != 1:
+            raise ValueError("Unsupported I/O summary version")
+        if summary is None:
+            raise ValueError("Missing promised I/O summary")
+        if done.get("io_summary_final") is not True:
+            limits.update(partial=True, limit_reached=True)
+    return summary, limits
+
+
+def read_io(trace_dir, stream_limits, *, done=None):
+    """Return legacy rows or a precomputed summary, never both."""
+    summary, limits = read_io_checkpoint(trace_dir, done=done)
+    if summary is not None:
+        stream_limits["io_events"] = limits
+        return [], summary
+    return _read_jsonl_chunks(trace_dir, "io_events", stream_limits=stream_limits), None
 
 
 def _hex_int(v) -> int:
-    # original ternary had identical branches on both sides
-    # (both int(s, 16)) making the no-0x branch dead code. Fix: numbers
-    # without a 0x prefix are now parsed as decimal. Keep 0x/0X parsing as hex.
-    # reject bool (subclass of int that would silently
-    # become 0/1), accept str/int only; coerce other numeric types (numpy
-    # int64, float from sci-notation) via best-effort int() before bailing.
-    if isinstance(v, bool):
-        return 0
-    if isinstance(v, int):
-        return v
-    if isinstance(v, float):
-        try:
-            return int(v)
-        except (ValueError, OverflowError):
-            return 0
+    """Read Pin HexAddr fields. Even digit-only strings are hexadecimal.
+
+    JSON integers are already numeric. Keep zero as the missing/invalid
+    address sentinel and do not apply this conversion to decimal counters.
+    """
+    if type(v) is int:
+        return v if 0 <= v <= 0xffffffffffffffff else 0
     if not isinstance(v, str):
-        try:
-            return int(v)
-        except (TypeError, ValueError):
-            return 0
-    s = v.strip()
-    try:
-        return int(s, 16) if s.lower().startswith("0x") else int(s, 10)
-    except (ValueError, TypeError):
         return 0
+    s = v.strip()
+    if not re.fullmatch(r"(?:0[xX])?[0-9a-fA-F]{1,16}", s):
+        return 0
+    return int(s, 16)
 
 
-# Matches the canonical `loop_<N>.json` naming used by the PinTool.
 _LOOP_FILE_RE = re.compile(r"^loop_(\d+)\.json$")
 
 
@@ -167,74 +203,258 @@ def discover_loop_metas(trace_dir: str) -> dict[int, str]:
     return out
 
 
-def load_loop(trace_dir: str, loop_id: int, meta_path: str) -> dict:
-    meta = _read_json(meta_path) or {}
+def _check_snapshot_channel(trace_dir, name, prefix):
+    """A reduced run may reference only its own direct snapshot files."""
+    if name is None or name == "":
+        return
+    if (not isinstance(name, str) or not re.fullmatch(prefix + r"_[0-9]+\.bin", name)
+            or os.path.islink(os.path.join(trace_dir, name))):
+        raise ValueError(f"Invalid {prefix} snapshot reference for ablation")
+
+
+def load_loop(trace_dir: str, loop_id: int, meta_path: str, *, isolated=False) -> dict:
+    meta = _read_json(meta_path)
+    if not isinstance(meta, dict) or not meta:
+        meta = {"snapshot_issue": "invalid_metadata"}
     meta.setdefault("loop_id", loop_id)
-    # Prefer the `snapshot_file` field the PinTool embeds in the meta JSON;
-    # fall back to the canonical `loop_<N>.bin` name when absent.
     snap_name = meta.get("snapshot_file") or f"loop_{loop_id}.bin"
+    if isolated:
+        _check_snapshot_channel(trace_dir, snap_name, "loop")
+        # Addressed calls describe code structure. Do not retain API names.
+        for ref in meta.get("control_transfer_refs") or ():
+            if isinstance(ref, dict):
+                ref.pop("target_symbol", None)
+    if not isinstance(snap_name, str) or "\x00" in snap_name:
+        meta["snapshot_issue"] = "invalid_snapshot_name"
+        snap_name = f"loop_{loop_id}.bin"
     snap_path = os.path.join(trace_dir, snap_name)
     snap_bytes = b""
     if os.path.isfile(snap_path):
         with open(snap_path, "rb") as f:
             snap_bytes = f.read()
     meta["_snapshot_path"] = snap_path
-    meta["_snapshot_bytes"] = snap_bytes
     meta["header_int"]   = _hex_int(meta.get("header"))
     meta["backedge_int"] = _hex_int(meta.get("backedge"))
     meta["loop_end_int"] = _hex_int(meta.get("loop_end"))
+    # Keep metadata for diagnostics but withhold inconsistent bytes.
+    meta["snapshot_actual_bytes"] = len(snap_bytes)
+    meta["snapshot_issue"] = meta.get("snapshot_issue") or _snapshot_issue(meta, len(snap_bytes))
+    meta["_snapshot_bytes"] = b"" if meta["snapshot_issue"] else snap_bytes
     return meta
 
 
-def load_bundle(trace_dir: str) -> dict:
-    """Read every artifact under `trace_dir`. Missing files are tolerated;
-    every consumer downstream guards on the field being present."""
+def _counter(value) -> int | None:
+    """IDs and counts are decimal even when Pin writes addresses in hex."""
+    if isinstance(value, str) and re.fullmatch(r"[0-9]{1,20}", value):
+        value = int(value)
+    return value if type(value) is int and 0 <= value <= 0xffffffffffffffff else None
+
+
+def snapshot_status(loop: dict) -> str:
+    """Keep failed capture attempts separate from the measured loop population."""
+    if loop.get("snapshot_written") is False or loop.get("snapshot_complete") is False:
+        return "incomplete"
+    return "invalid" if loop.get("snapshot_issue") else "valid"
+
+
+def _snapshot_issue(meta: dict, actual: int) -> str:
+    """Check independently declared byte counts and the half-open address range."""
+    problems = []
+    if not actual:
+        problems.append("empty_snapshot")
+    if meta.get("snapshot_written") is False:
+        problems.append("snapshot_not_written")
+    if meta.get("snapshot_complete") is False:
+        problems.append("partial_snapshot")
+    for field in ("snapshot_bytes", "range_size"):
+        if field in meta and _counter(meta[field]) != actual:
+            problems.append(field + "_mismatch")
+    start, end = meta["header_int"], meta["loop_end_int"]
+    if "header" in meta and "loop_end" in meta:
+        if not 0 < start < end or end - start != actual:
+            problems.append("address_range_mismatch")
+    if start and actual and "backedge" in meta:
+        if not start <= meta["backedge_int"] < start + actual:
+            problems.append("backedge_out_of_range")
+    return ",".join(problems)
+
+
+def legacy_images(events):
+    """Project only module metadata from older traces without an image stream."""
+    fields = ("path", "low", "high", "main", "bitness", "image_bitness")
+    return [{k: event[k] for k in fields if k in event}
+            for event in events if event.get("ev") == "img"
+            and isinstance(event.get("path"), str) and event["path"]]
+
+
+def _process_bitness(info: dict, images: list[dict]) -> tuple[int, str] | None:
+    """Identify a process from its own metadata and loaded Windows images.
+
+    A low main-image base does not imply x86. A random DLL with a high
+    address is also insufficient to decide the mode of a low-address loop.
+    """
+    for field in ("bitness", "image_bitness", "process_bitness"):
+        bits = _counter(info.get(field))
+        if bits in (32, 64):
+            return bits, "proc_info." + field
+    main_modes = set()
+    system_modes = set()
+    for image in images:
+        if not isinstance(image, dict):
+            continue
+        low = _hex_int(image.get("low"))
+        if image.get("main") in (True, 1):
+            bits = _counter(image.get("bitness")) or _counter(image.get("image_bitness"))
+            if bits in (32, 64):
+                main_modes.add((bits, "main_image.bitness"))
+            elif low > 0xffffffff:
+                main_modes.add((64, "main_image.high_va"))
+        path = str(image.get("path") or "").replace("\\", "/").lower()
+        if path.endswith("/system32/ntdll.dll") and low > 0xffffffff:
+            system_modes.add((64, "ntdll.high_va"))
+        elif path.endswith("/syswow64/ntdll.dll") and 0 < low <= 0xffffffff:
+            system_modes.add((32, "ntdll.syswow64"))
+    choices = main_modes or system_modes
+    if len({bits for bits, _ in choices}) == 1:
+        return min(choices)
+    return None
+
+
+def _merge_loop_summaries(loops: dict[int, dict], events: list[dict],
+                          pid: int | None = None) -> None:
+    """Join only unambiguous summaries for the same capture and address range."""
+    matches: dict[int, dict | None] = {}
+    for ev in events:
+        if not isinstance(ev, dict):
+            continue
+        if pid is not None and "pid" in ev and _counter(ev["pid"]) != pid:
+            continue
+        lid = _counter(ev.get("loop_id"))
+        if lid is None or lid not in loops:
+            continue
+        loop = loops[lid]
+        if _counter(loop.get("loop_id")) != lid:
+            continue
+        start, end = loop["header_int"], loop["loop_end_int"]
+        if not 0 < start < end:
+            continue
+        if (_hex_int(ev.get("header")), _hex_int(ev.get("loop_end"))) != (start, end):
+            continue
+        if "backedge" in ev and "backedge" in loop:
+            if not loop["backedge_int"] or _hex_int(ev["backedge"]) != loop["backedge_int"]:
+                continue
+        if any(_counter(ev[k]) != _counter(loop[k]) for k in ("thread_id", "pin_thread_id")
+               if k in ev and k in loop):
+            continue
+        # Conflicting rows must not make the result depend on input order.
+        if lid in matches and matches[lid] != ev:
+            matches[lid] = None
+        else:
+            matches[lid] = ev
+
+    for lid, ev in matches.items():
+        if ev is None:
+            continue
+        loop = loops[lid]
+        capture = _counter(loop.get("iteration_at_capture"))
+        if "capture_iteration" in ev:
+            source_capture = _counter(ev["capture_iteration"])
+            if source_capture is None or (capture is not None and source_capture != capture):
+                continue
+            capture = source_capture
+        reported = _counter(ev.get("total_iterations"))
+        legacy = _counter(ev.get("iterations"))
+        if reported is not None:
+            # The initial total can still equal the count at capture.
+            loop["reported_total_iterations"] = reported
+            if (capture is not None and reported >= capture
+                    and (ev.get("iterations_final") is True or
+                         ("iterations_final" not in ev and reported > capture))):
+                loop["final_iterations"] = reported
+        elif legacy is not None and (capture is None or legacy >= capture):
+            loop["final_iterations"] = legacy
+        threads = _counter(ev.get("thread_count"))
+        if threads is not None:
+            loop["thread_count_seen"] = threads
+
+
+def _module_summary(legacy, images, source):
+    """Prefer an explicit legacy summary. Count distinct Windows DLL paths per PID."""
+    if legacy.get("dlls") or _counter(legacy.get("dll_count")):
+        entries = legacy.get("dlls") or []
+        return entries, legacy.get("dll_count") or len(entries), "loaded_dlls"
+    dlls = {}
+    for row in images:
+        path = row.get("path")
+        if row.get("main") or not isinstance(path, str) or not path.lower().endswith(".dll"):
+            continue
+        norm = path.replace("\\", "/")
+        record = dlls.setdefault(norm.casefold(), {"path": path, "base_name": norm.rsplit("/", 1)[-1]})
+        if isinstance(row.get("crypto"), bool):
+            record["crypto"] = row["crypto"] or record.get("crypto", False)
+    if images:
+        return list(dlls.values()), len(dlls), source
+    if legacy.get("dlls") == [] or _counter(legacy.get("dll_count")) == 0:
+        return [], 0, "loaded_dlls"
+    return [], None, "unavailable"
+
+
+def load_bundle(trace_dir: str, *, include_loops=True, include_key_flow=True) -> dict:
+    """Keep process metadata and file activity common to both analysis axes."""
     trace_dir = os.path.abspath(trace_dir)
     if not os.path.isdir(trace_dir):
         raise FileNotFoundError(trace_dir)
 
     loaded_dlls = _read_json(os.path.join(trace_dir, "loaded_dlls.json")) or {}
-    # loop_events.jsonl is still one-shot (written by
-    # WriteLoopCaptureSummaries at end-of-run), so a single _read_jsonl
-    # is correct here.  Streaming JSONL outputs use chunked files
-    # `<name>_<N>.jsonl`, gathered in numeric order.
-    loop_events    = _read_jsonl(os.path.join(trace_dir, "loop_events.jsonl"))
-    io_events      = _read_jsonl_chunks(trace_dir, "io_events")
-    crypto_events  = _read_jsonl_chunks(trace_dir, "crypto_events")
-    keybirth_snaps = _read_jsonl_chunks(trace_dir, "key_residue_snapshots")
-    images         = _read_jsonl_chunks(trace_dir, "images")
-    done           = _read_json(os.path.join(trace_dir, "ransomflow_done.json")) or {}
+    # Loop summaries use one file. Event streams use numbered chunks.
+    stream_limits = {}
+    loop_events = (_read_jsonl(os.path.join(trace_dir, "loop_events.jsonl"),
+                               stream_limits=stream_limits) if include_loops else [])
+    done = _read_json(os.path.join(trace_dir, "ransomflow_done.json")) or {}
+    io_events, io_counts = read_io(trace_dir, stream_limits, done=done)
+    if io_counts is None and not (include_loops and include_key_flow):
+        # Match cumulative I/O checkpoints even on legacy event streams.
+        for row in io_events:
+            row.pop("loop_id", None)
+        io_counts = io_summary.summarize(io_events)
+        io_events = []
+    crypto_events, keybirth_snaps = [], []
+    if include_key_flow:
+        crypto_events = _read_jsonl_chunks(trace_dir, "crypto_events", stream_limits=stream_limits)
+        snapshots = _read_jsonl_chunks(trace_dir, "key_residue_snapshots", stream_limits=stream_limits)
+        keybirth_snaps = [crypto_summary.canonical_event(row) for row in snapshots if has_effect(row)]
+        crypto_events = crypto_summary.normalize_events(crypto_events)
+        if not include_loops:
+            for row in keybirth_snaps:
+                _check_snapshot_channel(trace_dir, row.get("snapshot_file"), "crypto")
+            for events in (crypto_events, keybirth_snaps):
+                for event in events:
+                    for field in tuple(event):
+                        if field.startswith("loop_"):
+                            del event[field]
+    images         = _read_jsonl_chunks(trace_dir, "images", stream_limits=stream_limits)
+    image_source = "images" if images else "legacy_images"
+    if not images:
+        # Old collectors multiplex image records with API rows. Retain only
+        # the fields used for module boundaries and instruction decoding.
+        images = legacy_images(crypto_events if include_key_flow else
+                               _read_jsonl_chunks(trace_dir, "crypto_events"))
+    dlls, dll_count, dll_source = _module_summary(loaded_dlls, images, image_source)
 
-    # proc_info.json sits one level down under proc_<pid>/. Both the
-    # trace-root path (`<trace>/ransomflow_done.json`'s image field) and
-    # the per-proc `proc_info.json:image` field carry the same absolute
-    # path the PinTool attached to. Surface them on the bundle so the
-    # sample binary basename is available for report headers.
-    #
-    # Two cases the caller may pass us:
-    #   (a) trace-root layout: trace_dir contains proc_<PID>/ subdirs,
-    #       each holding its proc_info.json.
-    #   (b) per-proc layout: trace_dir IS a proc_<PID>/ directory and
-    #       holds proc_info.json directly (multi-process fan-out passes
-    #       each proc_<PID>/ dir as trace_dir independently).
+    # Read process metadata from either a trace root or a single PID directory.
     proc_infos: dict[str, dict] = {}
+    direct_pi = None
     if os.path.isdir(trace_dir):
-        # Case (b): proc_info.json directly in trace_dir.
         direct_pi_path = os.path.join(trace_dir, "proc_info.json")
         direct_pi = _read_json(direct_pi_path)
         if direct_pi:
-            # prefer the PID embedded in proc_info.json
-            # rather than munging trace_dir basename. basename() on paths
-            # like 'C:\\traces\\' (drive root with trailing sep) returns ''
-            # and the proc_self fallback then collides when multiple bundles
-            # are merged. Embedded pid is authoritative.
+            # Prefer the recorded PID over the directory name.
             embedded_pid = direct_pi.get("pid") or direct_pi.get("PID")
             if embedded_pid is not None:
                 key = f"proc_{embedded_pid}"
             else:
                 key = os.path.basename(os.path.normpath(trace_dir)) or "proc_self"
             proc_infos[key] = direct_pi
-        # Case (a): proc_<PID>/ subdirs.
         for entry in os.listdir(trace_dir):
             if not entry.startswith("proc_"):
                 continue
@@ -251,33 +471,34 @@ def load_bundle(trace_dir: str) -> dict:
     if not main_exe_from_proc:
         main_exe_from_proc = done.get("image")
 
-    metas_by_id = discover_loop_metas(trace_dir)
+    metas_by_id = discover_loop_metas(trace_dir) if include_loops else {}
+    # Infer bitness only from the process that owns the snapshots.
+    mode = _process_bitness(direct_pi or {}, images) if metas_by_id else None
     loops: dict[int, dict] = {}
     for lid, path in metas_by_id.items():
-        loops[lid] = load_loop(trace_dir, lid, path)
+        loops[lid] = load_loop(trace_dir, lid, path, isolated=not include_key_flow)
+        if mode:
+            loops[lid]["_process_bitness"], loops[lid]["_bitness_source"] = mode
 
-    # Merge final iteration count from loop_events into per-loop meta when
-    # available. The PinTool writes meta at capture time (iter==4) but
-    # rewrites loop_events with the post-thread-exit total — the latter is
-    # what classifiers should consume as "iters".
-    for ev in loop_events:
-        lid = ev.get("loop_id")
-        if lid in loops:
-            loops[lid]["final_iterations"] = ev.get("iterations")
-            loops[lid]["thread_count_seen"] = ev.get("thread_count")
+    if include_loops:
+        proc = re.fullmatch(r"proc_(\d+)", os.path.basename(trace_dir))
+        _merge_loop_summaries(loops, loop_events, int(proc[1]) if proc else _counter(done.get("pid")))
 
     return {
         "trace_dir":      trace_dir,
         "main_exe":       loaded_dlls.get("main_exe") or main_exe_from_proc,
-        "dlls":           loaded_dlls.get("dlls") or [],
-        "dll_count":      loaded_dlls.get("dll_count") or 0,
+        "dlls":           dlls,
+        "dll_count":      dll_count,
+        "dll_source":     dll_source,
         "images":         images,
         "proc_infos":     proc_infos,
         "loops":          loops,
         "loop_events":    loop_events,
         "io_events":      io_events,
+        **({"io_summary": io_counts} if io_counts is not None else {}),
         "crypto_events":  crypto_events,
         "keybirth_snapshots": keybirth_snaps,
+        "stream_limits": stream_limits,
         "runtime_seconds":         done.get("runtime_seconds"),
         "peak_working_set_bytes":  done.get("peak_working_set_bytes"),
     }

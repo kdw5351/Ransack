@@ -7,6 +7,9 @@
       "set": "order-invariant set membership (all required must appear)",
       "any": "at least one of the listed mnemonics appears",
       "ratio": "fraction of an opcode within total instructions",
+      "aes_shape": "require a recognized data-flow shape in a reachable loop cycle",
+      "native_proof": "require a verifier for the named family on a single connected instruction region",
+      "sha1_round": "require a SHA-1 round constant and rotation check within one straight-line region",
       "act": "filter on activity stats (Mem/R, Mem/W, calls, calc, xor)"
     },
     "labels_used": [
@@ -38,14 +41,23 @@
       "crypto.aes_mixcolumns",
       "crypto.aes_ni",
       "crypto.aes_software_sbox",
+      "crypto.aes_ttable",
+      "crypto.aria_round",
       "crypto.bignum_modexp",
       "crypto.bignum_montgomery",
+      "crypto.blowfish_round",
       "crypto.chacha_quarter",
+      "crypto.chacha_simd",
       "crypto.crc32_table",
       "crypto.des_feistel_round",
       "crypto.hmac_ipad_opad",
       "crypto.md5_round",
+      "crypto.rc4_round",
+      "crypto.rc5_round",
+      "crypto.rc6_round",
       "crypto.salsa20_quarter",
+      "crypto.salsa20_simd",
+      "crypto.sha1_round",
       "crypto.sha2_round",
       "crypto.tea_round",
       "crypto.xor_chain_double",
@@ -380,11 +392,16 @@
           "aesenclast",
           "aesdec",
           "aesdeclast",
-          "aeskeygenassist"
+          "aeskeygenassist",
+          "vaesenc",
+          "vaesenclast",
+          "vaesdec",
+          "vaesdeclast",
+          "vaeskeygenassist"
         ]
       },
       "confidence": 0.99,
-      "description": "Hardware AES round."
+      "description": "AES round or key expansion instruction on a reachable loop cycle."
     },
     {
       "name": "crypto.aes_software_sbox",
@@ -404,7 +421,7 @@
         "insts_min": 20
       },
       "confidence": 0.7,
-      "description": "Software AES SubBytes/T-table — multiple table lookups per round."
+      "description": "Provisional software AES site. A substitution and a field reduction in separate clusters of the same image are required."
     },
     {
       "name": "crypto.aes_mixcolumns",
@@ -430,7 +447,30 @@
         ]
       },
       "confidence": 0.7,
-      "description": "MixColumns: shift + xor + GF(2^8) reduction with 0x1b."
+      "description": "Provisional software AES site. Require complementary operations in non-overlapping regions."
+    },
+    {
+      "name": "crypto.aes_ttable",
+      "source": "FIPS-197 (Advanced Encryption Standard)",
+      "category": "crypto",
+      "match": {
+        "aes_shape": "word_table_round",
+        "any_mnem_count": [
+          ["xor", 12]
+        ]
+      },
+      "confidence": 0.7,
+      "description": "Inferred AES round from four word tables, byte-lane extraction and XOR mixing."
+    },
+    {
+      "name": "crypto.sha1_round",
+      "source": "FIPS-180-4 (Secure Hash Standard)",
+      "category": "crypto",
+      "match": {
+        "sha1_round": true
+      },
+      "confidence": 0.8,
+      "description": "SHA-1 round constants in 32-bit additions and schedule/state rotations within one straight-line region."
     },
     {
       "name": "crypto.sha2_round",
@@ -1602,6 +1642,90 @@
       "match": {},
       "confidence": 0.0,
       "description": "Fallback when no other pattern matches."
+    },
+    {
+      "name": "crypto.rc4_round",
+      "source": "Go crypto/rc4, XORKeyStream, lines 71–83",
+      "source_url": "https://go.dev/src/crypto/rc4/rc4.go#L71",
+      "related_yara": {"name": "rc4_ksa", "url": "https://github.com/kionactf/crypto-detection/blob/1b1c7bfede7133f097ed823bed64df92f4a4bc96/yararules/rc4/rc4_x64.yar#L2"},
+      "category": "crypto",
+      "match": {
+        "native_proof": "RC4"
+      },
+      "confidence": 0.65,
+      "description": "Dependent indices, reciprocal swaps in one permutation array and indexed output XOR."
+    },
+    {
+      "name": "crypto.rc5_round",
+      "source": "RFC 2040, section 6",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc2040.html#section-6",
+      "related_yara": {"name": "RC6_Constants (shared with RC5)", "url": "https://github.com/Yara-Rules/rules/blob/0f93570194a80d2f2032869055808b0ddcdfb360/crypto/crypto_signatures.yar#L299"},
+      "category": "crypto",
+      "match": {
+        "native_proof": "RC5"
+      },
+      "confidence": 0.65,
+      "description": "Linked word updates using XOR, rotation by the other word and subkey addition, or their inverse."
+    },
+    {
+      "name": "crypto.rc6_round",
+      "source": "Rivest et al., The RC6 Block Cipher, version 1.1, section 2.2",
+      "source_url": "https://www.grc.com/r%26d/rc6.pdf#page=3",
+      "related_yara": {"name": "RC6_Constants", "url": "https://github.com/Yara-Rules/rules/blob/0f93570194a80d2f2032869055808b0ddcdfb360/crypto/crypto_signatures.yar#L299"},
+      "category": "crypto",
+      "match": {
+        "native_proof": "RC6"
+      },
+      "confidence": 0.65,
+      "description": "Two state-derived products and crossed variable rotations in a four-word update."
+    },
+    {
+      "name": "crypto.blowfish_round",
+      "source": "Schneier, Description of a New Variable-Length Key, 64-Bit Block Cipher (Blowfish), Function F",
+      "source_url": "https://www.schneier.com/academic/archives/1994/09/description_of_a_new.html",
+      "related_yara": {"name": "BLOWFISH_Constants", "url": "https://github.com/Yara-Rules/rules/blob/0f93570194a80d2f2032869055808b0ddcdfb360/crypto/crypto_signatures.yar#L238"},
+      "category": "crypto",
+      "match": {
+        "native_proof": "Blowfish"
+      },
+      "confidence": 0.65,
+      "description": "Two dependent Feistel updates with four byte-indexed table reads and add, XOR, add mixing."
+    },
+    {
+      "name": "crypto.aria_round",
+      "source": "RFC 5794, sections 2.4.2 and 2.4.3",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc5794.html#section-2.4.2",
+      "related_yara": {"name": "ARIA_SB2", "url": "https://github.com/Yara-Rules/rules/blob/0f93570194a80d2f2032869055808b0ddcdfb360/crypto/crypto_signatures.yar#L1060"},
+      "category": "crypto",
+      "match": {
+        "native_proof": "ARIA"
+      },
+      "confidence": 0.65,
+      "description": "Four columns of substituted words linked by the ARIA diffusion and byte permutations."
+    },
+    {
+      "name": "crypto.chacha_simd",
+      "source": "RFC 8439, section 2.1",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc8439.html#section-2.1",
+      "related_yara": {"name": "ChaCha_rol_x64_openssl_SSE3", "url": "https://github.com/kionactf/crypto-detection/blob/1b1c7bfede7133f097ed823bed64df92f4a4bc96/yararules/chacha/chacha_x64.yar#L15"},
+      "category": "crypto",
+      "match": {
+        "native_proof": "ChaCha"
+      },
+      "confidence": 0.65,
+      "description": "Connected quarter-round in packed 32-bit lanes with the ChaCha rotation schedule."
+    },
+    {
+      "name": "crypto.salsa20_simd",
+      "source": "Bernstein, Salsa20 specification, section 3",
+      "source_url": "https://cr.yp.to/snuffle/spec.pdf#page=2",
+      "related_yara": {"name": "salsa20 (shared constant)", "url": "https://github.com/polymorf/findcrypt-yara/blob/044644b9c52ae3e7b2305bac15b0c12c9e31a282/findcrypt3.rules#L1564"},
+      "category": "crypto",
+      "match": {
+        "native_proof": "Salsa20"
+      },
+      "confidence": 0.65,
+      "description": "Connected quarter-round in packed 32-bit lanes with the Salsa20 rotation schedule."
     },
     {
       "name": "crypto.des_feistel_round",

@@ -11,6 +11,8 @@ public:
 
   void SkipWs() { while (pos_ < input_.size() && std::isspace((unsigned char)input_[pos_])) ++pos_; }
 
+  bool AtEnd() { SkipWs(); return pos_ == input_.size(); }
+
   bool Consume(char ch) {
     SkipWs();
     if (pos_ < input_.size() && input_[pos_] == ch) { ++pos_; return true; }
@@ -26,6 +28,7 @@ public:
     while (pos_ < input_.size()) {
       char ch = input_[pos_++];
       if (ch == '"') return true;
+      if (static_cast<unsigned char>(ch) < 0x20) return false;
       if (ch != '\\') { out->push_back(ch); continue; }
       if (pos_ >= input_.size()) return false;
 
@@ -40,6 +43,7 @@ public:
       case 'u': {
         if (pos_ + 4 > input_.size()) return false;
         string hex = input_.substr(pos_, 4);
+        for (char digit : hex) if (!std::isxdigit((unsigned char)digit)) return false;
         unsigned int code = 0;
         std::istringstream iss(hex);
         iss >> std::hex >> code;
@@ -151,6 +155,7 @@ static bool ParseCryptoKindToken(const string &kind, CryptoKind *out) {
 
 static bool ParseCryptoRuleObject(JsonParser *parser, CryptoApiRule *rule) {
   rule->dll.clear(); rule->func.clear();
+  bool hasKind = false;
   rule->kind = CRYPTO_KIND_NORMAL_OP;
   rule->in_buf_arg = -1; rule->in_len_arg = -1;
   rule->out_buf_arg = -1; rule->out_len_arg = -1;
@@ -173,6 +178,7 @@ static bool ParseCryptoRuleObject(JsonParser *parser, CryptoApiRule *rule) {
     } else if (key == "kind") {
       string kindToken;
       if (!parser->ParseString(&kindToken) || !ParseCryptoKindToken(kindToken, &rule->kind)) return false;
+      hasKind = true;
     } else if (key == "in_buf_arg")     { if (!parser->ParseInt(&rule->in_buf_arg))     return false; }
       else if (key == "in_len_arg")     { if (!parser->ParseInt(&rule->in_len_arg))     return false; }
       else if (key == "out_buf_arg")    { if (!parser->ParseInt(&rule->out_buf_arg))    return false; }
@@ -191,7 +197,10 @@ static bool ParseCryptoRuleObject(JsonParser *parser, CryptoApiRule *rule) {
     if (!parser->Consume(',')) return false;
   }
 
-  return !rule->dll.empty() && !rule->func.empty();
+  for (int arg : {rule->in_buf_arg, rule->in_len_arg, rule->out_buf_arg,
+                  rule->out_len_arg, rule->handle_in_arg, rule->handle_out_arg})
+    if (arg < -1 || arg >= 10) return false;
+  return hasKind && !rule->dll.empty() && !rule->func.empty();
 }
 
 static bool ParseIoRuleObject(JsonParser *parser, IoActivityRule *rule) {
@@ -218,7 +227,7 @@ static bool ParseIoRuleObject(JsonParser *parser, IoActivityRule *rule) {
     if (!parser->Consume(',')) return false;
   }
 
-  return !rule->dll.empty() && !rule->func.empty();
+  return !rule->dll.empty() && !rule->func.empty() && !rule->group.empty() && !rule->kind.empty();
 }
 
 static bool ParseCryptoRules(const string &json, vector<CryptoApiRule> *out) {
@@ -227,12 +236,11 @@ static bool ParseCryptoRules(const string &json, vector<CryptoApiRule> *out) {
   if (!parser.Consume('[')) return false;
   while (true) {
     parser.SkipWs();
-    if (parser.Consume(']')) return true;
     CryptoApiRule rule;
     if (!ParseCryptoRuleObject(&parser, &rule)) return false;
     out->push_back(rule);
     parser.SkipWs();
-    if (parser.Consume(']')) return true;
+    if (parser.Consume(']')) return parser.AtEnd();
     if (!parser.Consume(',')) return false;
   }
 }
@@ -243,12 +251,11 @@ static bool ParseIoRules(const string &json, vector<IoActivityRule> *out) {
   if (!parser.Consume('[')) return false;
   while (true) {
     parser.SkipWs();
-    if (parser.Consume(']')) return true;
     IoActivityRule rule;
     if (!ParseIoRuleObject(&parser, &rule)) return false;
     out->push_back(rule);
     parser.SkipWs();
-    if (parser.Consume(']')) return true;
+    if (parser.Consume(']')) return parser.AtEnd();
     if (!parser.Consume(',')) return false;
   }
 }
@@ -261,7 +268,6 @@ static bool ParseDllRoles(const string &json, vector<DllRoleRule> *out) {
   while (true) {
     string key;
     parser.SkipWs();
-    if (parser.Consume('}')) return true;
     if (!parser.ParseString(&key) || !parser.Consume(':')) return false;
 
     if (key != "roles") {
@@ -278,7 +284,7 @@ static bool ParseDllRoles(const string &json, vector<DllRoleRule> *out) {
           if (!parser.SkipValue()) return false;
         } else {
           DllRoleRule rule;
-          if (!parser.ParseString(&rule.role)) return false;
+          if (dll.empty() || !parser.ParseString(&rule.role) || rule.role.empty()) return false;
           rule.dll = ToLowerStr(dll);
           out->push_back(rule);
         }
@@ -290,7 +296,7 @@ static bool ParseDllRoles(const string &json, vector<DllRoleRule> *out) {
     }
 
     parser.SkipWs();
-    if (parser.Consume('}')) return true;
+    if (parser.Consume('}')) return !out->empty() && parser.AtEnd();
     if (!parser.Consume(',')) return false;
   }
 }
@@ -330,7 +336,7 @@ static void AddCandidate(vector<string> *candidates, const string &path) {
 
 static string ResolveRuleDirectory() {
   vector<string> candidates;
-  if (!KnobRulesDir.Value().empty()) AddCandidate(&candidates, KnobRulesDir.Value());
+  if (!KnobRulesDir.Value().empty()) return KnobRulesDir.Value();
 
   string toolDir = GetToolDirectory();
   AddCandidate(&candidates, JoinPath(toolDir, "assets"));
@@ -389,6 +395,10 @@ static bool InitializeRuleCatalog() {
       !ParseIoRules(ioJson, &ioRules) ||
       !ParseDllRoles(rolesJson, &dllRoles)) return false;
 
+  bool active = false;
+  for (const auto &rule : cryptoRules) if (!rule.catalog_only) { active = true; break; }
+  if (!active) return false;
+
   if (!gCryptoRules) gCryptoRules = new vector<CryptoApiRule>();
   if (!gIoRules)     gIoRules     = new vector<IoActivityRule>();
   if (!gDllRoles)    gDllRoles    = new vector<DllRoleRule>();
@@ -401,15 +411,17 @@ static bool InitializeRuleCatalog() {
 
 static const string &GetRuleCatalogDirectory() { return gRuleCatalogDirectory; }
 
+static bool MatchesCryptoRule(const CryptoApiRule &rule, const string &dllLower) {
+  if (dllLower != rule.dll || rule.catalog_only) return false;
+  return rule.kind != CRYPTO_KIND_MEMCPY || KnobFollowMemcpy.Value();
+}
+
 static void CollectCryptoRulesForDll(const string &dllLower, vector<const CryptoApiRule *> &out) {
   out.clear();
   if (!gCryptoRules) return;
   for (size_t i = 0; i < gCryptoRules->size(); ++i) {
     const CryptoApiRule &rule = (*gCryptoRules)[i];
-    if (dllLower != rule.dll) continue;
-    if (rule.catalog_only) continue;
-    if (rule.kind == CRYPTO_KIND_MEMCPY && !KnobFollowMemcpy.Value()) continue;
-    out.push_back(&rule);
+    if (MatchesCryptoRule(rule, dllLower)) out.push_back(&rule);
   }
 }
 
@@ -425,11 +437,7 @@ static void CollectIoRulesForDll(const string &dllLower, vector<const IoActivity
 static bool HasCryptoRulesForDll(const string &dllLower) {
   if (!gCryptoRules) return false;
   for (size_t i = 0; i < gCryptoRules->size(); ++i) {
-    const CryptoApiRule &rule = (*gCryptoRules)[i];
-    if (dllLower != rule.dll) continue;
-    if (rule.catalog_only) continue;
-    if (rule.kind == CRYPTO_KIND_MEMCPY && !KnobFollowMemcpy.Value()) continue;
-    return true;
+    if (MatchesCryptoRule((*gCryptoRules)[i], dllLower)) return true;
   }
   return false;
 }

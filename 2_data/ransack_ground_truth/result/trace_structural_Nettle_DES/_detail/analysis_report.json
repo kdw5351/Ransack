@@ -1,0 +1,4548 @@
+{
+  "_meta": {
+    "generated_at": "2026-12-17T11:01:29+00:00",
+    "trace_dir": "ransack_ground_truth/traces/trace_structural_Nettle_DES/proc_2724",
+    "main_exe": "ground_truth/binaries/structural/Nettle_DES.exe"
+  },
+  "runtime": {
+    "seconds": 26.531,
+    "peak_working_set_bytes": 86700032
+  },
+  "loaded_dlls": {
+    "count": 7,
+    "source": "images",
+    "list": [
+      "kernel32.dll",
+      "KernelBase.dll",
+      "ntdll.dll",
+      "apphelp.dll",
+      "kernel.appcore.dll",
+      "msvcrt.dll",
+      "rpcrt4.dll"
+    ]
+  },
+  "behavior_profile": {
+    "stage1_init": {
+      "crypto_dlls_loaded": [],
+      "dll_count": 7,
+      "dll_source": "images"
+    },
+    "stage2_keygen": {
+      "rng_apis": [],
+      "keygen_apis": [],
+      "kdf_apis": [],
+      "hash_apis": [],
+      "key_import_apis": [],
+      "hash_calls": 0,
+      "key_import_calls": 0,
+      "rng_calls": 0,
+      "rng_output_calls": 0,
+      "rng_failed_calls": 0,
+      "rng_unobserved_calls": 0,
+      "rng_invalid_length_calls": 0,
+      "keygen_calls": 0,
+      "kdf_calls": 0
+    },
+    "stage3_loops": {
+      "total_hot_loops": 36,
+      "excluded_snapshots": 0,
+      "crypto_label_loops": [
+        24,
+        25
+      ],
+      "io_loops": [],
+      "crypto_call_loops": []
+    },
+    "stage4_encrypt": {
+      "sym_apis": [],
+      "asym_apis": [],
+      "sym_calls": 0,
+      "asym_calls": 0,
+      "key_export_calls": 0,
+      "normal_op_calls": 0,
+      "memop_calls": 0,
+      "encrypt_calls": 0,
+      "sym_encrypt_calls": 0,
+      "decrypt_calls": 0,
+      "unknown_direction_calls": 0,
+      "succeeded_calls": 0,
+      "failed_calls": 0,
+      "size_queries": 0,
+      "invalid_lengths": 0,
+      "no_data_outputs": 0,
+      "unknown_success_calls": 0
+    },
+    "stage5_fileops": {
+      "opens": 12,
+      "reads": 0,
+      "writes": 12,
+      "deletes": 0,
+      "moves": 0,
+      "groups": {
+        "file_io": 26,
+        "mmap_io": 13,
+        "handle_io": 2
+      }
+    },
+    "algorithms_detected_via_apis": [],
+    "coverage": {
+      "notes": [
+        "no_crypto_events"
+      ],
+      "missing_for_full_analysis": [
+        "buffer_bytes",
+        "key_derivation_tags",
+        "io_file_paths"
+      ]
+    },
+    "api_catalog_observations": []
+  },
+  "correlated": true,
+  "broad_correlated": true,
+  "correlation_evidence": {
+    "has_file_activity": true,
+    "cipher_families": [
+      "DES"
+    ],
+    "api_attempts": [],
+    "material_only_families": [],
+    "loop_hits": [
+      {
+        "loop_id": 24,
+        "rank": 1,
+        "rule": "crypto.xor_stream"
+      },
+      {
+        "loop_id": 25,
+        "rank": 1,
+        "rule": "crypto.xor_rotate"
+      }
+    ],
+    "loop_rule_only": false,
+    "broad_matched": true,
+    "matched": true
+  },
+  "recovery_cases": {
+    "passed": [],
+    "failed": [
+      {
+        "case_id": "RC-01",
+        "name": "rsa_private_blob_exported_full",
+        "strategy": "asym_priv_universal",
+        "confidence_when_met": 0.98,
+        "lead_only": false,
+        "description": "A complete, consistent private RSA blob was observed at the output of an export call. File attribution requires separate validation.",
+        "real_samples": [
+          "AKO/MedusaLocker (export-to-disk variant)"
+        ],
+        "evidence": [
+          {
+            "primitive": "private_blob_exported",
+            "kwargs": {},
+            "observed": "private blobs bound to an export output=0",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "private_blob_exported",
+            "kwargs": {},
+            "observed": "private blobs bound to an export output=0",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-02",
+        "name": "per_run_rsa_keypair_in_heap",
+        "strategy": "memory_residue_scan",
+        "confidence_when_met": 0.85,
+        "lead_only": false,
+        "description": "A validated private RSA structure or factor was observed. The origin and use of this material remain unverified.",
+        "real_samples": [
+          "early CryptoLocker (server-keygen variants)",
+          "TorrentLocker"
+        ],
+        "evidence": [
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob",
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob",
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-03",
+        "name": "memory_residue_prime_scan_cryptoapi",
+        "strategy": "memory_residue_scan",
+        "confidence_when_met": 0.55,
+        "lead_only": false,
+        "description": "wanakiwi/wannakey technique: CryptoAPI heap retains 128-byte RSA primes p, q after CryptReleaseContext on pre-Win10 systems. Found by sliding 128-byte window at 4-byte stride; accepted via N % candidate == 0 divisibility against on-disk public modulus.",
+        "real_samples": [
+          "WannaCry (XP/Win7, via wanakiwi/wannakey)"
+        ],
+        "evidence": [
+          {
+            "primitive": "has_any_event",
+            "kwargs": {
+              "apis": [
+                "CryptGenKey",
+                "CryptAcquireContextW",
+                "CryptAcquireContextA"
+              ]
+            },
+            "observed": "hit: none",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "MID",
+              "allowed_byte_sigs": [
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=MID, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "has_any_event",
+            "kwargs": {
+              "apis": [
+                "CryptGenKey",
+                "CryptAcquireContextW",
+                "CryptAcquireContextA"
+              ]
+            },
+            "observed": "hit: none",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "MID",
+              "allowed_byte_sigs": [
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=MID, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-04",
+        "name": "untraced_symmetric_key_root",
+        "strategy": "untraced_root_replay",
+        "confidence_when_met": 0.95,
+        "lead_only": false,
+        "description": "A symmetric-encryption sink whose observed key-flow path has no RNG ancestor (at least 80% of distinct symmetric sink tags). The root may be build-fixed (embedded in .rdata/.data) OR a derivation below the capture boundary; RC-04 flags the untraced root as a lead, and the key origin requires analyst verification (replay the captured/root key, then confirm whether it is build-fixed).",
+        "real_samples": [
+          "JigSaw (.NET, 16-byte AES hardcoded in string table)",
+          "DirCrypt",
+          "Locky static fallback path",
+          "AIDS Trojan (1989)"
+        ],
+        "evidence": [
+          {
+            "primitive": "hardcoded_key_ratio_at_least",
+            "kwargs": {
+              "ratio": 0.8
+            },
+            "observed": "no usable symmetric sink tags",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "hardcoded_key_recoverable",
+            "kwargs": {
+              "min_sym": 1,
+              "min_embedded": 1
+            },
+            "observed": "no captured sym key and no static-key fallback (0 unique sym keys; threshold 1; chain embedded_root_count=0; threshold=1; observed RNG calls=0, generation, derivation or import calls=0)",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "no effective symmetric operation observed",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "hardcoded_key_ratio_at_least",
+            "kwargs": {
+              "ratio": 0.8
+            },
+            "observed": "no usable symmetric sink tags",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "hardcoded_key_recoverable",
+            "kwargs": {
+              "min_sym": 1,
+              "min_embedded": 1
+            },
+            "observed": "no captured sym key and no static-key fallback (0 unique sym keys; threshold 1; chain embedded_root_count=0; threshold=1; observed RNG calls=0, generation, derivation or import calls=0)",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "no effective symmetric operation observed",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-05",
+        "name": "observed_rng_output",
+        "strategy": "review_rng_provenance",
+        "confidence_when_met": null,
+        "lead_only": true,
+        "description": "Review observed random output and any link to key generation. Predictability, key use and file recovery require independent verification.",
+        "real_samples": [],
+        "evidence": [
+          {
+            "primitive": "observed_rng_output",
+            "kwargs": {},
+            "observed": "0 RNG attempt(s), no output observed",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "observed_rng_output",
+            "kwargs": {},
+            "observed": "0 RNG attempt(s), no output observed",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-06",
+        "name": "decisive_cipher_artifact_captured",
+        "strategy": "concrete_artifact_to_cipher_id",
+        "confidence_when_met": 0.65,
+        "lead_only": false,
+        "description": "A decisive cryptographic artifact -- a non-ambiguous cipher magic constant, a heap key-residue byte signature, or an ambiguous constant that an in-loop round pattern corroborates -- was captured in the trace. Unlike a vague AES/XOR library-API presence (which carries no recoverable value), or a pattern-only round structure with no backing constant, this concrete artifact pins the cipher/family and opens a partial-recovery path even when the full key is not dumped.",
+        "real_samples": [
+          "HDLocker (TEA-16 delta constant captured in a loop immediate; binary-embedded keyspace bruteforce, own paper §IV-B)"
+        ],
+        "evidence": [
+          {
+            "primitive": "decisive_cipher_artifact",
+            "kwargs": {},
+            "observed": "decisive artifacts=0: none",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "decisive_cipher_artifact",
+            "kwargs": {},
+            "observed": "decisive artifacts=0: none",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-07",
+        "name": "captured_symmetric_session_keys",
+        "strategy": "sym_brute_correlation",
+        "confidence_when_met": 0.95,
+        "lead_only": false,
+        "description": "Captured symmetric key candidate bytes co-occur with a cipher operation and key-related metadata. File attribution and recovery require separate validation.",
+        "real_samples": [
+          "12 of 20 active families in PayBreak Table 1: Almalocker, Cerber, Chimera, CryptoFortress, CryptoLocker, CryptoWall, CrypWall, GPcode, Locky, SamSam, Thor Locky, Tox"
+        ],
+        "evidence": [
+          {
+            "primitive": "captured_symmetric_keys_at_least",
+            "kwargs": {
+              "n": 1
+            },
+            "observed": "0 distinct captured key candidates with bytes, threshold 1",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "no effective symmetric operation observed",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "decryption_essentials.json"
+            },
+            "observed": "decryption_essentials.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "captured_symmetric_keys_at_least",
+            "kwargs": {
+              "n": 1
+            },
+            "observed": "0 distinct captured key candidates with bytes, threshold 1",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "no effective symmetric operation observed",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "decryption_essentials.json"
+            },
+            "observed": "decryption_essentials.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      }
+    ],
+    "feasible_strategies": [],
+    "passed_count": 0,
+    "total_cases": 7,
+    "support_status": "OK"
+  },
+  "residue": {
+    "residue_class": "NONE",
+    "total_matches": 0,
+    "unique_tags_with_hit": 0,
+    "total_captured_keys": 0,
+    "snapshots_scanned": 0,
+    "matches_per_snapshot": {},
+    "matches_per_tag": {},
+    "first_hit_per_tag": {},
+    "note": "no captured keys or no snapshots"
+  },
+  "cipher_constants": {
+    "status": "not_detected",
+    "hits": [],
+    "by_loop": {},
+    "by_constant": {},
+    "reason": "No crypto_constants.json entry matched any immediate in any loop disassembly (BE/LE + 4-byte 2's complement)."
+  },
+  "sym_key_inference": {
+    "total_keys": 0,
+    "with_algorithm_in": 0,
+    "verified_operations": 0,
+    "by_verified_family": {},
+    "inferred": 0,
+    "by_inferred_algo": {},
+    "candidate_only": 0,
+    "by_candidate_family": {},
+    "rules_loaded": 14
+  },
+  "wrapped_key_inference": {
+    "total_keys": 0,
+    "with_algorithm_in": 0,
+    "verified_operations": 0,
+    "by_verified_family": {},
+    "inferred": 0,
+    "by_inferred_algo": {},
+    "candidate_only": 0,
+    "by_candidate_family": {},
+    "rules_loaded": 14
+  },
+  "cross_axis": {
+    "verdict_counts": {
+      "corroborated": 0,
+      "byte_gated": 0,
+      "pattern_only": 2,
+      "downgraded": 0,
+      "not_applicable": 34
+    },
+    "downgrades": [],
+    "unlabelled_evidence": []
+  },
+  "chain": {
+    "nodes": [],
+    "edges": [],
+    "stats": {
+      "node_count": 0,
+      "edge_count": 0,
+      "source_count": 0,
+      "embedded_root_count": 0,
+      "sink_count": 0,
+      "symmetric_sink_count": 0,
+      "symmetric_sinks_without_rng_ancestor": 0,
+      "sinks_with_rng_ancestor": 0,
+      "sinks_without_rng_ancestor": 0,
+      "hardcoded_key_ratio": 0.0,
+      "max_chain_depth": 0,
+      "rng_to_keygen_path_count": 0,
+      "rng_to_keygen_total": 0,
+      "rng_to_keygen_truncated": false,
+      "noncrypto_keygen_sources": []
+    },
+    "rng_to_keygen_paths": [],
+    "src_tags": [],
+    "sinks": [],
+    "embedded_roots": []
+  },
+  "loop_clusters": {
+    "clusters": {
+      "1eacb85bae4f": {
+        "cluster_id": "1eacb85bae4f",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "mov,test,je,mov,call,call,test,je,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          1
+        ],
+        "loop_count": 1,
+        "total_iters": 15,
+        "iterations_complete": true,
+        "representative_loop_id": 1,
+        "header": "5ce3e8",
+        "backedge": "5ce402",
+        "range_size": 28,
+        "mnemonic_head": "mov,test,je,mov,call,call,test,je,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "afe3c4b51384": {
+        "cluster_id": "afe3c4b51384",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "cmp,je,mov,test,je,lock inc,cmp,je,mov,test,je,lock inc"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          2
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 2,
+        "header": "5cdfa7",
+        "backedge": "5cdfcf",
+        "range_size": 42,
+        "mnemonic_head": "cmp,je,mov,test,je,lock inc,cmp,je,mov,test,je,lock inc",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "c8f9de092772": {
+        "cluster_id": "c8f9de092772",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "push,push,lea,push,call,or,and,mov,lea,mov,lea,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          3
+        ],
+        "loop_count": 1,
+        "total_iters": 63,
+        "iterations_complete": true,
+        "representative_loop_id": 3,
+        "header": "5cbfe0",
+        "backedge": "5cc015",
+        "range_size": 55,
+        "mnemonic_head": "push,push,lea,push,call,or,and,mov,lea,mov,lea,mov",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 8,
+          "calls": 1,
+          "calc": 6,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "726d81aef13d": {
+        "cluster_id": "726d81aef13d",
+        "fingerprint": [
+          "memory.byte_or_scan",
+          "nettle_des.exe",
+          "cmp,jae,mov,or,inc,movzx,inc,cmp,jbe"
+        ],
+        "label": "memory.byte_or_scan",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.5,
+        "category": "memory_scan",
+        "loop_ids": [
+          4
+        ],
+        "loop_count": 1,
+        "total_iters": 314,
+        "iterations_complete": true,
+        "representative_loop_id": 4,
+        "header": "5cd3f8",
+        "backedge": "5cd410",
+        "range_size": 26,
+        "mnemonic_head": "cmp,jae,mov,or,inc,movzx,inc,cmp,jbe",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "4622d34de723": {
+        "cluster_id": "4622d34de723",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "mov,lea,mov,lea,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          5
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 5,
+        "header": "5cd454",
+        "backedge": "5cd463",
+        "range_size": 17,
+        "mnemonic_head": "mov,lea,mov,lea,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "7dd52e05aeb2": {
+        "cluster_id": "7dd52e05aeb2",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "mov,inc,cmp,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          6
+        ],
+        "loop_count": 1,
+        "total_iters": 255,
+        "iterations_complete": true,
+        "representative_loop_id": 6,
+        "header": "5cced4",
+        "backedge": "5ccede",
+        "range_size": 12,
+        "mnemonic_head": "mov,inc,cmp,jb",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "720ac70178a3": {
+        "cluster_id": "720ac70178a3",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "cmp,jae,mov,inc,cmp,jbe"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          7
+        ],
+        "loop_count": 1,
+        "total_iters": 126,
+        "iterations_complete": true,
+        "representative_loop_id": 7,
+        "header": "5ccefe",
+        "backedge": "5ccf0d",
+        "range_size": 17,
+        "mnemonic_head": "cmp,jae,mov,inc,cmp,jbe",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "2c9d35cc2fa9": {
+        "cluster_id": "2c9d35cc2fa9",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "cmp,je,inc,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          8
+        ],
+        "loop_count": 1,
+        "total_iters": 512,
+        "iterations_complete": true,
+        "representative_loop_id": 8,
+        "header": "5d2b11",
+        "backedge": "5d2b1a",
+        "range_size": 11,
+        "mnemonic_head": "cmp,je,inc,cmp,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "eb7a5968d59a": {
+        "cluster_id": "eb7a5968d59a",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "movzx,test,je,or,mov,jmp,test,je,or,mov,jmp,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          9
+        ],
+        "loop_count": 1,
+        "total_iters": 255,
+        "iterations_complete": true,
+        "representative_loop_id": 9,
+        "header": "5ccf84",
+        "backedge": "5ccfbb",
+        "range_size": 57,
+        "mnemonic_head": "movzx,test,je,or,mov,jmp,test,je,or,mov,jmp,mov",
+        "activity": {
+          "mem_r": 5,
+          "mem_w": 3,
+          "calls": 0,
+          "calc": 7,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "5d55863230eb": {
+        "cluster_id": "5d55863230eb",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "cmp,jne,test,mov,sete,inc,mov,jmp,inc,test,je,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          10
+        ],
+        "loop_count": 1,
+        "total_iters": 232,
+        "iterations_complete": true,
+        "representative_loop_id": 10,
+        "header": "5c77c5",
+        "backedge": "5c780e",
+        "range_size": 75,
+        "mnemonic_head": "cmp,jne,test,mov,sete,inc,mov,jmp,inc,test,je,mov",
+        "activity": {
+          "mem_r": 8,
+          "mem_w": 6,
+          "calls": 1,
+          "calc": 14,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "845c73849ae7": {
+        "cluster_id": "845c73849ae7",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "mov,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          11
+        ],
+        "loop_count": 1,
+        "total_iters": 1521,
+        "iterations_complete": true,
+        "representative_loop_id": 11,
+        "header": "5cd740",
+        "backedge": "5cd749",
+        "range_size": 11,
+        "mnemonic_head": "mov,add,cmp,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "472c0f045fb0": {
+        "cluster_id": "472c0f045fb0",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "mov,lea,mov,add,cmp,jne,sub,sar,lea,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          12
+        ],
+        "loop_count": 1,
+        "total_iters": 37,
+        "iterations_complete": true,
+        "representative_loop_id": 12,
+        "header": "5cd73b",
+        "backedge": "5cd758",
+        "range_size": 31,
+        "mnemonic_head": "mov,lea,mov,add,cmp,jne,sub,sar,lea,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "57622151942a": {
+        "cluster_id": "57622151942a",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "mov,inc,test,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          13,
+          15
+        ],
+        "loop_count": 2,
+        "total_iters": 3042,
+        "iterations_complete": true,
+        "representative_loop_id": 13,
+        "header": "5c7a07",
+        "backedge": "5c7a0c",
+        "range_size": 7,
+        "mnemonic_head": "mov,inc,test,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "d238c6a61b18": {
+        "cluster_id": "d238c6a61b18",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "cmp,mov,cmove,mov,lea,mov,inc,test,jne,sub,inc,add"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          14
+        ],
+        "loop_count": 1,
+        "total_iters": 38,
+        "iterations_complete": true,
+        "representative_loop_id": 14,
+        "header": "5c79fa",
+        "backedge": "5c7a1a",
+        "range_size": 34,
+        "mnemonic_head": "cmp,mov,cmove,mov,lea,mov,inc,test,jne,sub,inc,add",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "64d4fd1d823c": {
+        "cluster_id": "64d4fd1d823c",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "mov,lea,mov,test,je,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          16
+        ],
+        "loop_count": 1,
+        "total_iters": 1521,
+        "iterations_complete": true,
+        "representative_loop_id": 16,
+        "header": "5c86f0",
+        "backedge": "5c8700",
+        "range_size": 18,
+        "mnemonic_head": "mov,lea,mov,test,je,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "2dc45e7258a3": {
+        "cluster_id": "2dc45e7258a3",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "nettle_des.exe",
+          "mov,lea,mov,inc,test,jne,sub,lea,mov,cmp,je,push"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          17
+        ],
+        "loop_count": 1,
+        "total_iters": 38,
+        "iterations_complete": true,
+        "representative_loop_id": 17,
+        "header": "5c7a3b",
+        "backedge": "5c7a91",
+        "range_size": 88,
+        "mnemonic_head": "mov,lea,mov,inc,test,jne,sub,lea,mov,cmp,je,push",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 3,
+          "calls": 3,
+          "calc": 12,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "387fc6694f47": {
+        "cluster_id": "387fc6694f47",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "mov,test,je,mov,call,call,test,jne,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          18
+        ],
+        "loop_count": 1,
+        "total_iters": 7,
+        "iterations_complete": true,
+        "representative_loop_id": 18,
+        "header": "5c7c58",
+        "backedge": "5c7c72",
+        "range_size": 28,
+        "mnemonic_head": "mov,test,je,mov,call,call,test,jne,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "ec0208498483": {
+        "cluster_id": "ec0208498483",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "cmp,jb,mov,pop,xchg,mov,mov,ret,sub,test,jmp"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          19
+        ],
+        "loop_count": 1,
+        "total_iters": 8,
+        "iterations_complete": true,
+        "representative_loop_id": 19,
+        "header": "5c1c14",
+        "backedge": "5c1c29",
+        "range_size": 23,
+        "mnemonic_head": "cmp,jb,mov,pop,xchg,mov,mov,ret,sub,test,jmp",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "59b6caf55972": {
+        "cluster_id": "59b6caf55972",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "cmp,jae,mov,inc,cmp,jne,inc,mov,inc,mov,inc,lea"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          20
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 20,
+        "header": "5c9a86",
+        "backedge": "5c9aa0",
+        "range_size": 28,
+        "mnemonic_head": "cmp,jae,mov,inc,cmp,jne,inc,mov,inc,mov,inc,lea",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 3,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "e0bd2b204675": {
+        "cluster_id": "e0bd2b204675",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "dec,shr,and,mov,mov,mov,and,mov,cmp,jae"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          21
+        ],
+        "loop_count": 1,
+        "total_iters": 48,
+        "iterations_complete": true,
+        "representative_loop_id": 21,
+        "header": "5c1660",
+        "backedge": "5c1678",
+        "range_size": 26,
+        "mnemonic_head": "dec,shr,and,mov,mov,mov,and,mov,cmp,jae",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "57d23bfa07cd": {
+        "cluster_id": "57d23bfa07cd",
+        "fingerprint": [
+          "encoding.base64_pack",
+          "nettle_des.exe",
+          "movzx,lea,or,shl,mov,dec,shr,and,mov,mov,mov,and"
+        ],
+        "label": "encoding.base64_pack",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.55,
+        "category": "encoding",
+        "loop_ids": [
+          22
+        ],
+        "loop_count": 1,
+        "total_iters": 7,
+        "iterations_complete": true,
+        "representative_loop_id": 22,
+        "header": "5c1650",
+        "backedge": "5c167c",
+        "range_size": 46,
+        "mnemonic_head": "movzx,lea,or,shl,mov,dec,shr,and,mov,mov,mov,and",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "5504bedbbc5f": {
+        "cluster_id": "5504bedbbc5f",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "movzx,movsx,movzx,movsx,or,movzx,shl,movsx,movzx,movsx,or,movzx"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          23
+        ],
+        "loop_count": 1,
+        "total_iters": 15,
+        "iterations_complete": true,
+        "representative_loop_id": 23,
+        "header": "5c1690",
+        "backedge": "5c18ef",
+        "range_size": 613,
+        "mnemonic_head": "movzx,movsx,movzx,movsx,or,movzx,shl,movsx,movzx,movsx,or,movzx",
+        "activity": {
+          "mem_r": 96,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 72,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "fdb38139b0d3": {
+        "cluster_id": "fdb38139b0d3",
+        "fingerprint": [
+          "crypto.xor_stream",
+          "nettle_des.exe",
+          "mov,lea,xor,sub,jne"
+        ],
+        "label": "crypto.xor_stream",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.45,
+        "category": "crypto",
+        "loop_ids": [
+          24
+        ],
+        "loop_count": 1,
+        "total_iters": 3584,
+        "iterations_complete": true,
+        "representative_loop_id": 24,
+        "header": "5c1bd5",
+        "backedge": "5c1be1",
+        "range_size": 14,
+        "mnemonic_head": "mov,lea,xor,sub,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 2,
+          "xor": 1
+        },
+        "activity_saturated": false
+      },
+      "638d84555f43": {
+        "cluster_id": "638d84555f43",
+        "fingerprint": [
+          "crypto.xor_rotate",
+          "nettle_des.exe",
+          "mov,xor,mov,shr,and,xor,mov,and,shr,xor,mov,shr"
+        ],
+        "label": "crypto.xor_rotate",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.5,
+        "category": "crypto",
+        "loop_ids": [
+          25
+        ],
+        "loop_count": 1,
+        "total_iters": 7680,
+        "iterations_complete": true,
+        "representative_loop_id": 25,
+        "header": "5c14b0",
+        "backedge": "5c1549",
+        "range_size": 159,
+        "mnemonic_head": "mov,xor,mov,shr,and,xor,mov,and,shr,xor,mov,shr",
+        "activity": {
+          "mem_r": 10,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 17,
+          "xor": 10
+        },
+        "activity_saturated": false
+      },
+      "e40f47ef70f0": {
+        "cluster_id": "e40f47ef70f0",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "mov,mov,add,add,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          26
+        ],
+        "loop_count": 1,
+        "total_iters": 516,
+        "iterations_complete": true,
+        "representative_loop_id": 26,
+        "header": "5c2f07",
+        "backedge": "5c2f14",
+        "range_size": 15,
+        "mnemonic_head": "mov,mov,add,add,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "3d1a66c58f82": {
+        "cluster_id": "3d1a66c58f82",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "push,add,push,push,call,push,push,push,push,call,push,push"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          27
+        ],
+        "loop_count": 1,
+        "total_iters": 511,
+        "iterations_complete": true,
+        "representative_loop_id": 27,
+        "header": "5c19c2",
+        "backedge": "5c19ea",
+        "range_size": 42,
+        "mnemonic_head": "push,add,push,push,call,push,push,push,push,call,push,push",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 3,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "be9b15ca8543": {
+        "cluster_id": "be9b15ca8543",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "mov,mov,inc,inc,dec,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          28
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 28,
+        "header": "5c2f1d",
+        "backedge": "5c2f24",
+        "range_size": 9,
+        "mnemonic_head": "mov,mov,inc,inc,dec,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "fb24657d1904": {
+        "cluster_id": "fb24657d1904",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "nettle_des.exe",
+          "cmp,jl,movzx,mov,push,push,call,mov,cmp,jae,movzx,cmp"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          29
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 29,
+        "header": "5c62f7",
+        "backedge": "5c6489",
+        "range_size": 408,
+        "mnemonic_head": "cmp,jl,movzx,mov,push,push,call,mov,cmp,jae,movzx,cmp",
+        "activity": {
+          "mem_r": 25,
+          "mem_w": 30,
+          "calls": 8,
+          "calc": 38,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "6acb97ec845c": {
+        "cluster_id": "6acb97ec845c",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "mov,test,je,mov,call,call,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          30
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 30,
+        "header": "5c7c30",
+        "backedge": "5c7c46",
+        "range_size": 24,
+        "mnemonic_head": "mov,test,je,mov,call,call,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "21dae86add67": {
+        "cluster_id": "21dae86add67",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          31
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 31,
+        "header": "5c8d92",
+        "backedge": "5c8dcc",
+        "range_size": 60,
+        "mnemonic_head": "mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call,mov",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "6394ce181a09": {
+        "cluster_id": "6394ce181a09",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "cmp,je,mov,test,je,lock dec,cmp,je,mov,test,je,lock dec"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          32
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 32,
+        "header": "5ce1f3",
+        "backedge": "5ce21b",
+        "range_size": 42,
+        "mnemonic_head": "cmp,je,mov,test,je,lock dec,cmp,je,mov,test,je,lock dec",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "5fb7de51e70b": {
+        "cluster_id": "5fb7de51e70b",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "nettle_des.exe",
+          "mov,cmp,je,mov,mov,push,push,call,pop,pop,test,je"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          33
+        ],
+        "loop_count": 1,
+        "total_iters": 512,
+        "iterations_complete": true,
+        "representative_loop_id": 33,
+        "header": "5c4df4",
+        "backedge": "5c4e48",
+        "range_size": 86,
+        "mnemonic_head": "mov,cmp,je,mov,mov,push,push,call,pop,pop,test,je",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 8,
+          "calls": 2,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "54781f6bb275": {
+        "cluster_id": "54781f6bb275",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "nettle_des.exe",
+          "push,call,pop,lea,mov,push,push,push,mov,push,call,test"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          34
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 34,
+        "header": "5c8dd0",
+        "backedge": "5c8e46",
+        "range_size": 120,
+        "mnemonic_head": "push,call,pop,lea,mov,push,push,push,mov,push,call,test",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 2,
+          "calls": 6,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "7f36126062db": {
+        "cluster_id": "7f36126062db",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "nettle_des.exe",
+          "mov,cmp,je,mov,mov,test,je,mov,nop,shr,test,je"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          35
+        ],
+        "loop_count": 1,
+        "total_iters": 509,
+        "iterations_complete": true,
+        "representative_loop_id": 35,
+        "header": "5c90fc",
+        "backedge": "5c915e",
+        "range_size": 100,
+        "mnemonic_head": "mov,cmp,je,mov,mov,test,je,mov,nop,shr,test,je",
+        "activity": {
+          "mem_r": 11,
+          "mem_w": 3,
+          "calls": 3,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "778a127e7a15": {
+        "cluster_id": "778a127e7a15",
+        "fingerprint": [
+          "unknown.utility",
+          "nettle_des.exe",
+          "push,push,push,call,test,je,inc,add,add,cmp,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "nettle_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          36
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 36,
+        "header": "5c93bf",
+        "backedge": "5c93e2",
+        "range_size": 37,
+        "mnemonic_head": "push,push,push,call,test,je,inc,add,add,cmp,jb",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      }
+    },
+    "loop_to_cluster": {
+      "1": "1eacb85bae4f",
+      "2": "afe3c4b51384",
+      "3": "c8f9de092772",
+      "4": "726d81aef13d",
+      "5": "4622d34de723",
+      "6": "7dd52e05aeb2",
+      "7": "720ac70178a3",
+      "8": "2c9d35cc2fa9",
+      "9": "eb7a5968d59a",
+      "10": "5d55863230eb",
+      "11": "845c73849ae7",
+      "12": "472c0f045fb0",
+      "13": "57622151942a",
+      "15": "57622151942a",
+      "14": "d238c6a61b18",
+      "16": "64d4fd1d823c",
+      "17": "2dc45e7258a3",
+      "18": "387fc6694f47",
+      "19": "ec0208498483",
+      "20": "59b6caf55972",
+      "21": "e0bd2b204675",
+      "22": "57d23bfa07cd",
+      "23": "5504bedbbc5f",
+      "24": "fdb38139b0d3",
+      "25": "638d84555f43",
+      "26": "e40f47ef70f0",
+      "27": "3d1a66c58f82",
+      "28": "be9b15ca8543",
+      "29": "fb24657d1904",
+      "30": "6acb97ec845c",
+      "31": "21dae86add67",
+      "32": "6394ce181a09",
+      "33": "5fb7de51e70b",
+      "34": "54781f6bb275",
+      "35": "7f36126062db",
+      "36": "778a127e7a15"
+    },
+    "stats": {
+      "input_loops": 36,
+      "cluster_count": 35,
+      "compaction_ratio": 0.9722222222222222,
+      "largest_cluster": {
+        "cluster_id": "57622151942a",
+        "loop_count": 2,
+        "label": "unknown.utility"
+      },
+      "by_label_total_iters": {
+        "unknown.utility": 8777,
+        "memory.byte_or_scan": 314,
+        "fs.read_write_pair": 1077,
+        "encoding.base64_pack": 7,
+        "crypto.xor_stream": 3584,
+        "crypto.xor_rotate": 7680
+      },
+      "strict": false
+    },
+    "dependencies": []
+  },
+  "byte_signatures": {
+    "structure_hints": [],
+    "aeskeyfind_hits": [],
+    "bcrypt_rsa_blob_hits": [],
+    "cryptoapi_rsa_blob_hits": [],
+    "avaddon_session_hits": [],
+    "plaintext_key_blob_hits": [],
+    "chacha_state_hits": [],
+    "wanakiwi_prime_hits": [],
+    "rsa_moduli_in_chain": 0,
+    "snapshots_scanned": 0,
+    "structure_hint_count": 0,
+    "aeskeyfind_count": 0,
+    "bcrypt_rsa_blob_count": 0,
+    "bcrypt_rsa_blob_public_count": 0,
+    "bcrypt_rsa_blob_private_count": 0,
+    "bcrypt_rsa_blob_private_exported_count": 0,
+    "cryptoapi_rsa_blob_count": 0,
+    "cryptoapi_rsa_blob_public_count": 0,
+    "cryptoapi_rsa_blob_private_count": 0,
+    "cryptoapi_rsa_blob_private_exported_count": 0,
+    "avaddon_session_count": 0,
+    "plaintext_key_blob_count": 0,
+    "chacha_state_count": 0,
+    "wanakiwi_prime_count": 0
+  },
+  "stream_limits": {
+    "loop_events": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "io_events": {
+      "format": "io_summary_v1",
+      "seq": 2,
+      "partial": false,
+      "invalid_newer": 0,
+      "content_sha256": "65bdbd2f724bc2b91ca0935f31ff14f56d414313bdead813f6d5e7844b4e018f",
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0
+    },
+    "crypto_events": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "key_residue_snapshots": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "images": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    }
+  },
+  "io_global": {
+    "total_events": 41,
+    "by_group": {
+      "file_io": 26,
+      "mmap_io": 13,
+      "handle_io": 2
+    },
+    "by_kind": {
+      "out": 34,
+      "in": 7
+    },
+    "by_api": {
+      "NtOpenFile": 9,
+      "WriteFile": 8,
+      "NtMapViewOfSection": 5,
+      "NtOpenSection": 4,
+      "NtWriteFile": 4,
+      "NtCreateFile": 3,
+      "NtCreateSection": 3,
+      "CloseHandle": 2,
+      "NtQueryInformationFile": 2,
+      "NtUnmapViewOfSection": 1
+    },
+    "by_dll": {
+      "?": 41
+    },
+    "orphan_count": 41,
+    "orphan_breakdown": {
+      "by_group": {
+        "file_io": 26,
+        "mmap_io": 13,
+        "handle_io": 2
+      },
+      "by_kind": {
+        "out": 34,
+        "in": 7
+      },
+      "by_api": {
+        "NtOpenFile": 9,
+        "WriteFile": 8,
+        "NtMapViewOfSection": 5,
+        "NtOpenSection": 4,
+        "NtWriteFile": 4,
+        "NtCreateFile": 3,
+        "NtCreateSection": 3,
+        "CloseHandle": 2,
+        "NtQueryInformationFile": 2,
+        "NtUnmapViewOfSection": 1
+      },
+      "by_dll": {
+        "?": 41
+      }
+    }
+  },
+  "crypto_global": {
+    "total_events": 3,
+    "merged_call_count": 0,
+    "cipher_api_calls": {},
+    "symmetric_api_calls": {},
+    "rng_activity": {
+      "attempts": 0,
+      "by_api": {},
+      "failed_calls": 0,
+      "failed_by_api": {},
+      "invalid_length_calls": 0,
+      "invalid_length_by_api": {},
+      "unobserved_calls": 0,
+      "unobserved_by_api": {},
+      "output_calls": 0,
+      "output_by_api": {},
+      "confirmed": 0,
+      "status_unknown": 0,
+      "direct_calls": 0,
+      "delegated_calls": 0,
+      "direct_bytes": 0,
+      "missing_lengths": 0
+    },
+    "cipher_return_status": {},
+    "cipher_failed_by_api": {},
+    "captured_only_total": 0,
+    "by_kind": {},
+    "by_api": {},
+    "evidence_by_api": {},
+    "evidence_by_kind": {},
+    "cipher_evidence_by_api": {},
+    "verified_digests": {},
+    "verified_digest_calls": 0,
+    "by_dll": {},
+    "by_bucket": {},
+    "orphan_count": 0,
+    "orphan_recovered_by_ip": 0,
+    "orphan_raw": 0,
+    "asym_blobs": [],
+    "sym_keys": [],
+    "sym_keys_count": 0,
+    "cipher_params": [],
+    "cipher_modes": [],
+    "cipher_mode": null,
+    "iv_candidates": [],
+    "iv_total": 0
+  },
+  "loops": {
+    "1": {
+      "loop_id": 1,
+      "header": "5ce3e8",
+      "backedge": "5ce402",
+      "loop_end": "5ce404",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 15,
+      "final_iterations": 15,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "1eacb85bae4f",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "10": {
+      "loop_id": 10,
+      "header": "5c77c5",
+      "backedge": "5c780e",
+      "loop_end": "5c7810",
+      "range_size": 75,
+      "snapshot_actual_bytes": 75,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 232,
+      "final_iterations": 232,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 36,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 75,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "5d55863230eb",
+      "activity": {
+        "mem_r": 8,
+        "mem_w": 6,
+        "calls": 1,
+        "calc": 14,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "11": {
+      "loop_id": 11,
+      "header": "5cd740",
+      "backedge": "5cd749",
+      "loop_end": "5cd74b",
+      "range_size": 11,
+      "snapshot_actual_bytes": 11,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 11,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "845c73849ae7",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "12": {
+      "loop_id": 12,
+      "header": "5cd73b",
+      "backedge": "5cd758",
+      "loop_end": "5cd75a",
+      "range_size": 31,
+      "snapshot_actual_bytes": 31,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 37,
+      "final_iterations": 37,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 12,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 31,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "472c0f045fb0",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "13": {
+      "loop_id": 13,
+      "header": "5c7a07",
+      "backedge": "5c7a0c",
+      "loop_end": "5c7a0e",
+      "range_size": 7,
+      "snapshot_actual_bytes": 7,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 7,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "57622151942a",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "14": {
+      "loop_id": 14,
+      "header": "5c79fa",
+      "backedge": "5c7a1a",
+      "loop_end": "5c7a1c",
+      "range_size": 34,
+      "snapshot_actual_bytes": 34,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 38,
+      "final_iterations": 38,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 16,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 34,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "d238c6a61b18",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "15": {
+      "loop_id": 15,
+      "header": "5c7a40",
+      "backedge": "5c7a45",
+      "loop_end": "5c7a47",
+      "range_size": 7,
+      "snapshot_actual_bytes": 7,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 7,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "57622151942a",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "16": {
+      "loop_id": 16,
+      "header": "5c86f0",
+      "backedge": "5c8700",
+      "loop_end": "5c8702",
+      "range_size": 18,
+      "snapshot_actual_bytes": 18,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 7,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 18,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "64d4fd1d823c",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "17": {
+      "loop_id": 17,
+      "header": "5c7a3b",
+      "backedge": "5c7a91",
+      "loop_end": "5c7a93",
+      "range_size": 88,
+      "snapshot_actual_bytes": 88,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 38,
+      "final_iterations": 38,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 38,
+      "control_transfer_count": 3,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 88,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "2dc45e7258a3",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 3,
+        "calls": 3,
+        "calc": 12,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "18": {
+      "loop_id": 18,
+      "header": "5c7c58",
+      "backedge": "5c7c72",
+      "loop_end": "5c7c74",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 7,
+      "final_iterations": 7,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "387fc6694f47",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "19": {
+      "loop_id": 19,
+      "header": "5c1c14",
+      "backedge": "5c1c29",
+      "loop_end": "5c1c2b",
+      "range_size": 23,
+      "snapshot_actual_bytes": 23,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 8,
+      "final_iterations": 8,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 23,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "ec0208498483",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "2": {
+      "loop_id": 2,
+      "header": "5cdfa7",
+      "backedge": "5cdfcf",
+      "loop_end": "5cdfd1",
+      "range_size": 42,
+      "snapshot_actual_bytes": 42,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 42,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "afe3c4b51384",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "20": {
+      "loop_id": 20,
+      "header": "5c9a86",
+      "backedge": "5c9aa0",
+      "loop_end": "5c9aa2",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 14,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "59b6caf55972",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 3,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "21": {
+      "loop_id": 21,
+      "header": "5c1660",
+      "backedge": "5c1678",
+      "loop_end": "5c167a",
+      "range_size": 26,
+      "snapshot_actual_bytes": 26,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 48,
+      "final_iterations": 48,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 10,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 26,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "e0bd2b204675",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "22": {
+      "loop_id": 22,
+      "header": "5c1650",
+      "backedge": "5c167c",
+      "loop_end": "5c167e",
+      "range_size": 46,
+      "snapshot_actual_bytes": 46,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 7,
+      "final_iterations": 7,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 46,
+      "label": "encoding.base64_pack",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "encoding",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "57d23bfa07cd",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "encoding.base64_pack",
+          "category": "encoding",
+          "confidence": 0.55
+        },
+        {
+          "name": "encoding.base64",
+          "category": "encoding",
+          "confidence": 0.5
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "23": {
+      "loop_id": 23,
+      "header": "5c1690",
+      "backedge": "5c18ef",
+      "loop_end": "5c18f5",
+      "range_size": 613,
+      "snapshot_actual_bytes": 613,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 15,
+      "final_iterations": 15,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 171,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 613,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "5504bedbbc5f",
+      "activity": {
+        "mem_r": 96,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 72,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "24": {
+      "loop_id": 24,
+      "header": "5c1bd5",
+      "backedge": "5c1be1",
+      "loop_end": "5c1be3",
+      "range_size": 14,
+      "snapshot_actual_bytes": 14,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 3584,
+      "final_iterations": 3584,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 5,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 14,
+      "label": "crypto.xor_stream",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "crypto",
+      "confidence": 0.45,
+      "corroboration": {
+        "verdict": "pattern_only",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "s2_source": null,
+        "process_context": [],
+        "note": "S2=- S3=- families=[]"
+      },
+      "cluster_id": "fdb38139b0d3",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 2,
+        "xor": 1
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "25": {
+      "loop_id": 25,
+      "header": "5c14b0",
+      "backedge": "5c1549",
+      "loop_end": "5c154f",
+      "range_size": 159,
+      "snapshot_actual_bytes": 159,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 7680,
+      "final_iterations": 7680,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 40,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 159,
+      "label": "crypto.xor_rotate",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "crypto",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "pattern_only",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "s2_source": null,
+        "process_context": [],
+        "note": "S2=- S3=- families=[]"
+      },
+      "cluster_id": "638d84555f43",
+      "activity": {
+        "mem_r": 10,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 17,
+        "xor": 10
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "crypto.xor_rotate",
+          "category": "crypto",
+          "confidence": 0.5
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "26": {
+      "loop_id": 26,
+      "header": "5c2f07",
+      "backedge": "5c2f14",
+      "loop_end": "5c2f16",
+      "range_size": 15,
+      "snapshot_actual_bytes": 15,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 516,
+      "final_iterations": 516,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 15,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "e40f47ef70f0",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "27": {
+      "loop_id": 27,
+      "header": "5c19c2",
+      "backedge": "5c19ea",
+      "loop_end": "5c19ec",
+      "range_size": 42,
+      "snapshot_actual_bytes": 42,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 511,
+      "final_iterations": 511,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 19,
+      "control_transfer_count": 3,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 42,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "3d1a66c58f82",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 3,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        ".text",
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "28": {
+      "loop_id": 28,
+      "header": "5c2f1d",
+      "backedge": "5c2f24",
+      "loop_end": "5c2f26",
+      "range_size": 9,
+      "snapshot_actual_bytes": 9,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 9,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "be9b15ca8543",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "29": {
+      "loop_id": 29,
+      "header": "5c62f7",
+      "backedge": "5c6489",
+      "loop_end": "5c648f",
+      "range_size": 408,
+      "snapshot_actual_bytes": 408,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 10,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 132,
+      "control_transfer_count": 5,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 408,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "fb24657d1904",
+      "activity": {
+        "mem_r": 25,
+        "mem_w": 30,
+        "calls": 8,
+        "calc": 38,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "3": {
+      "loop_id": 3,
+      "header": "5cbfe0",
+      "backedge": "5cc015",
+      "loop_end": "5cc017",
+      "range_size": 55,
+      "snapshot_actual_bytes": 55,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 63,
+      "final_iterations": 63,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 55,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "c8f9de092772",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 8,
+        "calls": 1,
+        "calc": 6,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "30": {
+      "loop_id": 30,
+      "header": "5c7c30",
+      "backedge": "5c7c46",
+      "loop_end": "5c7c48",
+      "range_size": 24,
+      "snapshot_actual_bytes": 24,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 9,
+      "control_transfer_count": 2,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 24,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "6acb97ec845c",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "31": {
+      "loop_id": 31,
+      "header": "5c8d92",
+      "backedge": "5c8dcc",
+      "loop_end": "5c8dce",
+      "range_size": 60,
+      "snapshot_actual_bytes": 60,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 21,
+      "control_transfer_count": 1,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 60,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "21dae86add67",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "32": {
+      "loop_id": 32,
+      "header": "5ce1f3",
+      "backedge": "5ce21b",
+      "loop_end": "5ce21d",
+      "range_size": 42,
+      "snapshot_actual_bytes": 42,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 42,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "6394ce181a09",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "33": {
+      "loop_id": 33,
+      "header": "5c4df4",
+      "backedge": "5c4e48",
+      "loop_end": "5c4e4a",
+      "range_size": 86,
+      "snapshot_actual_bytes": 86,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 512,
+      "final_iterations": 512,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 34,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 86,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "5fb7de51e70b",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 8,
+        "calls": 2,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "34": {
+      "loop_id": 34,
+      "header": "5c8dd0",
+      "backedge": "5c8e46",
+      "loop_end": "5c8e48",
+      "range_size": 120,
+      "snapshot_actual_bytes": 120,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 49,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 120,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "54781f6bb275",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 2,
+        "calls": 6,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "35": {
+      "loop_id": 35,
+      "header": "5c90fc",
+      "backedge": "5c915e",
+      "loop_end": "5c9160",
+      "range_size": 100,
+      "snapshot_actual_bytes": 100,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 509,
+      "final_iterations": 509,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 32,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 100,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "7f36126062db",
+      "activity": {
+        "mem_r": 11,
+        "mem_w": 3,
+        "calls": 3,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "36": {
+      "loop_id": 36,
+      "header": "5c93bf",
+      "backedge": "5c93e2",
+      "loop_end": "5c93e4",
+      "range_size": 37,
+      "snapshot_actual_bytes": 37,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 37,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "778a127e7a15",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "4": {
+      "loop_id": 4,
+      "header": "5cd3f8",
+      "backedge": "5cd410",
+      "loop_end": "5cd412",
+      "range_size": 26,
+      "snapshot_actual_bytes": 26,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 314,
+      "final_iterations": 314,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 9,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 26,
+      "label": "memory.byte_or_scan",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "memory_scan",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "726d81aef13d",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "memory.byte_or_scan",
+          "category": "memory_scan",
+          "confidence": 0.5
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "5": {
+      "loop_id": 5,
+      "header": "5cd454",
+      "backedge": "5cd463",
+      "loop_end": "5cd465",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "4622d34de723",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "6": {
+      "loop_id": 6,
+      "header": "5cced4",
+      "backedge": "5ccede",
+      "loop_end": "5ccee0",
+      "range_size": 12,
+      "snapshot_actual_bytes": 12,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 255,
+      "final_iterations": 255,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 12,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "7dd52e05aeb2",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "7": {
+      "loop_id": 7,
+      "header": "5ccefe",
+      "backedge": "5ccf0d",
+      "loop_end": "5ccf0f",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 126,
+      "final_iterations": 126,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "720ac70178a3",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "8": {
+      "loop_id": 8,
+      "header": "5d2b11",
+      "backedge": "5d2b1a",
+      "loop_end": "5d2b1c",
+      "range_size": 11,
+      "snapshot_actual_bytes": 11,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 512,
+      "final_iterations": 512,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 5,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 11,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "2c9d35cc2fa9",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "9": {
+      "loop_id": 9,
+      "header": "5ccf84",
+      "backedge": "5ccfbb",
+      "loop_end": "5ccfbd",
+      "range_size": 57,
+      "snapshot_actual_bytes": 57,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 255,
+      "final_iterations": 255,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/structural/Nettle_DES.exe",
+      "image_module": "nettle_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 57,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "eb7a5968d59a",
+      "activity": {
+        "mem_r": 5,
+        "mem_w": 3,
+        "calls": 0,
+        "calc": 7,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    }
+  },
+  "repeated_blocks": {
+    "status": "ok",
+    "content_sha256": "87a7eb698ef042151609b52c58c519e399b44a86de83421f384c9f30f46acb12",
+    "blocks": 329,
+    "version": 4,
+    "regions": 140,
+    "logical_bytes": 4928,
+    "minimum": 4,
+    "code_bytes": 4655,
+    "rejected": 0,
+    "skipped": 1,
+    "sites": [
+      {
+        "family": "DES",
+        "form": "counted_feedback",
+        "status": "inferred",
+        "structural_only": false,
+        "initializer_entries": 512,
+        "implied_batches": 512,
+        "unattributed_batches": 0,
+        "execution_order": "unobserved",
+        "table_basis": "Feistel feedback",
+        "first_lookup_rva": 5313,
+        "last_xor_rva": 5440,
+        "block_rvas": [
+          5296
+        ],
+        "entries": 7680,
+        "helper_rvas": [],
+        "rounds_in_code": 1,
+        "iterations": 16,
+        "table_reads": 128,
+        "table_contents": "unobserved",
+        "evidence": "Eight six-bit tables, alternating halves and distinct input words across 16 rounds in a 16-iteration loop. 512 initializer entries for 512 batches implied by the backedge count. Traversal order is inferred",
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      }
+    ],
+    "bitness": 32,
+    "omitted": 0,
+    "rules": [
+      "crypto.xor_stream",
+      "crypto.xor_rotate",
+      "crypto.aes_ni",
+      "crypto.aes_software_sbox",
+      "crypto.aes_mixcolumns",
+      "crypto.aes_ttable",
+      "crypto.sha1_round",
+      "crypto.sha2_round",
+      "crypto.md5_round",
+      "crypto.chacha_quarter",
+      "crypto.bignum_modexp",
+      "crypto.bignum_montgomery",
+      "crypto.crc32_table",
+      "crypto.xor_pointer_walk_double",
+      "crypto.xor_chain_double",
+      "crypto.des_feistel_round",
+      "crypto.salsa20_quarter",
+      "crypto.hmac_ipad_opad",
+      "crypto.tea_round"
+    ],
+    "scanned": 328,
+    "rule_matches": [
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 5086,
+        "size": 190,
+        "entries": 512,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 5086,
+        "size": 190,
+        "entries": 512,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.aes_mixcolumns",
+        "rva": 5086,
+        "size": 190,
+        "entries": 512,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 5086,
+        "size": 190,
+        "entries": 512,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 5276,
+        "size": 179,
+        "entries": 512,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 5296,
+        "size": 159,
+        "entries": 7680,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 5455,
+        "size": 87,
+        "entries": 512,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.aes_mixcolumns",
+        "rva": 5455,
+        "size": 87,
+        "entries": 512,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 5542,
+        "size": 105,
+        "entries": 512,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.aes_mixcolumns",
+        "rva": 5542,
+        "size": 105,
+        "entries": 512,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 5542,
+        "size": 105,
+        "entries": 512,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 7120,
+        "size": 19,
+        "entries": 512,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 7125,
+        "size": 14,
+        "entries": 3584,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 9520,
+        "size": 69,
+        "entries": 27,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 20180,
+        "size": 30,
+        "entries": 7,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 31970,
+        "size": 31,
+        "entries": 4,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 55019,
+        "size": 29,
+        "entries": 6,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 85608,
+        "size": 51,
+        "entries": 4,
+        "image_id": 2,
+        "image_base": 6029312,
+        "main": true,
+        "image_role": "executable.target"
+      }
+    ],
+    "rule_sites": [],
+    "variant_sites": [],
+    "family_candidates": []
+  },
+  "snapshot_issues": {},
+  "decode_modes": {
+    "32": 36
+  },
+  "cryptographic_findings": [
+    {
+      "algorithm": "DES",
+      "kind": "cipher",
+      "status": "inferred",
+      "evidence": [
+        "DES core in repeated main-image blocks. Eight six-bit tables, alternating halves and distinct input words across 16 rounds in a 16-iteration loop. 512 initializer entries for 512 batches implied by the backedge count. Traversal order is inferred (RVA 0x14c1, at least 7680 entries per body block, table contents unobserved)"
+      ],
+      "loop_ids": [],
+      "key_refs": [],
+      "evidence_sites": {},
+      "material_only": false,
+      "structural_only": false,
+      "table_contents": "unobserved",
+      "table_basis": "Feistel feedback",
+      "repeated_block_sites": [
+        {
+          "family": "DES",
+          "form": "counted_feedback",
+          "status": "inferred",
+          "structural_only": false,
+          "initializer_entries": 512,
+          "implied_batches": 512,
+          "unattributed_batches": 0,
+          "execution_order": "unobserved",
+          "table_basis": "Feistel feedback",
+          "first_lookup_rva": 5313,
+          "last_xor_rva": 5440,
+          "block_rvas": [
+            5296
+          ],
+          "entries": 7680,
+          "helper_rvas": [],
+          "rounds_in_code": 1,
+          "iterations": 16,
+          "table_reads": 128,
+          "table_contents": "unobserved",
+          "evidence": "Eight six-bit tables, alternating halves and distinct input words across 16 rounds in a 16-iteration loop. 512 initializer entries for 512 batches implied by the backedge count. Traversal order is inferred",
+          "image_id": 2,
+          "image_base": 6029312,
+          "main": true,
+          "image_role": "executable.target"
+        }
+      ]
+    },
+    {
+      "algorithm": "XOR rotate",
+      "kind": "operation",
+      "status": "candidate",
+      "evidence": [
+        "Loop rule xor_rotate"
+      ],
+      "loop_ids": [
+        25
+      ],
+      "key_refs": [],
+      "evidence_sites": {
+        "Loop rule xor_rotate": [
+          25
+        ]
+      }
+    },
+    {
+      "algorithm": "XOR stream",
+      "kind": "operation",
+      "status": "candidate",
+      "evidence": [
+        "Loop rule xor_stream"
+      ],
+      "loop_ids": [
+        24
+      ],
+      "key_refs": [],
+      "evidence_sites": {
+        "Loop rule xor_stream": [
+          24
+        ]
+      }
+    }
+  ],
+  "unassigned_key_refs": [],
+  "key_references": [],
+  "findings_version": "algorithm-inventory-v27",
+  "identified_algorithms": [
+    "DES"
+  ],
+  "identified_ciphers": [
+    "DES"
+  ],
+  "identified_hashes": [],
+  "operation_ciphers": [
+    "DES"
+  ],
+  "material_only_ciphers": [],
+  "code_only_ciphers": [],
+  "tentative_algorithms": []
+}

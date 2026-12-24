@@ -1,4 +1,4 @@
-﻿# Rule Provenance — RecoveryCases
+# Rule Provenance — RecoveryCases
 
 **7 rules** in this phase. Each URL was fetched and each cited quote checked against the fetched HTML. The per-rule verdict below (see the label legend) records the actual outcome for that rule: a quote located to a specific `line:col`, only partially located, not located, or the page not usable for location at all — bot-protected, forbidden, dead/redirected, or SPA-rendered. A large share of upstream references (notably vendor documentation behind bot protection) fall in the not-located or page-unusable groups, so a line-located citation is the strong case rather than the norm; the rows record each rule's true verdict without rounding it up.
 
@@ -348,6 +348,8 @@ Pranshu Bajpai and Richard Enbody published their research in January 2020 as an
 ---
 
 ## RC-05
+
+> Historical record. As of inventory v20, RC-05 flags observed RNG output as a recovery lead. The analyser reports links to key generation when present. It assigns no predictability score. See the [current case definitions](../../onHost/README.md#interpret-recovery-cases).
 
 ### URL / Quote Line-citation
 

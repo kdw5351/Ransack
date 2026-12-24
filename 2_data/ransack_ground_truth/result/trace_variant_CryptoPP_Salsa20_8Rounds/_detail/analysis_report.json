@@ -1,0 +1,5225 @@
+{
+  "_meta": {
+    "generated_at": "2026-12-17T11:01:33+00:00",
+    "trace_dir": "ransack_ground_truth/traces/trace_variant_CryptoPP_Salsa20_8Rounds/proc_5712",
+    "main_exe": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe"
+  },
+  "runtime": {
+    "seconds": 27.984,
+    "peak_working_set_bytes": 88481792
+  },
+  "loaded_dlls": {
+    "count": 7,
+    "source": "images",
+    "list": [
+      "kernel32.dll",
+      "KernelBase.dll",
+      "ntdll.dll",
+      "apphelp.dll",
+      "kernel.appcore.dll",
+      "msvcrt.dll",
+      "rpcrt4.dll"
+    ]
+  },
+  "behavior_profile": {
+    "stage1_init": {
+      "crypto_dlls_loaded": [],
+      "dll_count": 7,
+      "dll_source": "images"
+    },
+    "stage2_keygen": {
+      "rng_apis": [],
+      "keygen_apis": [],
+      "kdf_apis": [],
+      "hash_apis": [],
+      "key_import_apis": [],
+      "hash_calls": 0,
+      "key_import_calls": 0,
+      "rng_calls": 0,
+      "rng_output_calls": 0,
+      "rng_failed_calls": 0,
+      "rng_unobserved_calls": 0,
+      "rng_invalid_length_calls": 0,
+      "keygen_calls": 0,
+      "kdf_calls": 0
+    },
+    "stage3_loops": {
+      "total_hot_loops": 39,
+      "excluded_snapshots": 0,
+      "crypto_label_loops": [
+        25
+      ],
+      "io_loops": [],
+      "crypto_call_loops": []
+    },
+    "stage4_encrypt": {
+      "sym_apis": [],
+      "asym_apis": [],
+      "sym_calls": 0,
+      "asym_calls": 0,
+      "key_export_calls": 0,
+      "normal_op_calls": 0,
+      "memop_calls": 0,
+      "encrypt_calls": 0,
+      "sym_encrypt_calls": 0,
+      "decrypt_calls": 0,
+      "unknown_direction_calls": 0,
+      "succeeded_calls": 0,
+      "failed_calls": 0,
+      "size_queries": 0,
+      "invalid_lengths": 0,
+      "no_data_outputs": 0,
+      "unknown_success_calls": 0
+    },
+    "stage5_fileops": {
+      "opens": 12,
+      "reads": 0,
+      "writes": 3,
+      "deletes": 0,
+      "moves": 0,
+      "groups": {
+        "file_io": 17,
+        "mmap_io": 13,
+        "handle_io": 2
+      }
+    },
+    "algorithms_detected_via_apis": [],
+    "coverage": {
+      "notes": [
+        "no_crypto_events"
+      ],
+      "missing_for_full_analysis": [
+        "buffer_bytes",
+        "key_derivation_tags",
+        "io_file_paths"
+      ]
+    },
+    "api_catalog_observations": []
+  },
+  "correlated": true,
+  "broad_correlated": true,
+  "correlation_evidence": {
+    "has_file_activity": true,
+    "cipher_families": [
+      "Salsa20"
+    ],
+    "api_attempts": [],
+    "material_only_families": [],
+    "loop_hits": [
+      {
+        "loop_id": 25,
+        "rank": 1,
+        "rule": "crypto.salsa20_quarter"
+      },
+      {
+        "loop_id": 31,
+        "rank": 2,
+        "rule": "crypto.xor_rotate"
+      }
+    ],
+    "loop_rule_only": false,
+    "broad_matched": true,
+    "matched": true
+  },
+  "recovery_cases": {
+    "passed": [],
+    "failed": [
+      {
+        "case_id": "RC-01",
+        "name": "rsa_private_blob_exported_full",
+        "strategy": "asym_priv_universal",
+        "confidence_when_met": 0.98,
+        "lead_only": false,
+        "description": "A complete, consistent private RSA blob was observed at the output of an export call. File attribution requires separate validation.",
+        "real_samples": [
+          "AKO/MedusaLocker (export-to-disk variant)"
+        ],
+        "evidence": [
+          {
+            "primitive": "private_blob_exported",
+            "kwargs": {},
+            "observed": "private blobs bound to an export output=0",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "private_blob_exported",
+            "kwargs": {},
+            "observed": "private blobs bound to an export output=0",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-02",
+        "name": "per_run_rsa_keypair_in_heap",
+        "strategy": "memory_residue_scan",
+        "confidence_when_met": 0.85,
+        "lead_only": false,
+        "description": "A validated private RSA structure or factor was observed. The origin and use of this material remain unverified.",
+        "real_samples": [
+          "early CryptoLocker (server-keygen variants)",
+          "TorrentLocker"
+        ],
+        "evidence": [
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob",
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob",
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-03",
+        "name": "memory_residue_prime_scan_cryptoapi",
+        "strategy": "memory_residue_scan",
+        "confidence_when_met": 0.55,
+        "lead_only": false,
+        "description": "wanakiwi/wannakey technique: CryptoAPI heap retains 128-byte RSA primes p, q after CryptReleaseContext on pre-Win10 systems. Found by sliding 128-byte window at 4-byte stride; accepted via N % candidate == 0 divisibility against on-disk public modulus.",
+        "real_samples": [
+          "WannaCry (XP/Win7, via wanakiwi/wannakey)"
+        ],
+        "evidence": [
+          {
+            "primitive": "has_any_event",
+            "kwargs": {
+              "apis": [
+                "CryptGenKey",
+                "CryptAcquireContextW",
+                "CryptAcquireContextA"
+              ]
+            },
+            "observed": "hit: none",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "MID",
+              "allowed_byte_sigs": [
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=MID, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "has_any_event",
+            "kwargs": {
+              "apis": [
+                "CryptGenKey",
+                "CryptAcquireContextW",
+                "CryptAcquireContextA"
+              ]
+            },
+            "observed": "hit: none",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "MID",
+              "allowed_byte_sigs": [
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=MID, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-04",
+        "name": "untraced_symmetric_key_root",
+        "strategy": "untraced_root_replay",
+        "confidence_when_met": 0.95,
+        "lead_only": false,
+        "description": "A symmetric-encryption sink whose observed key-flow path has no RNG ancestor (at least 80% of distinct symmetric sink tags). The root may be build-fixed (embedded in .rdata/.data) OR a derivation below the capture boundary; RC-04 flags the untraced root as a lead, and the key origin requires analyst verification (replay the captured/root key, then confirm whether it is build-fixed).",
+        "real_samples": [
+          "JigSaw (.NET, 16-byte AES hardcoded in string table)",
+          "DirCrypt",
+          "Locky static fallback path",
+          "AIDS Trojan (1989)"
+        ],
+        "evidence": [
+          {
+            "primitive": "hardcoded_key_ratio_at_least",
+            "kwargs": {
+              "ratio": 0.8
+            },
+            "observed": "no usable symmetric sink tags",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "hardcoded_key_recoverable",
+            "kwargs": {
+              "min_sym": 1,
+              "min_embedded": 1
+            },
+            "observed": "no captured sym key and no static-key fallback (0 unique sym keys; threshold 1; chain embedded_root_count=0; threshold=1; observed RNG calls=0, generation, derivation or import calls=0)",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "no effective symmetric operation observed",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "hardcoded_key_ratio_at_least",
+            "kwargs": {
+              "ratio": 0.8
+            },
+            "observed": "no usable symmetric sink tags",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "hardcoded_key_recoverable",
+            "kwargs": {
+              "min_sym": 1,
+              "min_embedded": 1
+            },
+            "observed": "no captured sym key and no static-key fallback (0 unique sym keys; threshold 1; chain embedded_root_count=0; threshold=1; observed RNG calls=0, generation, derivation or import calls=0)",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "no effective symmetric operation observed",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-05",
+        "name": "observed_rng_output",
+        "strategy": "review_rng_provenance",
+        "confidence_when_met": null,
+        "lead_only": true,
+        "description": "Review observed random output and any link to key generation. Predictability, key use and file recovery require independent verification.",
+        "real_samples": [],
+        "evidence": [
+          {
+            "primitive": "observed_rng_output",
+            "kwargs": {},
+            "observed": "0 RNG attempt(s), no output observed",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "observed_rng_output",
+            "kwargs": {},
+            "observed": "0 RNG attempt(s), no output observed",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-06",
+        "name": "decisive_cipher_artifact_captured",
+        "strategy": "concrete_artifact_to_cipher_id",
+        "confidence_when_met": 0.65,
+        "lead_only": false,
+        "description": "A decisive cryptographic artifact -- a non-ambiguous cipher magic constant, a heap key-residue byte signature, or an ambiguous constant that an in-loop round pattern corroborates -- was captured in the trace. Unlike a vague AES/XOR library-API presence (which carries no recoverable value), or a pattern-only round structure with no backing constant, this concrete artifact pins the cipher/family and opens a partial-recovery path even when the full key is not dumped.",
+        "real_samples": [
+          "HDLocker (TEA-16 delta constant captured in a loop immediate; binary-embedded keyspace bruteforce, own paper §IV-B)"
+        ],
+        "evidence": [
+          {
+            "primitive": "decisive_cipher_artifact",
+            "kwargs": {},
+            "observed": "decisive artifacts=0: none",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "decisive_cipher_artifact",
+            "kwargs": {},
+            "observed": "decisive artifacts=0: none",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-07",
+        "name": "captured_symmetric_session_keys",
+        "strategy": "sym_brute_correlation",
+        "confidence_when_met": 0.95,
+        "lead_only": false,
+        "description": "Captured symmetric key candidate bytes co-occur with a cipher operation and key-related metadata. File attribution and recovery require separate validation.",
+        "real_samples": [
+          "12 of 20 active families in PayBreak Table 1: Almalocker, Cerber, Chimera, CryptoFortress, CryptoLocker, CryptoWall, CrypWall, GPcode, Locky, SamSam, Thor Locky, Tox"
+        ],
+        "evidence": [
+          {
+            "primitive": "captured_symmetric_keys_at_least",
+            "kwargs": {
+              "n": 1
+            },
+            "observed": "0 distinct captured key candidates with bytes, threshold 1",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "no effective symmetric operation observed",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "decryption_essentials.json"
+            },
+            "observed": "decryption_essentials.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "captured_symmetric_keys_at_least",
+            "kwargs": {
+              "n": 1
+            },
+            "observed": "0 distinct captured key candidates with bytes, threshold 1",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "no effective symmetric operation observed",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "decryption_essentials.json"
+            },
+            "observed": "decryption_essentials.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      }
+    ],
+    "feasible_strategies": [],
+    "passed_count": 0,
+    "total_cases": 7,
+    "support_status": "OK"
+  },
+  "residue": {
+    "residue_class": "NONE",
+    "total_matches": 0,
+    "unique_tags_with_hit": 0,
+    "total_captured_keys": 0,
+    "snapshots_scanned": 0,
+    "matches_per_snapshot": {},
+    "matches_per_tag": {},
+    "first_hit_per_tag": {},
+    "note": "no captured keys or no snapshots"
+  },
+  "cipher_constants": {
+    "status": "not_detected",
+    "hits": [],
+    "by_loop": {},
+    "by_constant": {},
+    "reason": "No crypto_constants.json entry matched any immediate in any loop disassembly (BE/LE + 4-byte 2's complement)."
+  },
+  "sym_key_inference": {
+    "total_keys": 0,
+    "with_algorithm_in": 0,
+    "verified_operations": 0,
+    "by_verified_family": {},
+    "inferred": 0,
+    "by_inferred_algo": {},
+    "candidate_only": 0,
+    "by_candidate_family": {},
+    "rules_loaded": 14
+  },
+  "wrapped_key_inference": {
+    "total_keys": 0,
+    "with_algorithm_in": 0,
+    "verified_operations": 0,
+    "by_verified_family": {},
+    "inferred": 0,
+    "by_inferred_algo": {},
+    "candidate_only": 0,
+    "by_candidate_family": {},
+    "rules_loaded": 14
+  },
+  "cross_axis": {
+    "verdict_counts": {
+      "corroborated": 0,
+      "byte_gated": 0,
+      "pattern_only": 1,
+      "downgraded": 0,
+      "not_applicable": 38
+    },
+    "downgrades": [],
+    "unlabelled_evidence": []
+  },
+  "chain": {
+    "nodes": [],
+    "edges": [],
+    "stats": {
+      "node_count": 0,
+      "edge_count": 0,
+      "source_count": 0,
+      "embedded_root_count": 0,
+      "sink_count": 0,
+      "symmetric_sink_count": 0,
+      "symmetric_sinks_without_rng_ancestor": 0,
+      "sinks_with_rng_ancestor": 0,
+      "sinks_without_rng_ancestor": 0,
+      "hardcoded_key_ratio": 0.0,
+      "max_chain_depth": 0,
+      "rng_to_keygen_path_count": 0,
+      "rng_to_keygen_total": 0,
+      "rng_to_keygen_truncated": false,
+      "noncrypto_keygen_sources": []
+    },
+    "rng_to_keygen_paths": [],
+    "src_tags": [],
+    "sinks": [],
+    "embedded_roots": []
+  },
+  "loop_clusters": {
+    "clusters": {
+      "e80fa5315307": {
+        "cluster_id": "e80fa5315307",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,test,je,mov,call,call,test,je,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          1
+        ],
+        "loop_count": 1,
+        "total_iters": 15,
+        "iterations_complete": true,
+        "representative_loop_id": 1,
+        "header": "d88cf8",
+        "backedge": "d88d12",
+        "range_size": 28,
+        "mnemonic_head": "mov,test,je,mov,call,call,test,je,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "c8127f5e2f29": {
+        "cluster_id": "c8127f5e2f29",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "cmp,je,mov,test,je,lock inc,cmp,je,mov,test,je,lock inc"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          2
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 2,
+        "header": "d888b2",
+        "backedge": "d888da",
+        "range_size": 42,
+        "mnemonic_head": "cmp,je,mov,test,je,lock inc,cmp,je,mov,test,je,lock inc",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "c1022157f8a1": {
+        "cluster_id": "c1022157f8a1",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "push,push,lea,push,call,or,and,mov,lea,mov,lea,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          3
+        ],
+        "loop_count": 1,
+        "total_iters": 63,
+        "iterations_complete": true,
+        "representative_loop_id": 3,
+        "header": "d849a2",
+        "backedge": "d849d7",
+        "range_size": 55,
+        "mnemonic_head": "push,push,lea,push,call,or,and,mov,lea,mov,lea,mov",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 8,
+          "calls": 1,
+          "calc": 6,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "c9163b1def8c": {
+        "cluster_id": "c9163b1def8c",
+        "fingerprint": [
+          "memory.byte_or_scan",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "cmp,jae,mov,or,inc,movzx,inc,cmp,jbe"
+        ],
+        "label": "memory.byte_or_scan",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.5,
+        "category": "memory_scan",
+        "loop_ids": [
+          4
+        ],
+        "loop_count": 1,
+        "total_iters": 314,
+        "iterations_complete": true,
+        "representative_loop_id": 4,
+        "header": "d8805e",
+        "backedge": "d88076",
+        "range_size": 26,
+        "mnemonic_head": "cmp,jae,mov,or,inc,movzx,inc,cmp,jbe",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "314a6211ee8b": {
+        "cluster_id": "314a6211ee8b",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,lea,mov,lea,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          5
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 5,
+        "header": "d880ba",
+        "backedge": "d880c9",
+        "range_size": 17,
+        "mnemonic_head": "mov,lea,mov,lea,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "e0798d9d1ff1": {
+        "cluster_id": "e0798d9d1ff1",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,inc,cmp,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          6
+        ],
+        "loop_count": 1,
+        "total_iters": 255,
+        "iterations_complete": true,
+        "representative_loop_id": 6,
+        "header": "d87b3a",
+        "backedge": "d87b44",
+        "range_size": 12,
+        "mnemonic_head": "mov,inc,cmp,jb",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "f438c1f9a996": {
+        "cluster_id": "f438c1f9a996",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "cmp,jae,mov,inc,cmp,jbe"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          7
+        ],
+        "loop_count": 1,
+        "total_iters": 126,
+        "iterations_complete": true,
+        "representative_loop_id": 7,
+        "header": "d87b64",
+        "backedge": "d87b73",
+        "range_size": 17,
+        "mnemonic_head": "cmp,jae,mov,inc,cmp,jbe",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "737bf2e7f5d3": {
+        "cluster_id": "737bf2e7f5d3",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "cmp,je,inc,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          8
+        ],
+        "loop_count": 1,
+        "total_iters": 512,
+        "iterations_complete": true,
+        "representative_loop_id": 8,
+        "header": "d808f1",
+        "backedge": "d808fa",
+        "range_size": 11,
+        "mnemonic_head": "cmp,je,inc,cmp,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "8e000eae5613": {
+        "cluster_id": "8e000eae5613",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "movzx,test,je,or,mov,jmp,test,je,or,mov,jmp,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          9
+        ],
+        "loop_count": 1,
+        "total_iters": 255,
+        "iterations_complete": true,
+        "representative_loop_id": 9,
+        "header": "d87bea",
+        "backedge": "d87c21",
+        "range_size": 57,
+        "mnemonic_head": "movzx,test,je,or,mov,jmp,test,je,or,mov,jmp,mov",
+        "activity": {
+          "mem_r": 5,
+          "mem_w": 3,
+          "calls": 0,
+          "calc": 7,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "b91d4dc2f152": {
+        "cluster_id": "b91d4dc2f152",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "cmp,jne,test,mov,sete,inc,mov,jmp,inc,test,je,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          10
+        ],
+        "loop_count": 1,
+        "total_iters": 220,
+        "iterations_complete": true,
+        "representative_loop_id": 10,
+        "header": "d81205",
+        "backedge": "d8124e",
+        "range_size": 75,
+        "mnemonic_head": "cmp,jne,test,mov,sete,inc,mov,jmp,inc,test,je,mov",
+        "activity": {
+          "mem_r": 8,
+          "mem_w": 6,
+          "calls": 1,
+          "calc": 14,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "39c2a0218014": {
+        "cluster_id": "39c2a0218014",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          11
+        ],
+        "loop_count": 1,
+        "total_iters": 1521,
+        "iterations_complete": true,
+        "representative_loop_id": 11,
+        "header": "d88169",
+        "backedge": "d88172",
+        "range_size": 11,
+        "mnemonic_head": "mov,add,cmp,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "56c59ebe5ae4": {
+        "cluster_id": "56c59ebe5ae4",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,lea,mov,add,cmp,jne,sub,sar,lea,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          12
+        ],
+        "loop_count": 1,
+        "total_iters": 37,
+        "iterations_complete": true,
+        "representative_loop_id": 12,
+        "header": "d88164",
+        "backedge": "d88181",
+        "range_size": 31,
+        "mnemonic_head": "mov,lea,mov,add,cmp,jne,sub,sar,lea,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "776fcbe50e0f": {
+        "cluster_id": "776fcbe50e0f",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,inc,test,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          13,
+          15
+        ],
+        "loop_count": 2,
+        "total_iters": 3042,
+        "iterations_complete": true,
+        "representative_loop_id": 13,
+        "header": "d81447",
+        "backedge": "d8144c",
+        "range_size": 7,
+        "mnemonic_head": "mov,inc,test,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "5581dc7bf908": {
+        "cluster_id": "5581dc7bf908",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "cmp,mov,cmove,mov,lea,mov,inc,test,jne,sub,inc,add"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          14
+        ],
+        "loop_count": 1,
+        "total_iters": 38,
+        "iterations_complete": true,
+        "representative_loop_id": 14,
+        "header": "d8143a",
+        "backedge": "d8145a",
+        "range_size": 34,
+        "mnemonic_head": "cmp,mov,cmove,mov,lea,mov,inc,test,jne,sub,inc,add",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "ad299685a111": {
+        "cluster_id": "ad299685a111",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,lea,mov,test,je,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          16
+        ],
+        "loop_count": 1,
+        "total_iters": 1521,
+        "iterations_complete": true,
+        "representative_loop_id": 16,
+        "header": "d829f0",
+        "backedge": "d82a00",
+        "range_size": 18,
+        "mnemonic_head": "mov,lea,mov,test,je,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "0155163d812d": {
+        "cluster_id": "0155163d812d",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,lea,mov,inc,test,jne,sub,lea,mov,cmp,je,push"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          17
+        ],
+        "loop_count": 1,
+        "total_iters": 38,
+        "iterations_complete": true,
+        "representative_loop_id": 17,
+        "header": "d8147b",
+        "backedge": "d814d1",
+        "range_size": 88,
+        "mnemonic_head": "mov,lea,mov,inc,test,jne,sub,lea,mov,cmp,je,push",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 3,
+          "calls": 3,
+          "calc": 12,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "8889133c88ff": {
+        "cluster_id": "8889133c88ff",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,test,je,mov,call,call,test,jne,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          18
+        ],
+        "loop_count": 1,
+        "total_iters": 10,
+        "iterations_complete": true,
+        "representative_loop_id": 18,
+        "header": "d81698",
+        "backedge": "d816b2",
+        "range_size": 28,
+        "mnemonic_head": "mov,test,je,mov,call,call,test,jne,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "0c247bfaab87": {
+        "cluster_id": "0c247bfaab87",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "push,call,add,pop,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          19,
+          32
+        ],
+        "loop_count": 2,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 19,
+        "header": "d70479",
+        "backedge": "d70489",
+        "range_size": 18,
+        "mnemonic_head": "push,call,add,pop,cmp,jne",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 0,
+          "calls": 1,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "e8916eca2c50": {
+        "cluster_id": "e8916eca2c50",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,test,je,mov,call,call,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          20
+        ],
+        "loop_count": 1,
+        "total_iters": 21,
+        "iterations_complete": true,
+        "representative_loop_id": 20,
+        "header": "d81670",
+        "backedge": "d81686",
+        "range_size": 24,
+        "mnemonic_head": "mov,test,je,mov,call,call,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "570cca158388": {
+        "cluster_id": "570cca158388",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,cmp,jne,test,je,mov,cmp,jne,add,add,test,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          21
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 21,
+        "header": "d6ce55",
+        "backedge": "d6ce6f",
+        "range_size": 28,
+        "mnemonic_head": "mov,cmp,jne,test,je,mov,cmp,jne,add,add,test,jne",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 6,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "b1d863b40595": {
+        "cluster_id": "b1d863b40595",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          22
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 22,
+        "header": "d7a808",
+        "backedge": "d7a848",
+        "range_size": 66,
+        "mnemonic_head": "mov,mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call",
+        "activity": {
+          "mem_r": 5,
+          "mem_w": 2,
+          "calls": 1,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "c719c6b8e797": {
+        "cluster_id": "c719c6b8e797",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,cmp,jne,add,add,sub,jae"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          23
+        ],
+        "loop_count": 1,
+        "total_iters": 960,
+        "iterations_complete": true,
+        "representative_loop_id": 23,
+        "header": "d63563",
+        "backedge": "d63576",
+        "range_size": 21,
+        "mnemonic_head": "mov,cmp,jne,add,add,sub,jae",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "e014a80c376a": {
+        "cluster_id": "e014a80c376a",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,ret,int3,int3,int3,int3,int3,int3,int3,int3,int3,int3"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          24
+        ],
+        "loop_count": 1,
+        "total_iters": 128,
+        "iterations_complete": true,
+        "representative_loop_id": 24,
+        "header": "d62ba0",
+        "backedge": "d62cc2",
+        "range_size": 293,
+        "mnemonic_head": "mov,ret,int3,int3,int3,int3,int3,int3,int3,int3,int3,int3",
+        "activity": {
+          "mem_r": 13,
+          "mem_w": 7,
+          "calls": 10,
+          "calc": 15,
+          "xor": 2
+        },
+        "activity_saturated": false
+      },
+      "15b68e965d71": {
+        "cluster_id": "15b68e965d71",
+        "fingerprint": [
+          "crypto.salsa20_quarter",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,add,mov,ror,xor,lea,ror,xor,mov,lea,ror,xor"
+        ],
+        "label": "crypto.salsa20_quarter",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.65,
+        "category": "crypto",
+        "loop_ids": [
+          25
+        ],
+        "loop_count": 1,
+        "total_iters": 192,
+        "iterations_complete": true,
+        "representative_loop_id": 25,
+        "header": "d6ddb3",
+        "backedge": "d6df6c",
+        "range_size": 447,
+        "mnemonic_head": "mov,add,mov,ror,xor,lea,ror,xor,mov,lea,ror,xor",
+        "activity": {
+          "mem_r": 50,
+          "mem_w": 23,
+          "calls": 0,
+          "calc": 65,
+          "xor": 32
+        },
+        "activity_saturated": false
+      },
+      "585b72bd7145": {
+        "cluster_id": "585b72bd7145",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "movdqu,movdqu,add,sub,cmp,jae"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          26
+        ],
+        "loop_count": 1,
+        "total_iters": 64,
+        "iterations_complete": true,
+        "representative_loop_id": 26,
+        "header": "d72805",
+        "backedge": "d72817",
+        "range_size": 20,
+        "mnemonic_head": "movdqu,movdqu,add,sub,cmp,jae",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "562ef6fc9a76": {
+        "cluster_id": "562ef6fc9a76",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,mov,mov,pop,pop,pop,pop,mov,xor,call,mov,pop"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          27
+        ],
+        "loop_count": 1,
+        "total_iters": 64,
+        "iterations_complete": true,
+        "representative_loop_id": 27,
+        "header": "d6533e",
+        "backedge": "d65372",
+        "range_size": 54,
+        "mnemonic_head": "mov,mov,mov,pop,pop,pop,pop,mov,xor,call,mov,pop",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 1,
+          "calls": 3,
+          "calc": 2,
+          "xor": 1
+        },
+        "activity_saturated": false
+      },
+      "6b113b3024c4": {
+        "cluster_id": "6b113b3024c4",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "push,lea,push,push,call,add,test,je,mov,lea,push,push"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          28
+        ],
+        "loop_count": 1,
+        "total_iters": 63,
+        "iterations_complete": true,
+        "representative_loop_id": 28,
+        "header": "d63512",
+        "backedge": "d6357c",
+        "range_size": 108,
+        "mnemonic_head": "push,lea,push,push,call,add,test,je,mov,lea,push,push",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 0,
+          "calls": 3,
+          "calc": 13,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "0020a0362bd8": {
+        "cluster_id": "0020a0362bd8",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,lea,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          29,
+          30
+        ],
+        "loop_count": 2,
+        "total_iters": 83,
+        "iterations_complete": true,
+        "representative_loop_id": 29,
+        "header": "d613f0",
+        "backedge": "d613fd",
+        "range_size": 15,
+        "mnemonic_head": "mov,lea,sub,jne",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "85abc9b71d3e": {
+        "cluster_id": "85abc9b71d3e",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "sub,cmp,jb,mov,cmp,je,xor,mov,ror,mov,mov,mov"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          31
+        ],
+        "loop_count": 1,
+        "total_iters": 16,
+        "iterations_complete": true,
+        "representative_loop_id": 31,
+        "header": "d81d70",
+        "backedge": "d81dbf",
+        "range_size": 81,
+        "mnemonic_head": "sub,cmp,jb,mov,cmp,je,xor,mov,ror,mov,mov,mov",
+        "activity": {
+          "mem_r": 11,
+          "mem_w": 3,
+          "calls": 2,
+          "calc": 9,
+          "xor": 3
+        },
+        "activity_saturated": false
+      },
+      "e499277053d3": {
+        "cluster_id": "e499277053d3",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,cmp,je,mov,mov,push,push,call,pop,pop,test,je"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          33
+        ],
+        "loop_count": 1,
+        "total_iters": 512,
+        "iterations_complete": true,
+        "representative_loop_id": 33,
+        "header": "d7b126",
+        "backedge": "d7b17a",
+        "range_size": 86,
+        "mnemonic_head": "mov,cmp,je,mov,mov,push,push,call,pop,pop,test,je",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 8,
+          "calls": 2,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "f2cc5dcfee38": {
+        "cluster_id": "f2cc5dcfee38",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,cmp,je,mov,mov,test,je,mov,nop,shr,test,je"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          34
+        ],
+        "loop_count": 1,
+        "total_iters": 509,
+        "iterations_complete": true,
+        "representative_loop_id": 34,
+        "header": "d8373c",
+        "backedge": "d8379e",
+        "range_size": 100,
+        "mnemonic_head": "mov,cmp,je,mov,mov,test,je,mov,nop,shr,test,je",
+        "activity": {
+          "mem_r": 11,
+          "mem_w": 3,
+          "calls": 3,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "8ecaf7205121": {
+        "cluster_id": "8ecaf7205121",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          35
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 35,
+        "header": "d833d2",
+        "backedge": "d8340c",
+        "range_size": 60,
+        "mnemonic_head": "mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call,mov",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "d6650b39d60a": {
+        "cluster_id": "d6650b39d60a",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "cmp,je,mov,test,je,lock dec,cmp,je,mov,test,je,lock dec"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          36
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 36,
+        "header": "d88afe",
+        "backedge": "d88b26",
+        "range_size": 42,
+        "mnemonic_head": "cmp,je,mov,test,je,lock dec,cmp,je,mov,test,je,lock dec",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "bdd4608b92af": {
+        "cluster_id": "bdd4608b92af",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "pop,pop,pop,leave,ret,mov,xchg,test,je,push,call,push"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          37
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 37,
+        "header": "d7a851",
+        "backedge": "d7a87a",
+        "range_size": 43,
+        "mnemonic_head": "pop,pop,pop,leave,ret,mov,xchg,test,je,push,call,push",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 2,
+          "calls": 2,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "f783225228b7": {
+        "cluster_id": "f783225228b7",
+        "fingerprint": [
+          "unknown.utility",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "push,push,push,call,test,je,inc,add,add,cmp,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          38
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 38,
+        "header": "d80222",
+        "backedge": "d80245",
+        "range_size": 37,
+        "mnemonic_head": "push,push,push,call,test,je,inc,add,add,cmp,jb",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "0278de079170": {
+        "cluster_id": "0278de079170",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "CryptoPP_Salsa20_8Rounds.exe",
+          "push,call,pop,lea,mov,push,push,push,mov,push,call,test"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          39
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 39,
+        "header": "d83410",
+        "backedge": "d83486",
+        "range_size": 120,
+        "mnemonic_head": "push,call,pop,lea,mov,push,push,push,mov,push,call,test",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 2,
+          "calls": 6,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      }
+    },
+    "loop_to_cluster": {
+      "1": "e80fa5315307",
+      "2": "c8127f5e2f29",
+      "3": "c1022157f8a1",
+      "4": "c9163b1def8c",
+      "5": "314a6211ee8b",
+      "6": "e0798d9d1ff1",
+      "7": "f438c1f9a996",
+      "8": "737bf2e7f5d3",
+      "9": "8e000eae5613",
+      "10": "b91d4dc2f152",
+      "11": "39c2a0218014",
+      "12": "56c59ebe5ae4",
+      "13": "776fcbe50e0f",
+      "15": "776fcbe50e0f",
+      "14": "5581dc7bf908",
+      "16": "ad299685a111",
+      "17": "0155163d812d",
+      "18": "8889133c88ff",
+      "19": "0c247bfaab87",
+      "32": "0c247bfaab87",
+      "20": "e8916eca2c50",
+      "21": "570cca158388",
+      "22": "b1d863b40595",
+      "23": "c719c6b8e797",
+      "24": "e014a80c376a",
+      "25": "15b68e965d71",
+      "26": "585b72bd7145",
+      "27": "562ef6fc9a76",
+      "28": "6b113b3024c4",
+      "29": "0020a0362bd8",
+      "30": "0020a0362bd8",
+      "31": "85abc9b71d3e",
+      "33": "e499277053d3",
+      "34": "f2cc5dcfee38",
+      "35": "8ecaf7205121",
+      "36": "d6650b39d60a",
+      "37": "bdd4608b92af",
+      "38": "f783225228b7",
+      "39": "0278de079170"
+    },
+    "stats": {
+      "input_loops": 39,
+      "cluster_count": 36,
+      "compaction_ratio": 0.9230769230769231,
+      "largest_cluster": {
+        "cluster_id": "776fcbe50e0f",
+        "loop_count": 2,
+        "label": "unknown.utility"
+      },
+      "by_label_total_iters": {
+        "unknown.utility": 8861,
+        "memory.byte_or_scan": 314,
+        "fs.read_write_pair": 1275,
+        "crypto.salsa20_quarter": 192
+      },
+      "strict": false
+    },
+    "dependencies": []
+  },
+  "byte_signatures": {
+    "structure_hints": [],
+    "aeskeyfind_hits": [],
+    "bcrypt_rsa_blob_hits": [],
+    "cryptoapi_rsa_blob_hits": [],
+    "avaddon_session_hits": [],
+    "plaintext_key_blob_hits": [],
+    "chacha_state_hits": [],
+    "wanakiwi_prime_hits": [],
+    "rsa_moduli_in_chain": 0,
+    "snapshots_scanned": 0,
+    "structure_hint_count": 0,
+    "aeskeyfind_count": 0,
+    "bcrypt_rsa_blob_count": 0,
+    "bcrypt_rsa_blob_public_count": 0,
+    "bcrypt_rsa_blob_private_count": 0,
+    "bcrypt_rsa_blob_private_exported_count": 0,
+    "cryptoapi_rsa_blob_count": 0,
+    "cryptoapi_rsa_blob_public_count": 0,
+    "cryptoapi_rsa_blob_private_count": 0,
+    "cryptoapi_rsa_blob_private_exported_count": 0,
+    "avaddon_session_count": 0,
+    "plaintext_key_blob_count": 0,
+    "chacha_state_count": 0,
+    "wanakiwi_prime_count": 0
+  },
+  "stream_limits": {
+    "loop_events": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "io_events": {
+      "format": "io_summary_v1",
+      "seq": 2,
+      "partial": false,
+      "invalid_newer": 0,
+      "content_sha256": "67f563340f3a371da3edf6b41277421194aebdd2e4468a8dcc4398a2a07b7429",
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0
+    },
+    "crypto_events": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "key_residue_snapshots": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "images": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    }
+  },
+  "io_global": {
+    "total_events": 32,
+    "by_group": {
+      "file_io": 17,
+      "mmap_io": 13,
+      "handle_io": 2
+    },
+    "by_kind": {
+      "out": 25,
+      "in": 7
+    },
+    "by_api": {
+      "NtOpenFile": 9,
+      "NtMapViewOfSection": 5,
+      "NtOpenSection": 4,
+      "NtCreateFile": 3,
+      "NtCreateSection": 3,
+      "CloseHandle": 2,
+      "NtQueryInformationFile": 2,
+      "WriteFile": 2,
+      "NtUnmapViewOfSection": 1,
+      "NtWriteFile": 1
+    },
+    "by_dll": {
+      "?": 32
+    },
+    "orphan_count": 32,
+    "orphan_breakdown": {
+      "by_group": {
+        "file_io": 17,
+        "mmap_io": 13,
+        "handle_io": 2
+      },
+      "by_kind": {
+        "out": 25,
+        "in": 7
+      },
+      "by_api": {
+        "NtOpenFile": 9,
+        "NtMapViewOfSection": 5,
+        "NtOpenSection": 4,
+        "NtCreateFile": 3,
+        "NtCreateSection": 3,
+        "CloseHandle": 2,
+        "NtQueryInformationFile": 2,
+        "WriteFile": 2,
+        "NtUnmapViewOfSection": 1,
+        "NtWriteFile": 1
+      },
+      "by_dll": {
+        "?": 32
+      }
+    }
+  },
+  "crypto_global": {
+    "total_events": 3,
+    "merged_call_count": 0,
+    "cipher_api_calls": {},
+    "symmetric_api_calls": {},
+    "rng_activity": {
+      "attempts": 0,
+      "by_api": {},
+      "failed_calls": 0,
+      "failed_by_api": {},
+      "invalid_length_calls": 0,
+      "invalid_length_by_api": {},
+      "unobserved_calls": 0,
+      "unobserved_by_api": {},
+      "output_calls": 0,
+      "output_by_api": {},
+      "confirmed": 0,
+      "status_unknown": 0,
+      "direct_calls": 0,
+      "delegated_calls": 0,
+      "direct_bytes": 0,
+      "missing_lengths": 0
+    },
+    "cipher_return_status": {},
+    "cipher_failed_by_api": {},
+    "captured_only_total": 0,
+    "by_kind": {},
+    "by_api": {},
+    "evidence_by_api": {},
+    "evidence_by_kind": {},
+    "cipher_evidence_by_api": {},
+    "verified_digests": {},
+    "verified_digest_calls": 0,
+    "by_dll": {},
+    "by_bucket": {},
+    "orphan_count": 0,
+    "orphan_recovered_by_ip": 0,
+    "orphan_raw": 0,
+    "asym_blobs": [],
+    "sym_keys": [],
+    "sym_keys_count": 0,
+    "cipher_params": [],
+    "cipher_modes": [],
+    "cipher_mode": null,
+    "iv_candidates": [],
+    "iv_total": 0
+  },
+  "loops": {
+    "1": {
+      "loop_id": 1,
+      "header": "d88cf8",
+      "backedge": "d88d12",
+      "loop_end": "d88d14",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 15,
+      "final_iterations": 15,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "e80fa5315307",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "10": {
+      "loop_id": 10,
+      "header": "d81205",
+      "backedge": "d8124e",
+      "loop_end": "d81250",
+      "range_size": 75,
+      "snapshot_actual_bytes": 75,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 220,
+      "final_iterations": 220,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 36,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 75,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "b91d4dc2f152",
+      "activity": {
+        "mem_r": 8,
+        "mem_w": 6,
+        "calls": 1,
+        "calc": 14,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "11": {
+      "loop_id": 11,
+      "header": "d88169",
+      "backedge": "d88172",
+      "loop_end": "d88174",
+      "range_size": 11,
+      "snapshot_actual_bytes": 11,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 11,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "39c2a0218014",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "12": {
+      "loop_id": 12,
+      "header": "d88164",
+      "backedge": "d88181",
+      "loop_end": "d88183",
+      "range_size": 31,
+      "snapshot_actual_bytes": 31,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 37,
+      "final_iterations": 37,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 12,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 31,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "56c59ebe5ae4",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "13": {
+      "loop_id": 13,
+      "header": "d81447",
+      "backedge": "d8144c",
+      "loop_end": "d8144e",
+      "range_size": 7,
+      "snapshot_actual_bytes": 7,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 7,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "776fcbe50e0f",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "14": {
+      "loop_id": 14,
+      "header": "d8143a",
+      "backedge": "d8145a",
+      "loop_end": "d8145c",
+      "range_size": 34,
+      "snapshot_actual_bytes": 34,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 38,
+      "final_iterations": 38,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 16,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 34,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "5581dc7bf908",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "15": {
+      "loop_id": 15,
+      "header": "d81480",
+      "backedge": "d81485",
+      "loop_end": "d81487",
+      "range_size": 7,
+      "snapshot_actual_bytes": 7,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 7,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "776fcbe50e0f",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "16": {
+      "loop_id": 16,
+      "header": "d829f0",
+      "backedge": "d82a00",
+      "loop_end": "d82a02",
+      "range_size": 18,
+      "snapshot_actual_bytes": 18,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 7,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 18,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "ad299685a111",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "17": {
+      "loop_id": 17,
+      "header": "d8147b",
+      "backedge": "d814d1",
+      "loop_end": "d814d3",
+      "range_size": 88,
+      "snapshot_actual_bytes": 88,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 38,
+      "final_iterations": 38,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 38,
+      "control_transfer_count": 3,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 88,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "0155163d812d",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 3,
+        "calls": 3,
+        "calc": 12,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "18": {
+      "loop_id": 18,
+      "header": "d81698",
+      "backedge": "d816b2",
+      "loop_end": "d816b4",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 10,
+      "final_iterations": 10,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "8889133c88ff",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint",
+        ".text"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "19": {
+      "loop_id": 19,
+      "header": "d70479",
+      "backedge": "d70489",
+      "loop_end": "d7048b",
+      "range_size": 18,
+      "snapshot_actual_bytes": 18,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 7,
+      "final_iterations": 7,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 18,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "0c247bfaab87",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 0,
+        "calls": 1,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        ".text"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "2": {
+      "loop_id": 2,
+      "header": "d888b2",
+      "backedge": "d888da",
+      "loop_end": "d888dc",
+      "range_size": 42,
+      "snapshot_actual_bytes": 42,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 42,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "c8127f5e2f29",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "20": {
+      "loop_id": 20,
+      "header": "d81670",
+      "backedge": "d81686",
+      "loop_end": "d81688",
+      "range_size": 24,
+      "snapshot_actual_bytes": 24,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 21,
+      "final_iterations": 21,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 9,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 24,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "e8916eca2c50",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint",
+        ".text"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "21": {
+      "loop_id": 21,
+      "header": "d6ce55",
+      "backedge": "d6ce6f",
+      "loop_end": "d6ce71",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 12,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "570cca158388",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 6,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "22": {
+      "loop_id": 22,
+      "header": "d7a808",
+      "backedge": "d7a848",
+      "loop_end": "d7a84a",
+      "range_size": 66,
+      "snapshot_actual_bytes": 66,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 23,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 66,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "b1d863b40595",
+      "activity": {
+        "mem_r": 5,
+        "mem_w": 2,
+        "calls": 1,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "23": {
+      "loop_id": 23,
+      "header": "d63563",
+      "backedge": "d63576",
+      "loop_end": "d63578",
+      "range_size": 21,
+      "snapshot_actual_bytes": 21,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 960,
+      "final_iterations": 960,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 7,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 21,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "c719c6b8e797",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "24": {
+      "loop_id": 24,
+      "header": "d62ba0",
+      "backedge": "d62cc2",
+      "loop_end": "d62cc5",
+      "range_size": 293,
+      "snapshot_actual_bytes": 293,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 128,
+      "final_iterations": 128,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 127,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 293,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "e014a80c376a",
+      "activity": {
+        "mem_r": 13,
+        "mem_w": 7,
+        "calls": 10,
+        "calc": 15,
+        "xor": 2
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "25": {
+      "loop_id": 25,
+      "header": "d6ddb3",
+      "backedge": "d6df6c",
+      "loop_end": "d6df72",
+      "range_size": 447,
+      "snapshot_actual_bytes": 447,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 192,
+      "final_iterations": 192,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 140,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 447,
+      "label": "crypto.salsa20_quarter",
+      "verified_rules": [
+        {
+          "label": "crypto.salsa20_quarter",
+          "corroboration": {
+            "verdict": "pattern_only",
+            "s2_hits": [],
+            "s3_hits": [],
+            "s2_other": [],
+            "s3_other": [],
+            "s2_source": null,
+            "process_context": [],
+            "note": "S2=- S3=- families=['salsa']"
+          }
+        }
+      ],
+      "family_candidates": [],
+      "category": "crypto",
+      "confidence": 0.65,
+      "corroboration": {
+        "verdict": "pattern_only",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "s2_source": null,
+        "process_context": [],
+        "note": "S2=- S3=- families=['salsa']"
+      },
+      "cluster_id": "15b68e965d71",
+      "activity": {
+        "mem_r": 50,
+        "mem_w": 23,
+        "calls": 0,
+        "calc": 65,
+        "xor": 32
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "crypto.salsa20_quarter",
+          "category": "crypto",
+          "confidence": 0.65
+        },
+        {
+          "name": "crypto.xor_rotate",
+          "category": "crypto",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "crypto.xor_chain_double",
+          "category": "crypto_or_mask_mix",
+          "confidence": 0.4
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "26": {
+      "loop_id": 26,
+      "header": "d72805",
+      "backedge": "d72817",
+      "loop_end": "d72819",
+      "range_size": 20,
+      "snapshot_actual_bytes": 20,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 64,
+      "final_iterations": 64,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 20,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "585b72bd7145",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "27": {
+      "loop_id": 27,
+      "header": "d6533e",
+      "backedge": "d65372",
+      "loop_end": "d65374",
+      "range_size": 54,
+      "snapshot_actual_bytes": 54,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 64,
+      "final_iterations": 64,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 21,
+      "control_transfer_count": 1,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 54,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "562ef6fc9a76",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 1,
+        "calls": 3,
+        "calc": 2,
+        "xor": 1
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        ".text"
+      ],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "28": {
+      "loop_id": 28,
+      "header": "d63512",
+      "backedge": "d6357c",
+      "loop_end": "d6357e",
+      "range_size": 108,
+      "snapshot_actual_bytes": 108,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 63,
+      "final_iterations": 63,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 33,
+      "control_transfer_count": 3,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 108,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "6b113b3024c4",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 0,
+        "calls": 3,
+        "calc": 13,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint",
+        ".text"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "29": {
+      "loop_id": 29,
+      "header": "d613f0",
+      "backedge": "d613fd",
+      "loop_end": "d613ff",
+      "range_size": 15,
+      "snapshot_actual_bytes": 15,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 20,
+      "final_iterations": 20,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 15,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "0020a0362bd8",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "3": {
+      "loop_id": 3,
+      "header": "d849a2",
+      "backedge": "d849d7",
+      "loop_end": "d849d9",
+      "range_size": 55,
+      "snapshot_actual_bytes": 55,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 63,
+      "final_iterations": 63,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 55,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "c1022157f8a1",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 8,
+        "calls": 1,
+        "calc": 6,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "30": {
+      "loop_id": 30,
+      "header": "d622b1",
+      "backedge": "d622bb",
+      "loop_end": "d622bd",
+      "range_size": 12,
+      "snapshot_actual_bytes": 12,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 63,
+      "final_iterations": 63,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 12,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "0020a0362bd8",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "31": {
+      "loop_id": 31,
+      "header": "d81d70",
+      "backedge": "d81dbf",
+      "loop_end": "d81dc1",
+      "range_size": 81,
+      "snapshot_actual_bytes": 81,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 16,
+      "final_iterations": 16,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 31,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 81,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "85abc9b71d3e",
+      "activity": {
+        "mem_r": 11,
+        "mem_w": 3,
+        "calls": 2,
+        "calc": 9,
+        "xor": 3
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "crypto.xor_rotate",
+          "category": "crypto",
+          "confidence": 0.5
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "crypto.xor_chain_double",
+          "category": "crypto_or_mask_mix",
+          "confidence": 0.4
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "32": {
+      "loop_id": 32,
+      "header": "d704a3",
+      "backedge": "d704b3",
+      "loop_end": "d704b5",
+      "range_size": 18,
+      "snapshot_actual_bytes": 18,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 7,
+      "final_iterations": 7,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 18,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "0c247bfaab87",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 0,
+        "calls": 1,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        ".text"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "33": {
+      "loop_id": 33,
+      "header": "d7b126",
+      "backedge": "d7b17a",
+      "loop_end": "d7b17c",
+      "range_size": 86,
+      "snapshot_actual_bytes": 86,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 512,
+      "final_iterations": 512,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 34,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 86,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "e499277053d3",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 8,
+        "calls": 2,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "34": {
+      "loop_id": 34,
+      "header": "d8373c",
+      "backedge": "d8379e",
+      "loop_end": "d837a0",
+      "range_size": 100,
+      "snapshot_actual_bytes": 100,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 509,
+      "final_iterations": 509,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 32,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 100,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "f2cc5dcfee38",
+      "activity": {
+        "mem_r": 11,
+        "mem_w": 3,
+        "calls": 3,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "35": {
+      "loop_id": 35,
+      "header": "d833d2",
+      "backedge": "d8340c",
+      "loop_end": "d8340e",
+      "range_size": 60,
+      "snapshot_actual_bytes": 60,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 21,
+      "control_transfer_count": 1,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 60,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "8ecaf7205121",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "36": {
+      "loop_id": 36,
+      "header": "d88afe",
+      "backedge": "d88b26",
+      "loop_end": "d88b28",
+      "range_size": 42,
+      "snapshot_actual_bytes": 42,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 42,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "d6650b39d60a",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "37": {
+      "loop_id": 37,
+      "header": "d7a851",
+      "backedge": "d7a87a",
+      "loop_end": "d7a87c",
+      "range_size": 43,
+      "snapshot_actual_bytes": 43,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 20,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 43,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "bdd4608b92af",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 2,
+        "calls": 2,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "38": {
+      "loop_id": 38,
+      "header": "d80222",
+      "backedge": "d80245",
+      "loop_end": "d80247",
+      "range_size": 37,
+      "snapshot_actual_bytes": 37,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 37,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "f783225228b7",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "39": {
+      "loop_id": 39,
+      "header": "d83410",
+      "backedge": "d83486",
+      "loop_end": "d83488",
+      "range_size": 120,
+      "snapshot_actual_bytes": 120,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 49,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 120,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "0278de079170",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 2,
+        "calls": 6,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "4": {
+      "loop_id": 4,
+      "header": "d8805e",
+      "backedge": "d88076",
+      "loop_end": "d88078",
+      "range_size": 26,
+      "snapshot_actual_bytes": 26,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 314,
+      "final_iterations": 314,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 9,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 26,
+      "label": "memory.byte_or_scan",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "memory_scan",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "c9163b1def8c",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "memory.byte_or_scan",
+          "category": "memory_scan",
+          "confidence": 0.5
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "5": {
+      "loop_id": 5,
+      "header": "d880ba",
+      "backedge": "d880c9",
+      "loop_end": "d880cb",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "314a6211ee8b",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "6": {
+      "loop_id": 6,
+      "header": "d87b3a",
+      "backedge": "d87b44",
+      "loop_end": "d87b46",
+      "range_size": 12,
+      "snapshot_actual_bytes": 12,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 255,
+      "final_iterations": 255,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 12,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "e0798d9d1ff1",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "7": {
+      "loop_id": 7,
+      "header": "d87b64",
+      "backedge": "d87b73",
+      "loop_end": "d87b75",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 126,
+      "final_iterations": 126,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "f438c1f9a996",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "8": {
+      "loop_id": 8,
+      "header": "d808f1",
+      "backedge": "d808fa",
+      "loop_end": "d808fc",
+      "range_size": 11,
+      "snapshot_actual_bytes": 11,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 512,
+      "final_iterations": 512,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 5,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 11,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "737bf2e7f5d3",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "9": {
+      "loop_id": 9,
+      "header": "d87bea",
+      "backedge": "d87c21",
+      "loop_end": "d87c23",
+      "range_size": 57,
+      "snapshot_actual_bytes": 57,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 255,
+      "final_iterations": 255,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/variant/CryptoPP_Salsa20_8Rounds.exe",
+      "image_module": "CryptoPP_Salsa20_8Rounds.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 57,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "8e000eae5613",
+      "activity": {
+        "mem_r": 5,
+        "mem_w": 3,
+        "calls": 0,
+        "calc": 7,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    }
+  },
+  "repeated_blocks": {
+    "status": "ok",
+    "content_sha256": "b6b5a2e9d357f552b98387e075ccacafa0649767e0678e5bb14716e923d090a7",
+    "blocks": 382,
+    "version": 4,
+    "regions": 143,
+    "logical_bytes": 5702,
+    "minimum": 4,
+    "code_bytes": 5160,
+    "rejected": 0,
+    "skipped": 1,
+    "sites": [],
+    "bitness": 32,
+    "omitted": 0,
+    "rules": [
+      "crypto.xor_stream",
+      "crypto.xor_rotate",
+      "crypto.aes_ni",
+      "crypto.aes_software_sbox",
+      "crypto.aes_mixcolumns",
+      "crypto.aes_ttable",
+      "crypto.sha1_round",
+      "crypto.sha2_round",
+      "crypto.md5_round",
+      "crypto.chacha_quarter",
+      "crypto.bignum_modexp",
+      "crypto.bignum_montgomery",
+      "crypto.crc32_table",
+      "crypto.xor_pointer_walk_double",
+      "crypto.xor_chain_double",
+      "crypto.des_feistel_round",
+      "crypto.salsa20_quarter",
+      "crypto.hmac_ipad_opad",
+      "crypto.tea_round"
+    ],
+    "scanned": 381,
+    "rule_matches": [
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 21248,
+        "size": 57,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 21310,
+        "size": 26,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 48512,
+        "size": 49,
+        "entries": 4,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 48561,
+        "size": 21,
+        "entries": 4,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 52192,
+        "size": 50,
+        "entries": 5,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 52255,
+        "size": 24,
+        "entries": 5,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 54275,
+        "size": 50,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 54325,
+        "size": 42,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 56014,
+        "size": 17,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 56730,
+        "size": 193,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 56730,
+        "size": 193,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 56730,
+        "size": 193,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.salsa20_quarter",
+        "rva": 56730,
+        "size": 193,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 56755,
+        "size": 217,
+        "entries": 192,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 56755,
+        "size": 217,
+        "entries": 192,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 56755,
+        "size": 217,
+        "entries": 192,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.salsa20_quarter",
+        "rva": 56755,
+        "size": 217,
+        "entries": 192,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 56923,
+        "size": 220,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 56923,
+        "size": 220,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 56923,
+        "size": 220,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.salsa20_quarter",
+        "rva": 56923,
+        "size": 220,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 56972,
+        "size": 230,
+        "entries": 192,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 56972,
+        "size": 230,
+        "entries": 192,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 56972,
+        "size": 230,
+        "entries": 192,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.salsa20_quarter",
+        "rva": 56972,
+        "size": 230,
+        "entries": 192,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 57143,
+        "size": 59,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 57143,
+        "size": 59,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 57143,
+        "size": 59,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59228,
+        "size": 19,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59259,
+        "size": 19,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59289,
+        "size": 21,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59321,
+        "size": 21,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59353,
+        "size": 21,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59385,
+        "size": 21,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59417,
+        "size": 21,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59449,
+        "size": 21,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59481,
+        "size": 21,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59513,
+        "size": 21,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59545,
+        "size": 21,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59577,
+        "size": 21,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59609,
+        "size": 21,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59642,
+        "size": 21,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 59675,
+        "size": 21,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 70630,
+        "size": 51,
+        "entries": 4,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 72048,
+        "size": 69,
+        "entries": 36,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 131576,
+        "size": 31,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 138279,
+        "size": 41,
+        "entries": 16,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 138279,
+        "size": 41,
+        "entries": 16,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 138279,
+        "size": 41,
+        "entries": 16,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 138504,
+        "size": 14,
+        "entries": 16,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 138622,
+        "size": 20,
+        "entries": 16,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 138622,
+        "size": 20,
+        "entries": 16,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 138645,
+        "size": 39,
+        "entries": 16,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 138645,
+        "size": 39,
+        "entries": 16,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 138645,
+        "size": 39,
+        "entries": 16,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 151926,
+        "size": 29,
+        "entries": 6,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      }
+    ],
+    "rule_sites": [
+      {
+        "family": "Salsa20",
+        "status": "supported",
+        "evidence": "Connected quarter-round arithmetic in repeated block",
+        "rule": "crypto.salsa20_quarter",
+        "rva": 56730,
+        "size": 193,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "family": "Salsa20",
+        "status": "supported",
+        "evidence": "Connected quarter-round arithmetic in repeated block",
+        "rule": "crypto.salsa20_quarter",
+        "rva": 56755,
+        "size": 217,
+        "entries": 192,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "family": "Salsa20",
+        "status": "supported",
+        "evidence": "Connected quarter-round arithmetic in repeated block",
+        "rule": "crypto.salsa20_quarter",
+        "rva": 56923,
+        "size": 220,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "family": "Salsa20",
+        "status": "supported",
+        "evidence": "Connected quarter-round arithmetic in repeated block",
+        "rule": "crypto.salsa20_quarter",
+        "rva": 56972,
+        "size": 230,
+        "entries": 192,
+        "image_id": 2,
+        "image_base": 14024704,
+        "main": true,
+        "image_role": "executable.target"
+      }
+    ],
+    "variant_sites": [],
+    "family_candidates": []
+  },
+  "snapshot_issues": {},
+  "decode_modes": {
+    "32": 39
+  },
+  "cryptographic_findings": [
+    {
+      "algorithm": "Salsa20",
+      "kind": "cipher",
+      "status": "supported",
+      "evidence": [
+        "Connected quarter-round arithmetic on cycle",
+        "Repeated main-image block (crypto.salsa20_quarter): Connected quarter-round arithmetic in repeated block"
+      ],
+      "loop_ids": [
+        25
+      ],
+      "key_refs": [],
+      "evidence_sites": {
+        "Connected quarter-round arithmetic on cycle": [
+          25
+        ]
+      },
+      "material_only": false,
+      "structural_only": false,
+      "repeated_block_sites": [
+        {
+          "family": "Salsa20",
+          "status": "supported",
+          "evidence": "Connected quarter-round arithmetic in repeated block",
+          "rule": "crypto.salsa20_quarter",
+          "rva": 56730,
+          "size": 193,
+          "entries": 64,
+          "image_id": 2,
+          "image_base": 14024704,
+          "main": true,
+          "image_role": "executable.target"
+        },
+        {
+          "family": "Salsa20",
+          "status": "supported",
+          "evidence": "Connected quarter-round arithmetic in repeated block",
+          "rule": "crypto.salsa20_quarter",
+          "rva": 56755,
+          "size": 217,
+          "entries": 192,
+          "image_id": 2,
+          "image_base": 14024704,
+          "main": true,
+          "image_role": "executable.target"
+        },
+        {
+          "family": "Salsa20",
+          "status": "supported",
+          "evidence": "Connected quarter-round arithmetic in repeated block",
+          "rule": "crypto.salsa20_quarter",
+          "rva": 56923,
+          "size": 220,
+          "entries": 64,
+          "image_id": 2,
+          "image_base": 14024704,
+          "main": true,
+          "image_role": "executable.target"
+        },
+        {
+          "family": "Salsa20",
+          "status": "supported",
+          "evidence": "Connected quarter-round arithmetic in repeated block",
+          "rule": "crypto.salsa20_quarter",
+          "rva": 56972,
+          "size": 230,
+          "entries": 192,
+          "image_id": 2,
+          "image_base": 14024704,
+          "main": true,
+          "image_role": "executable.target"
+        }
+      ],
+      "parameter_note": "Round count unverified."
+    }
+  ],
+  "unassigned_key_refs": [],
+  "key_references": [],
+  "findings_version": "algorithm-inventory-v27",
+  "identified_algorithms": [
+    "Salsa20"
+  ],
+  "identified_ciphers": [
+    "Salsa20"
+  ],
+  "identified_hashes": [],
+  "operation_ciphers": [
+    "Salsa20"
+  ],
+  "material_only_ciphers": [],
+  "code_only_ciphers": [],
+  "tentative_algorithms": []
+}

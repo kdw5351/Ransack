@@ -1,0 +1,21 @@
+﻿review_id,fragments,first_read,observations,second_pass
+3b5a4d7e9,11,AES,"Unrolled columns, particularly F9 0000-0101 and F10 0000-00fe. Cross-word routing with schedule offsets a0-bc.",
+b373e7afe,6,Blowfish,"F1/F4 0001-0104. Four tables, add/XOR/add, alternating halves, opposite walks through an 18-word array.",
+a9cf86f97,1,ChaCha,"F1 0005-0235, 0270-039f, 053f-05f9. Packed add/XOR with rotations 16/12/8/7 and diagonal shuffles reversed afterwards.",
+29b7bc138,1,RC4,"F1 0000-004e. Two byte indices, reciprocal swap, byte selected by the sum, data XOR. Block and loop duplicate the same body.",
+181760473,1,TEA-like,"F1 0000-003a. Delta and alternating 4/5 shifts, but 16-bit updates and no distinct per-half input. A custom mixer also fits.","The loop mixes the two halves of a timing difference without a key and returns one bit. The caller compares bits and packs accepted bits into bytes. All 102 loop snapshots per trace matched a local reference after relocation. See verify_timing_site.py. This is code correspondence, not whole-file identity."
+fd3db2704,1,AES,"F1 0000-0129 and 0145-0270. Four rotated orders of source words, second pass on updated words.",
+6b3f0cc83,1,RC4,"F1 0000-0044. Swap two table bytes, then use their sum to select the stream byte for in-place XOR.",
+3ec727f4a,1,TEA,"F1 0000-008e. Fixed input offsets with paired 4/5 shifts, delta and final sum.",
+4d0cbf357,2,AES,F1 and F2 0000-0114 and 0117-0239. Cyclic cross-word selection twice at relocated table addresses.,
+611027ab2,4,TEA family,F1/F3 0000-0033. Paired shifts with four fixed operands and reordered arithmetic. F2/F4 0000-0049 alternate low and shifted sum indices. No exact variant assigned.,
+b5fb71584,1,ambiguous,F1 0000-0037 and 00ad-00fa. Reverses groups of 16 bytes and transforms each word separately. Requires table provenance.,"Loops 44-47 build the AES substitution (field reduction 0x1b, affine constant 0x63) and rotated tables. Loop 49 constructs the four tables read by loop 50. The evidence is inverse schedule preparation, not a demonstrated payload transform."
+bd1e16989,2,AES,F1 0000-00de and 00e1-01d3. Two cyclic passes with eight successive schedule XORs. F2 overlaps the first pass.,
+61af274f5,1,AES,"F1 0094-0164 and 0005-0045. Four input words, cyclic lane selection and four successive word XORs.",
+074bbfe12,2,AES,"F1 0013-00b0. Eight-word schedule, substitution at residues zero and four, 60-word bound. F2 shares its byte table.",
+c0d394da8,1,AES,"F1 0000-0122 and 0125-0243. Cyclically selects bytes from four words, then repeats with the next four schedule words.",
+7e2beef91,4,AES,"F1/F3 0019-00c2. Substitutions at two residues modulo eight, 32-byte recurrence and 60-word bound. F2/F4 reuse the same substitution table.",
+10f80608e,1,AES,F1 0000-00fa and 00fd-01f0. Two connected rounds route bytes cyclically across words.,
+911a21a09,2,checksum,F1/F2 0000-016e. Five independent accumulators over a 20-byte input stride. Each output uses just one word.,Loop 3068 also contains the bytewise CRC recurrence. The local copy matches both loop bodies after relocation. All 1024 words in the four referenced tables match CRC-32. See verify_tables.py.
+c52e307f6,1,AES,F1 0000-00f3 and 00f6-01fb. First cross-word table outputs enter a second pass with new schedule words.,
+2a2c0fb44,1,AES,"F1 0000-0114 and 0117-0239. Four cross-word byte selections per output, two rounds and sequential schedule XORs.",

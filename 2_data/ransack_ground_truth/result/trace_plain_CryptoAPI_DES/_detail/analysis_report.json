@@ -1,0 +1,4152 @@
+{
+  "_meta": {
+    "generated_at": "2026-12-17T11:01:22+00:00",
+    "trace_dir": "ransack_ground_truth/traces/trace_plain_CryptoAPI_DES/proc_6856",
+    "main_exe": "ground_truth/binaries/plain/CryptoAPI_DES.exe"
+  },
+  "runtime": {
+    "seconds": 27.875,
+    "peak_working_set_bytes": 107921408
+  },
+  "loaded_dlls": {
+    "count": 14,
+    "source": "images",
+    "list": [
+      "kernel32.dll",
+      "KernelBase.dll",
+      "ntdll.dll",
+      "apphelp.dll",
+      "advapi32.dll",
+      "msvcrt.dll",
+      "sechost.dll",
+      "rpcrt4.dll",
+      "bcrypt.dll",
+      "cryptsp.dll",
+      "rsaenh.dll",
+      "cryptbase.dll",
+      "bcryptprimitives.dll",
+      "kernel.appcore.dll"
+    ]
+  },
+  "behavior_profile": {
+    "stage1_init": {
+      "crypto_dlls_loaded": [
+        "advapi32.dll",
+        "bcrypt.dll",
+        "bcryptprimitives.dll",
+        "cryptbase.dll",
+        "cryptsp.dll",
+        "rsaenh.dll"
+      ],
+      "dll_count": 14,
+      "dll_source": "images"
+    },
+    "stage2_keygen": {
+      "rng_apis": [
+        "SystemFunction036"
+      ],
+      "keygen_apis": [
+        "BCryptGenerateSymmetricKey"
+      ],
+      "kdf_apis": [],
+      "hash_apis": [],
+      "key_import_apis": [
+        "CPImportKey",
+        "CryptImportKey"
+      ],
+      "hash_calls": 0,
+      "key_import_calls": 2,
+      "rng_calls": 1,
+      "rng_output_calls": 1,
+      "rng_failed_calls": 0,
+      "rng_unobserved_calls": 0,
+      "rng_invalid_length_calls": 0,
+      "keygen_calls": 2,
+      "kdf_calls": 0
+    },
+    "stage3_loops": {
+      "total_hot_loops": 30,
+      "excluded_snapshots": 0,
+      "crypto_label_loops": [],
+      "io_loops": [],
+      "crypto_call_loops": []
+    },
+    "stage4_encrypt": {
+      "sym_apis": [
+        "BCryptEncrypt",
+        "CPEncrypt",
+        "CryptEncrypt"
+      ],
+      "asym_apis": [],
+      "sym_calls": 3,
+      "asym_calls": 0,
+      "key_export_calls": 0,
+      "normal_op_calls": 18,
+      "memop_calls": 0,
+      "encrypt_calls": 3,
+      "sym_encrypt_calls": 3,
+      "decrypt_calls": 0,
+      "unknown_direction_calls": 0,
+      "succeeded_calls": 3,
+      "failed_calls": 0,
+      "size_queries": 0,
+      "invalid_lengths": 0,
+      "no_data_outputs": 0,
+      "unknown_success_calls": 0
+    },
+    "stage5_fileops": {
+      "opens": 25,
+      "reads": 0,
+      "writes": 12,
+      "deletes": 0,
+      "moves": 0,
+      "groups": {
+        "file_io": 39,
+        "mmap_io": 30,
+        "handle_io": 5
+      }
+    },
+    "algorithms_detected_via_apis": [
+      "RtlGenRandom (alias)"
+    ],
+    "coverage": {
+      "notes": [],
+      "missing_for_full_analysis": [
+        "buffer_bytes",
+        "io_file_paths"
+      ]
+    },
+    "api_catalog_observations": []
+  },
+  "correlated": true,
+  "broad_correlated": true,
+  "correlation_evidence": {
+    "has_file_activity": true,
+    "cipher_families": [
+      "DES"
+    ],
+    "api_attempts": [
+      "BCryptEncrypt",
+      "CPEncrypt",
+      "CryptEncrypt"
+    ],
+    "material_only_families": [],
+    "loop_hits": [],
+    "loop_rule_only": false,
+    "broad_matched": true,
+    "matched": true
+  },
+  "recovery_cases": {
+    "passed": [
+      {
+        "case_id": "RC-04",
+        "name": "untraced_symmetric_key_root",
+        "strategy": "untraced_root_replay",
+        "confidence_when_met": 0.95,
+        "lead_only": false,
+        "description": "A symmetric-encryption sink whose observed key-flow path has no RNG ancestor (at least 80% of distinct symmetric sink tags). The root may be build-fixed (embedded in .rdata/.data) OR a derivation below the capture boundary; RC-04 flags the untraced root as a lead, and the key origin requires analyst verification (replay the captured/root key, then confirm whether it is build-fixed).",
+        "real_samples": [
+          "JigSaw (.NET, 16-byte AES hardcoded in string table)",
+          "DirCrypt",
+          "Locky static fallback path",
+          "AIDS Trojan (1989)"
+        ],
+        "evidence": [
+          {
+            "primitive": "hardcoded_key_ratio_at_least",
+            "kwargs": {
+              "ratio": 0.8
+            },
+            "observed": "3/3 symmetric sink tags without an RNG ancestor, threshold=0.80",
+            "support": "OK",
+            "ok": true
+          },
+          {
+            "primitive": "hardcoded_key_recoverable",
+            "kwargs": {
+              "min_sym": 1,
+              "min_embedded": 1
+            },
+            "observed": "direct captured key: 1 unique sym keys; threshold 1",
+            "support": "OK",
+            "ok": true
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "symmetric operation: BCryptEncrypt",
+            "support": "OK",
+            "ok": true
+          }
+        ]
+      },
+      {
+        "case_id": "RC-05",
+        "name": "observed_rng_output",
+        "strategy": "review_rng_provenance",
+        "confidence_when_met": null,
+        "lead_only": true,
+        "description": "Review observed random output and any link to key generation. Predictability, key use and file recovery require independent verification.",
+        "real_samples": [],
+        "evidence": [
+          {
+            "primitive": "observed_rng_output",
+            "kwargs": {},
+            "observed": "1 RNG output(s) via SystemFunction036, 10 known direct bytes, no key-generation link observed. Recovery lead only. Predictability and file recovery unverified.",
+            "support": "DEGRADED",
+            "ok": true
+          }
+        ]
+      },
+      {
+        "case_id": "RC-06",
+        "name": "decisive_cipher_artifact_captured",
+        "strategy": "concrete_artifact_to_cipher_id",
+        "confidence_when_met": 0.65,
+        "lead_only": false,
+        "description": "A decisive cryptographic artifact -- a non-ambiguous cipher magic constant, a heap key-residue byte signature, or an ambiguous constant that an in-loop round pattern corroborates -- was captured in the trace. Unlike a vague AES/XOR library-API presence (which carries no recoverable value), or a pattern-only round structure with no backing constant, this concrete artifact pins the cipher/family and opens a partial-recovery path even when the full key is not dumped.",
+        "real_samples": [
+          "HDLocker (TEA-16 delta constant captured in a loop immediate; binary-embedded keyspace bruteforce, own paper §IV-B)"
+        ],
+        "evidence": [
+          {
+            "primitive": "decisive_cipher_artifact",
+            "kwargs": {},
+            "observed": "decisive artifacts=1: ['bytesig:plaintext_key_blob(2)']",
+            "support": "OK",
+            "ok": true
+          }
+        ]
+      },
+      {
+        "case_id": "RC-07",
+        "name": "captured_symmetric_session_keys",
+        "strategy": "sym_brute_correlation",
+        "confidence_when_met": 0.95,
+        "lead_only": false,
+        "description": "Captured symmetric key candidate bytes co-occur with a cipher operation and key-related metadata. File attribution and recovery require separate validation.",
+        "real_samples": [
+          "12 of 20 active families in PayBreak Table 1: Almalocker, Cerber, Chimera, CryptoFortress, CryptoLocker, CryptoWall, CrypWall, GPcode, Locky, SamSam, Thor Locky, Tox"
+        ],
+        "evidence": [
+          {
+            "primitive": "captured_symmetric_keys_at_least",
+            "kwargs": {
+              "n": 1
+            },
+            "observed": "1 distinct captured key candidates with bytes, threshold 1",
+            "support": "OK",
+            "ok": true
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "symmetric operation: BCryptEncrypt",
+            "support": "OK",
+            "ok": true
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "decryption_essentials.json"
+            },
+            "observed": "decryption_essentials.json: present via crypto_events_N.jsonl (kinds=key_import,keygen)",
+            "support": "OK",
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "failed": [
+      {
+        "case_id": "RC-01",
+        "name": "rsa_private_blob_exported_full",
+        "strategy": "asym_priv_universal",
+        "confidence_when_met": 0.98,
+        "lead_only": false,
+        "description": "A complete, consistent private RSA blob was observed at the output of an export call. File attribution requires separate validation.",
+        "real_samples": [
+          "AKO/MedusaLocker (export-to-disk variant)"
+        ],
+        "evidence": [
+          {
+            "primitive": "private_blob_exported",
+            "kwargs": {},
+            "observed": "private blobs bound to an export output=0",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob"
+              ]
+            },
+            "observed": "residue=HIGH, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "private_blob_exported",
+            "kwargs": {},
+            "observed": "private blobs bound to an export output=0",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob"
+              ]
+            },
+            "observed": "residue=HIGH, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-02",
+        "name": "per_run_rsa_keypair_in_heap",
+        "strategy": "memory_residue_scan",
+        "confidence_when_met": 0.85,
+        "lead_only": false,
+        "description": "A validated private RSA structure or factor was observed. The origin and use of this material remain unverified.",
+        "real_samples": [
+          "early CryptoLocker (server-keygen variants)",
+          "TorrentLocker"
+        ],
+        "evidence": [
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob",
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=HIGH, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: present via chunked key_residue_snapshots_N.jsonl",
+            "support": "OK",
+            "ok": true
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob",
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=HIGH, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-03",
+        "name": "memory_residue_prime_scan_cryptoapi",
+        "strategy": "memory_residue_scan",
+        "confidence_when_met": 0.55,
+        "lead_only": false,
+        "description": "wanakiwi/wannakey technique: CryptoAPI heap retains 128-byte RSA primes p, q after CryptReleaseContext on pre-Win10 systems. Found by sliding 128-byte window at 4-byte stride; accepted via N % candidate == 0 divisibility against on-disk public modulus.",
+        "real_samples": [
+          "WannaCry (XP/Win7, via wanakiwi/wannakey)"
+        ],
+        "evidence": [
+          {
+            "primitive": "has_any_event",
+            "kwargs": {
+              "apis": [
+                "CryptGenKey",
+                "CryptAcquireContextW",
+                "CryptAcquireContextA"
+              ]
+            },
+            "observed": "hit: ['CryptAcquireContextA', 'CryptAcquireContextW']",
+            "support": "OK",
+            "ok": true
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "MID",
+              "allowed_byte_sigs": [
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=HIGH, threshold=MID, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: present via chunked key_residue_snapshots_N.jsonl",
+            "support": "OK",
+            "ok": true
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "MID",
+              "allowed_byte_sigs": [
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=HIGH, threshold=MID, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      }
+    ],
+    "feasible_strategies": [
+      "concrete_artifact_to_cipher_id",
+      "sym_brute_correlation",
+      "untraced_root_replay"
+    ],
+    "passed_count": 4,
+    "total_cases": 7,
+    "support_status": "DEGRADED"
+  },
+  "residue": {
+    "residue_class": "HIGH",
+    "total_matches": 0,
+    "unique_tags_with_hit": 0,
+    "total_captured_keys": 0,
+    "snapshots_scanned": 0,
+    "matches_per_snapshot": {},
+    "matches_per_tag": {},
+    "first_hit_per_tag": {},
+    "note": "no captured keys or no snapshots",
+    "byte_sig_promotion": {
+      "from": "NONE",
+      "to": "HIGH",
+      "reasons": [
+        "plaintext_key_blob:2"
+      ]
+    }
+  },
+  "cipher_constants": {
+    "status": "not_detected",
+    "hits": [],
+    "by_loop": {},
+    "by_constant": {},
+    "reason": "No crypto_constants.json entry matched any immediate in any loop disassembly (BE/LE + 4-byte 2's complement)."
+  },
+  "sym_key_inference": {
+    "total_keys": 2,
+    "with_algorithm_in": 0,
+    "verified_operations": 0,
+    "by_verified_family": {},
+    "inferred": 0,
+    "by_inferred_algo": {},
+    "candidate_only": 1,
+    "by_candidate_family": {
+      "DES": 1,
+      "RC2": 1,
+      "RC4": 1
+    },
+    "rules_loaded": 14
+  },
+  "wrapped_key_inference": {
+    "total_keys": 0,
+    "with_algorithm_in": 0,
+    "verified_operations": 0,
+    "by_verified_family": {},
+    "inferred": 0,
+    "by_inferred_algo": {},
+    "candidate_only": 0,
+    "by_candidate_family": {},
+    "rules_loaded": 14
+  },
+  "cross_axis": {
+    "verdict_counts": {
+      "corroborated": 0,
+      "byte_gated": 0,
+      "pattern_only": 0,
+      "downgraded": 0,
+      "not_applicable": 30
+    },
+    "downgrades": [],
+    "unlabelled_evidence": []
+  },
+  "chain": {
+    "nodes": [
+      {
+        "tag": 1,
+        "born_by": [
+          "SystemFunction036",
+          "rand",
+          "74b42a40"
+        ],
+        "parents": [],
+        "children": [],
+        "is_src": true,
+        "is_sink": false,
+        "is_embedded_root": false,
+        "sink_apis": [],
+        "derived_via": [],
+        "first_bytes_hex": null
+      },
+      {
+        "tag": 2,
+        "born_by": [
+          "CPImportKey",
+          "key_import",
+          "743a6480"
+        ],
+        "parents": [],
+        "children": [
+          3,
+          4,
+          5
+        ],
+        "is_src": false,
+        "is_sink": false,
+        "is_embedded_root": true,
+        "sink_apis": [],
+        "derived_via": [
+          [
+            "CPImportKey",
+            "key_import"
+          ]
+        ],
+        "first_bytes_hex": null
+      },
+      {
+        "tag": 3,
+        "born_by": [
+          "BCryptGenerateSymmetricKey",
+          "keygen",
+          "76074f40"
+        ],
+        "parents": [
+          2
+        ],
+        "children": [],
+        "is_src": false,
+        "is_sink": false,
+        "is_embedded_root": false,
+        "sink_apis": [],
+        "derived_via": [
+          [
+            "BCryptGenerateSymmetricKey",
+            "keygen"
+          ]
+        ],
+        "first_bytes_hex": null
+      },
+      {
+        "tag": 4,
+        "born_by": [
+          "CryptImportKey",
+          "key_import",
+          "74d34180"
+        ],
+        "parents": [
+          2
+        ],
+        "children": [
+          9
+        ],
+        "is_src": false,
+        "is_sink": true,
+        "is_embedded_root": false,
+        "sink_apis": [
+          "CryptEncrypt"
+        ],
+        "derived_via": [
+          [
+            "CryptImportKey",
+            "key_import"
+          ]
+        ],
+        "first_bytes_hex": null
+      },
+      {
+        "tag": 5,
+        "born_by": [
+          "BCryptGenerateSymmetricKey",
+          "keygen",
+          "76074f40"
+        ],
+        "parents": [
+          2
+        ],
+        "children": [
+          6
+        ],
+        "is_src": false,
+        "is_sink": true,
+        "is_embedded_root": false,
+        "sink_apis": [
+          "BCryptEncrypt"
+        ],
+        "derived_via": [
+          [
+            "BCryptGenerateSymmetricKey",
+            "keygen"
+          ]
+        ],
+        "first_bytes_hex": null
+      },
+      {
+        "tag": 6,
+        "born_by": [
+          "BCryptEncrypt",
+          "sym_enc",
+          "76075300"
+        ],
+        "parents": [
+          5
+        ],
+        "children": [],
+        "is_src": false,
+        "is_sink": false,
+        "is_embedded_root": false,
+        "sink_apis": [],
+        "derived_via": [
+          [
+            "BCryptEncrypt",
+            "sym_enc"
+          ]
+        ],
+        "first_bytes_hex": null
+      },
+      {
+        "tag": 7,
+        "born_by": null,
+        "parents": [],
+        "children": [
+          8
+        ],
+        "is_src": false,
+        "is_sink": true,
+        "is_embedded_root": true,
+        "sink_apis": [
+          "CPEncrypt"
+        ],
+        "derived_via": [],
+        "first_bytes_hex": null
+      },
+      {
+        "tag": 8,
+        "born_by": [
+          "CPEncrypt",
+          "sym_enc",
+          "743bbc60"
+        ],
+        "parents": [
+          7
+        ],
+        "children": [],
+        "is_src": false,
+        "is_sink": false,
+        "is_embedded_root": false,
+        "sink_apis": [],
+        "derived_via": [
+          [
+            "CPEncrypt",
+            "sym_enc"
+          ]
+        ],
+        "first_bytes_hex": null
+      },
+      {
+        "tag": 9,
+        "born_by": [
+          "CryptEncrypt",
+          "sym_enc",
+          "74d37b10"
+        ],
+        "parents": [
+          4
+        ],
+        "children": [],
+        "is_src": false,
+        "is_sink": false,
+        "is_embedded_root": false,
+        "sink_apis": [],
+        "derived_via": [
+          [
+            "CryptEncrypt",
+            "sym_enc"
+          ]
+        ],
+        "first_bytes_hex": null
+      }
+    ],
+    "edges": [
+      {
+        "parent": 0,
+        "child": 2,
+        "api": "CPImportKey",
+        "kind": "key_import",
+        "ip": "743a6480",
+        "count": 1,
+        "in_len_total": 20,
+        "out_len_total": 0
+      },
+      {
+        "parent": 2,
+        "child": 3,
+        "api": "BCryptGenerateSymmetricKey",
+        "kind": "keygen",
+        "ip": "76074f40",
+        "count": 1,
+        "in_len_total": 8,
+        "out_len_total": 0
+      },
+      {
+        "parent": 2,
+        "child": 4,
+        "api": "CryptImportKey",
+        "kind": "key_import",
+        "ip": "74d34180",
+        "count": 1,
+        "in_len_total": 20,
+        "out_len_total": 0
+      },
+      {
+        "parent": 2,
+        "child": 5,
+        "api": "BCryptGenerateSymmetricKey",
+        "kind": "keygen",
+        "ip": "76074f40",
+        "count": 1,
+        "in_len_total": 8,
+        "out_len_total": 0
+      },
+      {
+        "parent": 5,
+        "child": 6,
+        "api": "BCryptEncrypt",
+        "kind": "sym_enc",
+        "ip": "76075300",
+        "count": 1,
+        "in_len_total": 4096,
+        "out_len_total": 4096
+      },
+      {
+        "parent": 7,
+        "child": 8,
+        "api": "CPEncrypt",
+        "kind": "sym_enc",
+        "ip": "743bbc60",
+        "count": 1,
+        "in_len_total": 4096,
+        "out_len_total": 4096
+      },
+      {
+        "parent": 4,
+        "child": 9,
+        "api": "CryptEncrypt",
+        "kind": "sym_enc",
+        "ip": "74d37b10",
+        "count": 1,
+        "in_len_total": 4096,
+        "out_len_total": 4096
+      }
+    ],
+    "stats": {
+      "node_count": 9,
+      "edge_count": 7,
+      "source_count": 1,
+      "embedded_root_count": 2,
+      "sink_count": 3,
+      "symmetric_sink_count": 3,
+      "symmetric_sinks_without_rng_ancestor": 3,
+      "sinks_with_rng_ancestor": 0,
+      "sinks_without_rng_ancestor": 3,
+      "hardcoded_key_ratio": 1.0,
+      "max_chain_depth": 2,
+      "rng_to_keygen_path_count": 0,
+      "rng_to_keygen_total": 0,
+      "rng_to_keygen_truncated": false,
+      "noncrypto_keygen_sources": []
+    },
+    "rng_to_keygen_paths": [],
+    "src_tags": [
+      1
+    ],
+    "sinks": [
+      4,
+      5,
+      7
+    ],
+    "embedded_roots": [
+      2,
+      7
+    ]
+  },
+  "loop_clusters": {
+    "clusters": {
+      "70a853f8a42f": {
+        "cluster_id": "70a853f8a42f",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "mov,test,je,mov,call,call,test,je,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          1
+        ],
+        "loop_count": 1,
+        "total_iters": 15,
+        "iterations_complete": true,
+        "representative_loop_id": 1,
+        "header": "38dd48",
+        "backedge": "38dd62",
+        "range_size": 28,
+        "mnemonic_head": "mov,test,je,mov,call,call,test,je,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "e31ef6cc219b": {
+        "cluster_id": "e31ef6cc219b",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "cmp,je,mov,test,je,lock inc,cmp,je,mov,test,je,lock inc"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          2
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 2,
+        "header": "38d907",
+        "backedge": "38d92f",
+        "range_size": 42,
+        "mnemonic_head": "cmp,je,mov,test,je,lock inc,cmp,je,mov,test,je,lock inc",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "68324d6973a2": {
+        "cluster_id": "68324d6973a2",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "push,push,lea,push,call,or,and,mov,lea,mov,lea,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          3
+        ],
+        "loop_count": 1,
+        "total_iters": 63,
+        "iterations_complete": true,
+        "representative_loop_id": 3,
+        "header": "38b940",
+        "backedge": "38b975",
+        "range_size": 55,
+        "mnemonic_head": "push,push,lea,push,call,or,and,mov,lea,mov,lea,mov",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 8,
+          "calls": 1,
+          "calc": 6,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "da392c580782": {
+        "cluster_id": "da392c580782",
+        "fingerprint": [
+          "memory.byte_or_scan",
+          "cryptoapi_des.exe",
+          "cmp,jae,mov,or,inc,movzx,inc,cmp,jbe"
+        ],
+        "label": "memory.byte_or_scan",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.5,
+        "category": "memory_scan",
+        "loop_ids": [
+          4
+        ],
+        "loop_count": 1,
+        "total_iters": 314,
+        "iterations_complete": true,
+        "representative_loop_id": 4,
+        "header": "38cd58",
+        "backedge": "38cd70",
+        "range_size": 26,
+        "mnemonic_head": "cmp,jae,mov,or,inc,movzx,inc,cmp,jbe",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "2ac0c248a8fd": {
+        "cluster_id": "2ac0c248a8fd",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "mov,lea,mov,lea,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          5
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 5,
+        "header": "38cdb4",
+        "backedge": "38cdc3",
+        "range_size": 17,
+        "mnemonic_head": "mov,lea,mov,lea,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "161d9b1fd302": {
+        "cluster_id": "161d9b1fd302",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "mov,inc,cmp,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          6
+        ],
+        "loop_count": 1,
+        "total_iters": 255,
+        "iterations_complete": true,
+        "representative_loop_id": 6,
+        "header": "38c834",
+        "backedge": "38c83e",
+        "range_size": 12,
+        "mnemonic_head": "mov,inc,cmp,jb",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "973eab11f877": {
+        "cluster_id": "973eab11f877",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "cmp,jae,mov,inc,cmp,jbe"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          7
+        ],
+        "loop_count": 1,
+        "total_iters": 126,
+        "iterations_complete": true,
+        "representative_loop_id": 7,
+        "header": "38c85e",
+        "backedge": "38c86d",
+        "range_size": 17,
+        "mnemonic_head": "cmp,jae,mov,inc,cmp,jbe",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "06731998f7fd": {
+        "cluster_id": "06731998f7fd",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "cmp,je,inc,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          8
+        ],
+        "loop_count": 1,
+        "total_iters": 512,
+        "iterations_complete": true,
+        "representative_loop_id": 8,
+        "header": "392471",
+        "backedge": "39247a",
+        "range_size": 11,
+        "mnemonic_head": "cmp,je,inc,cmp,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "0670fcf2d2cb": {
+        "cluster_id": "0670fcf2d2cb",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "movzx,test,je,or,mov,jmp,test,je,or,mov,jmp,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          9
+        ],
+        "loop_count": 1,
+        "total_iters": 255,
+        "iterations_complete": true,
+        "representative_loop_id": 9,
+        "header": "38c8e4",
+        "backedge": "38c91b",
+        "range_size": 57,
+        "mnemonic_head": "movzx,test,je,or,mov,jmp,test,je,or,mov,jmp,mov",
+        "activity": {
+          "mem_r": 5,
+          "mem_w": 3,
+          "calls": 0,
+          "calc": 7,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "7709afdc09a7": {
+        "cluster_id": "7709afdc09a7",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "cmp,jne,test,mov,sete,inc,mov,jmp,inc,test,je,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          10
+        ],
+        "loop_count": 1,
+        "total_iters": 228,
+        "iterations_complete": true,
+        "representative_loop_id": 10,
+        "header": "387125",
+        "backedge": "38716e",
+        "range_size": 75,
+        "mnemonic_head": "cmp,jne,test,mov,sete,inc,mov,jmp,inc,test,je,mov",
+        "activity": {
+          "mem_r": 8,
+          "mem_w": 6,
+          "calls": 1,
+          "calc": 14,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "45ed22b16af5": {
+        "cluster_id": "45ed22b16af5",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "mov,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          11
+        ],
+        "loop_count": 1,
+        "total_iters": 1521,
+        "iterations_complete": true,
+        "representative_loop_id": 11,
+        "header": "38d0a0",
+        "backedge": "38d0a9",
+        "range_size": 11,
+        "mnemonic_head": "mov,add,cmp,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "3b22808daa49": {
+        "cluster_id": "3b22808daa49",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "mov,lea,mov,add,cmp,jne,sub,sar,lea,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          12
+        ],
+        "loop_count": 1,
+        "total_iters": 37,
+        "iterations_complete": true,
+        "representative_loop_id": 12,
+        "header": "38d09b",
+        "backedge": "38d0b8",
+        "range_size": 31,
+        "mnemonic_head": "mov,lea,mov,add,cmp,jne,sub,sar,lea,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "3b8e3bffe898": {
+        "cluster_id": "3b8e3bffe898",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "mov,inc,test,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          13,
+          15
+        ],
+        "loop_count": 2,
+        "total_iters": 3042,
+        "iterations_complete": true,
+        "representative_loop_id": 13,
+        "header": "387367",
+        "backedge": "38736c",
+        "range_size": 7,
+        "mnemonic_head": "mov,inc,test,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "9ed3cf7a190c": {
+        "cluster_id": "9ed3cf7a190c",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "cmp,mov,cmove,mov,lea,mov,inc,test,jne,sub,inc,add"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          14
+        ],
+        "loop_count": 1,
+        "total_iters": 38,
+        "iterations_complete": true,
+        "representative_loop_id": 14,
+        "header": "38735a",
+        "backedge": "38737a",
+        "range_size": 34,
+        "mnemonic_head": "cmp,mov,cmove,mov,lea,mov,inc,test,jne,sub,inc,add",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "b0060e96c5e4": {
+        "cluster_id": "b0060e96c5e4",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "mov,lea,mov,test,je,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          16
+        ],
+        "loop_count": 1,
+        "total_iters": 1521,
+        "iterations_complete": true,
+        "representative_loop_id": 16,
+        "header": "388050",
+        "backedge": "388060",
+        "range_size": 18,
+        "mnemonic_head": "mov,lea,mov,test,je,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "5d8f54299a5a": {
+        "cluster_id": "5d8f54299a5a",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cryptoapi_des.exe",
+          "mov,lea,mov,inc,test,jne,sub,lea,mov,cmp,je,push"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          17
+        ],
+        "loop_count": 1,
+        "total_iters": 38,
+        "iterations_complete": true,
+        "representative_loop_id": 17,
+        "header": "38739b",
+        "backedge": "3873f1",
+        "range_size": 88,
+        "mnemonic_head": "mov,lea,mov,inc,test,jne,sub,lea,mov,cmp,je,push",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 3,
+          "calls": 3,
+          "calc": 12,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "cf18cdba46b0": {
+        "cluster_id": "cf18cdba46b0",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "mov,test,je,mov,call,call,test,jne,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          18
+        ],
+        "loop_count": 1,
+        "total_iters": 7,
+        "iterations_complete": true,
+        "representative_loop_id": 18,
+        "header": "3875b8",
+        "backedge": "3875d2",
+        "range_size": 28,
+        "mnemonic_head": "mov,test,je,mov,call,call,test,jne,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "fd9afbf0946f": {
+        "cluster_id": "fd9afbf0946f",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "cmp,jb,mov,pop,xchg,mov,mov,ret,sub,test,jmp"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          19
+        ],
+        "loop_count": 1,
+        "total_iters": 9,
+        "iterations_complete": true,
+        "representative_loop_id": 19,
+        "header": "381574",
+        "backedge": "381589",
+        "range_size": 23,
+        "mnemonic_head": "cmp,jb,mov,pop,xchg,mov,mov,ret,sub,test,jmp",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "be0709ff4b93": {
+        "cluster_id": "be0709ff4b93",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cryptoapi_des.exe",
+          "cmp,jl,movzx,mov,push,push,call,mov,cmp,jae,movzx,cmp"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          20
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 20,
+        "header": "385c57",
+        "backedge": "385de9",
+        "range_size": 408,
+        "mnemonic_head": "cmp,jl,movzx,mov,push,push,call,mov,cmp,jae,movzx,cmp",
+        "activity": {
+          "mem_r": 25,
+          "mem_w": 30,
+          "calls": 8,
+          "calc": 38,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "2a00ebe707d3": {
+        "cluster_id": "2a00ebe707d3",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "cmp,jae,mov,inc,cmp,jne,inc,mov,inc,mov,inc,lea"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          21
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 21,
+        "header": "3893e6",
+        "backedge": "389400",
+        "range_size": 28,
+        "mnemonic_head": "cmp,jae,mov,inc,cmp,jne,inc,mov,inc,mov,inc,lea",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 3,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "2fbd6d25fe0b": {
+        "cluster_id": "2fbd6d25fe0b",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "mov,mov,add,add,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          22
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 22,
+        "header": "382707",
+        "backedge": "382714",
+        "range_size": 15,
+        "mnemonic_head": "mov,mov,add,add,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "ae8cabd0457e": {
+        "cluster_id": "ae8cabd0457e",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "mov,test,je,mov,call,call,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          23
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 23,
+        "header": "387590",
+        "backedge": "3875a6",
+        "range_size": 24,
+        "mnemonic_head": "mov,test,je,mov,call,call,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "b46af89831b3": {
+        "cluster_id": "b46af89831b3",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          24
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 24,
+        "header": "3886f2",
+        "backedge": "38872c",
+        "range_size": 60,
+        "mnemonic_head": "mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call,mov",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "0b1ef4ef85b4": {
+        "cluster_id": "0b1ef4ef85b4",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "cmp,je,mov,test,je,lock dec,cmp,je,mov,test,je,lock dec"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          25
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 25,
+        "header": "38db53",
+        "backedge": "38db7b",
+        "range_size": 42,
+        "mnemonic_head": "cmp,je,mov,test,je,lock dec,cmp,je,mov,test,je,lock dec",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "04429d4fd0b8": {
+        "cluster_id": "04429d4fd0b8",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "mov,mov,inc,inc,dec,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          26
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 26,
+        "header": "38271d",
+        "backedge": "382724",
+        "range_size": 9,
+        "mnemonic_head": "mov,mov,inc,inc,dec,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "e2ddb5c3f520": {
+        "cluster_id": "e2ddb5c3f520",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cryptoapi_des.exe",
+          "mov,cmp,je,mov,mov,push,push,call,pop,pop,test,je"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          27
+        ],
+        "loop_count": 1,
+        "total_iters": 512,
+        "iterations_complete": true,
+        "representative_loop_id": 27,
+        "header": "384754",
+        "backedge": "3847a8",
+        "range_size": 86,
+        "mnemonic_head": "mov,cmp,je,mov,mov,push,push,call,pop,pop,test,je",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 8,
+          "calls": 2,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "100ae009c5ef": {
+        "cluster_id": "100ae009c5ef",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cryptoapi_des.exe",
+          "push,call,pop,lea,mov,push,push,push,mov,push,call,test"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          28
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 28,
+        "header": "388730",
+        "backedge": "3887a6",
+        "range_size": 120,
+        "mnemonic_head": "push,call,pop,lea,mov,push,push,push,mov,push,call,test",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 2,
+          "calls": 6,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "cdadce5b3515": {
+        "cluster_id": "cdadce5b3515",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cryptoapi_des.exe",
+          "mov,cmp,je,mov,mov,test,je,mov,nop,shr,test,je"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          29
+        ],
+        "loop_count": 1,
+        "total_iters": 509,
+        "iterations_complete": true,
+        "representative_loop_id": 29,
+        "header": "388a5c",
+        "backedge": "388abe",
+        "range_size": 100,
+        "mnemonic_head": "mov,cmp,je,mov,mov,test,je,mov,nop,shr,test,je",
+        "activity": {
+          "mem_r": 11,
+          "mem_w": 3,
+          "calls": 3,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "bd249c0e46a1": {
+        "cluster_id": "bd249c0e46a1",
+        "fingerprint": [
+          "unknown.utility",
+          "cryptoapi_des.exe",
+          "push,push,push,call,test,je,inc,add,add,cmp,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cryptoapi_des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          30
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 30,
+        "header": "388d1f",
+        "backedge": "388d42",
+        "range_size": 37,
+        "mnemonic_head": "push,push,push,call,test,je,inc,add,add,cmp,jb",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      }
+    },
+    "loop_to_cluster": {
+      "1": "70a853f8a42f",
+      "2": "e31ef6cc219b",
+      "3": "68324d6973a2",
+      "4": "da392c580782",
+      "5": "2ac0c248a8fd",
+      "6": "161d9b1fd302",
+      "7": "973eab11f877",
+      "8": "06731998f7fd",
+      "9": "0670fcf2d2cb",
+      "10": "7709afdc09a7",
+      "11": "45ed22b16af5",
+      "12": "3b22808daa49",
+      "13": "3b8e3bffe898",
+      "15": "3b8e3bffe898",
+      "14": "9ed3cf7a190c",
+      "16": "b0060e96c5e4",
+      "17": "5d8f54299a5a",
+      "18": "cf18cdba46b0",
+      "19": "fd9afbf0946f",
+      "20": "be0709ff4b93",
+      "21": "2a00ebe707d3",
+      "22": "2fbd6d25fe0b",
+      "23": "ae8cabd0457e",
+      "24": "b46af89831b3",
+      "25": "0b1ef4ef85b4",
+      "26": "04429d4fd0b8",
+      "27": "e2ddb5c3f520",
+      "28": "100ae009c5ef",
+      "29": "cdadce5b3515",
+      "30": "bd249c0e46a1"
+    },
+    "stats": {
+      "input_loops": 30,
+      "cluster_count": 29,
+      "compaction_ratio": 0.9666666666666667,
+      "largest_cluster": {
+        "cluster_id": "3b8e3bffe898",
+        "loop_count": 2,
+        "label": "unknown.utility"
+      },
+      "by_label_total_iters": {
+        "unknown.utility": 7688,
+        "memory.byte_or_scan": 314,
+        "fs.read_write_pair": 1077
+      },
+      "strict": false
+    },
+    "dependencies": []
+  },
+  "byte_signatures": {
+    "structure_hints": [],
+    "aeskeyfind_hits": [],
+    "bcrypt_rsa_blob_hits": [],
+    "cryptoapi_rsa_blob_hits": [],
+    "avaddon_session_hits": [],
+    "plaintext_key_blob_hits": [
+      {
+        "offset": 400,
+        "alg": "CALG_DES",
+        "alg_id": 26113,
+        "key_size": 8,
+        "key_hex": "da23709eda103b49",
+        "format": "MS_CRYPTOAPI_PLAINTEXTKEYBLOB",
+        "snapshot_file": "crypto_1.bin"
+      },
+      {
+        "offset": 0,
+        "alg": "CALG_DES",
+        "alg_id": 26113,
+        "key_size": 8,
+        "key_hex": "da23709eda103b49",
+        "format": "MS_CRYPTOAPI_PLAINTEXTKEYBLOB",
+        "snapshot_file": "crypto_2.bin"
+      }
+    ],
+    "chacha_state_hits": [],
+    "wanakiwi_prime_hits": [],
+    "rsa_moduli_in_chain": 0,
+    "snapshots_scanned": 8,
+    "structure_hint_count": 0,
+    "aeskeyfind_count": 0,
+    "bcrypt_rsa_blob_count": 0,
+    "bcrypt_rsa_blob_public_count": 0,
+    "bcrypt_rsa_blob_private_count": 0,
+    "bcrypt_rsa_blob_private_exported_count": 0,
+    "cryptoapi_rsa_blob_count": 0,
+    "cryptoapi_rsa_blob_public_count": 0,
+    "cryptoapi_rsa_blob_private_count": 0,
+    "cryptoapi_rsa_blob_private_exported_count": 0,
+    "avaddon_session_count": 0,
+    "plaintext_key_blob_count": 2,
+    "chacha_state_count": 0,
+    "wanakiwi_prime_count": 0
+  },
+  "stream_limits": {
+    "loop_events": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "io_events": {
+      "format": "io_summary_v1",
+      "seq": 2,
+      "partial": false,
+      "invalid_newer": 0,
+      "content_sha256": "cf8a159f17f2d2e0301822b6fa505de76030fbf8631e141983f4c50ab5acc572",
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0
+    },
+    "crypto_events": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "key_residue_snapshots": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "images": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    }
+  },
+  "io_global": {
+    "total_events": 74,
+    "by_group": {
+      "file_io": 39,
+      "mmap_io": 30,
+      "handle_io": 5
+    },
+    "by_kind": {
+      "out": 60,
+      "in": 14
+    },
+    "by_api": {
+      "NtOpenFile": 22,
+      "NtMapViewOfSection": 12,
+      "NtOpenSection": 11,
+      "WriteFile": 8,
+      "NtCreateSection": 6,
+      "CloseHandle": 5,
+      "NtWriteFile": 4,
+      "NtCreateFile": 3,
+      "NtQueryInformationFile": 2,
+      "NtUnmapViewOfSection": 1
+    },
+    "by_dll": {
+      "?": 74
+    },
+    "orphan_count": 74,
+    "orphan_breakdown": {
+      "by_group": {
+        "file_io": 39,
+        "mmap_io": 30,
+        "handle_io": 5
+      },
+      "by_kind": {
+        "out": 60,
+        "in": 14
+      },
+      "by_api": {
+        "NtOpenFile": 22,
+        "NtMapViewOfSection": 12,
+        "NtOpenSection": 11,
+        "WriteFile": 8,
+        "NtCreateSection": 6,
+        "CloseHandle": 5,
+        "NtWriteFile": 4,
+        "NtCreateFile": 3,
+        "NtQueryInformationFile": 2,
+        "NtUnmapViewOfSection": 1
+      },
+      "by_dll": {
+        "?": 74
+      }
+    }
+  },
+  "crypto_global": {
+    "total_events": 38,
+    "merged_call_count": 26,
+    "cipher_api_calls": {
+      "BCryptEncrypt": 1,
+      "CPEncrypt": 1,
+      "CryptEncrypt": 1
+    },
+    "symmetric_api_calls": {
+      "BCryptEncrypt": 1,
+      "CPEncrypt": 1,
+      "CryptEncrypt": 1
+    },
+    "rng_activity": {
+      "attempts": 1,
+      "by_api": {
+        "SystemFunction036": 1
+      },
+      "failed_calls": 0,
+      "failed_by_api": {},
+      "invalid_length_calls": 0,
+      "invalid_length_by_api": {},
+      "unobserved_calls": 0,
+      "unobserved_by_api": {},
+      "output_calls": 1,
+      "output_by_api": {
+        "SystemFunction036": 1
+      },
+      "confirmed": 1,
+      "status_unknown": 0,
+      "direct_calls": 1,
+      "delegated_calls": 0,
+      "direct_bytes": 10,
+      "missing_lengths": 0
+    },
+    "cipher_return_status": {
+      "succeeded": 3
+    },
+    "cipher_failed_by_api": {},
+    "captured_only_total": 0,
+    "by_kind": {
+      "normal_op": 18,
+      "sym_enc": 3,
+      "key_import": 2,
+      "keygen": 2,
+      "rand": 1
+    },
+    "by_api": {
+      "BCryptSetProperty": 5,
+      "BCryptGenerateSymmetricKey": 2,
+      "CPSetKeyParam": 2,
+      "CryptSetKeyParam": 2,
+      "BCryptDestroyKey": 2,
+      "SystemFunction036": 1,
+      "CryptAcquireContextA": 1,
+      "CryptAcquireContextW": 1,
+      "CPImportKey": 1,
+      "BCryptOpenAlgorithmProvider": 1,
+      "CryptImportKey": 1,
+      "BCryptEncrypt": 1,
+      "CPEncrypt": 1,
+      "CryptEncrypt": 1,
+      "CPDestroyKey": 1,
+      "CryptDestroyKey": 1,
+      "CryptReleaseContext": 1,
+      "BCryptCloseAlgorithmProvider": 1
+    },
+    "evidence_by_api": {
+      "BCryptSetProperty": 5,
+      "BCryptGenerateSymmetricKey": 2,
+      "CryptSetKeyParam": 2,
+      "SystemFunction036": 1,
+      "CryptAcquireContextA": 1,
+      "CryptAcquireContextW": 1,
+      "CPImportKey": 1,
+      "BCryptOpenAlgorithmProvider": 1,
+      "CryptImportKey": 1,
+      "BCryptEncrypt": 1,
+      "CPEncrypt": 1,
+      "CryptEncrypt": 1,
+      "CryptReleaseContext": 1,
+      "BCryptCloseAlgorithmProvider": 1
+    },
+    "evidence_by_kind": {
+      "normal_op": 12,
+      "sym_enc": 3,
+      "key_import": 2,
+      "keygen": 2,
+      "rand": 1
+    },
+    "cipher_evidence_by_api": {
+      "BCryptEncrypt": 1,
+      "CPEncrypt": 1,
+      "CryptEncrypt": 1
+    },
+    "verified_digests": {},
+    "verified_digest_calls": 0,
+    "by_dll": {
+      "bcrypt.dll": 12,
+      "cryptsp.dll": 8,
+      "rsaenh.dll": 5,
+      "cryptbase.dll": 1
+    },
+    "by_bucket": {
+      "normal_op": 18,
+      "crypto": 8
+    },
+    "orphan_count": 26,
+    "orphan_recovered_by_ip": 0,
+    "orphan_raw": 26,
+    "asym_blobs": [],
+    "sym_keys": [
+      {
+        "call_id": null,
+        "api": "BCryptGenerateSymmetricKey",
+        "kind": "keygen",
+        "len": 8,
+        "hex": "da23709eda103b49",
+        "source": "in_buf_length_only+snapshot_extracted",
+        "spec": "FIPS 46-3 (single DES, deprecated)",
+        "producer_tag": 3,
+        "snapshot_provenance": {
+          "snapshot_file": "crypto_3.bin",
+          "buf_address": "a59100",
+          "offset_in_file": 0,
+          "snapshot_seq": 3,
+          "producer_tag": 3
+        }
+      },
+      {
+        "call_id": null,
+        "api": "BCryptGenerateSymmetricKey",
+        "kind": "keygen",
+        "len": 8,
+        "hex": "da23709eda103b49",
+        "source": "in_buf_length_only+snapshot_extracted",
+        "spec": "FIPS 46-3 (single DES, deprecated)",
+        "producer_tag": 5,
+        "snapshot_provenance": {
+          "snapshot_file": "crypto_4.bin",
+          "buf_address": "a59100",
+          "offset_in_file": 0,
+          "snapshot_seq": 4,
+          "producer_tag": 5
+        },
+        "algorithm_candidates": [
+          "DES",
+          "RC2",
+          "RC4"
+        ]
+      }
+    ],
+    "sym_keys_count": 2,
+    "cipher_params": [],
+    "cipher_modes": [],
+    "cipher_mode": null,
+    "iv_candidates": [],
+    "iv_total": 0
+  },
+  "loops": {
+    "1": {
+      "loop_id": 1,
+      "header": "38dd48",
+      "backedge": "38dd62",
+      "loop_end": "38dd64",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 15,
+      "final_iterations": 15,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "70a853f8a42f",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "10": {
+      "loop_id": 10,
+      "header": "387125",
+      "backedge": "38716e",
+      "loop_end": "387170",
+      "range_size": 75,
+      "snapshot_actual_bytes": 75,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 228,
+      "final_iterations": 228,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 36,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 75,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "7709afdc09a7",
+      "activity": {
+        "mem_r": 8,
+        "mem_w": 6,
+        "calls": 1,
+        "calc": 14,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "11": {
+      "loop_id": 11,
+      "header": "38d0a0",
+      "backedge": "38d0a9",
+      "loop_end": "38d0ab",
+      "range_size": 11,
+      "snapshot_actual_bytes": 11,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 11,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "45ed22b16af5",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "12": {
+      "loop_id": 12,
+      "header": "38d09b",
+      "backedge": "38d0b8",
+      "loop_end": "38d0ba",
+      "range_size": 31,
+      "snapshot_actual_bytes": 31,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 37,
+      "final_iterations": 37,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 12,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 31,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "3b22808daa49",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "13": {
+      "loop_id": 13,
+      "header": "387367",
+      "backedge": "38736c",
+      "loop_end": "38736e",
+      "range_size": 7,
+      "snapshot_actual_bytes": 7,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 7,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "3b8e3bffe898",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "14": {
+      "loop_id": 14,
+      "header": "38735a",
+      "backedge": "38737a",
+      "loop_end": "38737c",
+      "range_size": 34,
+      "snapshot_actual_bytes": 34,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 38,
+      "final_iterations": 38,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 16,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 34,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "9ed3cf7a190c",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "15": {
+      "loop_id": 15,
+      "header": "3873a0",
+      "backedge": "3873a5",
+      "loop_end": "3873a7",
+      "range_size": 7,
+      "snapshot_actual_bytes": 7,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 7,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "3b8e3bffe898",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "16": {
+      "loop_id": 16,
+      "header": "388050",
+      "backedge": "388060",
+      "loop_end": "388062",
+      "range_size": 18,
+      "snapshot_actual_bytes": 18,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 7,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 18,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "b0060e96c5e4",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "17": {
+      "loop_id": 17,
+      "header": "38739b",
+      "backedge": "3873f1",
+      "loop_end": "3873f3",
+      "range_size": 88,
+      "snapshot_actual_bytes": 88,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 38,
+      "final_iterations": 38,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 38,
+      "control_transfer_count": 3,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 88,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "5d8f54299a5a",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 3,
+        "calls": 3,
+        "calc": 12,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "18": {
+      "loop_id": 18,
+      "header": "3875b8",
+      "backedge": "3875d2",
+      "loop_end": "3875d4",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 7,
+      "final_iterations": 7,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "cf18cdba46b0",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "19": {
+      "loop_id": 19,
+      "header": "381574",
+      "backedge": "381589",
+      "loop_end": "38158b",
+      "range_size": 23,
+      "snapshot_actual_bytes": 23,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 9,
+      "final_iterations": 9,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": ".text",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 23,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "fd9afbf0946f",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "2": {
+      "loop_id": 2,
+      "header": "38d907",
+      "backedge": "38d92f",
+      "loop_end": "38d931",
+      "range_size": 42,
+      "snapshot_actual_bytes": 42,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 42,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "e31ef6cc219b",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "20": {
+      "loop_id": 20,
+      "header": "385c57",
+      "backedge": "385de9",
+      "loop_end": "385def",
+      "range_size": 408,
+      "snapshot_actual_bytes": 408,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 132,
+      "control_transfer_count": 5,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 408,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "be0709ff4b93",
+      "activity": {
+        "mem_r": 25,
+        "mem_w": 30,
+        "calls": 8,
+        "calc": 38,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "21": {
+      "loop_id": 21,
+      "header": "3893e6",
+      "backedge": "389400",
+      "loop_end": "389402",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 14,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "2a00ebe707d3",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 3,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "22": {
+      "loop_id": 22,
+      "header": "382707",
+      "backedge": "382714",
+      "loop_end": "382716",
+      "range_size": 15,
+      "snapshot_actual_bytes": 15,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 15,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "2fbd6d25fe0b",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "23": {
+      "loop_id": 23,
+      "header": "387590",
+      "backedge": "3875a6",
+      "loop_end": "3875a8",
+      "range_size": 24,
+      "snapshot_actual_bytes": 24,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 9,
+      "control_transfer_count": 2,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 24,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "ae8cabd0457e",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "24": {
+      "loop_id": 24,
+      "header": "3886f2",
+      "backedge": "38872c",
+      "loop_end": "38872e",
+      "range_size": 60,
+      "snapshot_actual_bytes": 60,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 21,
+      "control_transfer_count": 1,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 60,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "b46af89831b3",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "25": {
+      "loop_id": 25,
+      "header": "38db53",
+      "backedge": "38db7b",
+      "loop_end": "38db7d",
+      "range_size": 42,
+      "snapshot_actual_bytes": 42,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 42,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "0b1ef4ef85b4",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "26": {
+      "loop_id": 26,
+      "header": "38271d",
+      "backedge": "382724",
+      "loop_end": "382726",
+      "range_size": 9,
+      "snapshot_actual_bytes": 9,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 9,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "04429d4fd0b8",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "27": {
+      "loop_id": 27,
+      "header": "384754",
+      "backedge": "3847a8",
+      "loop_end": "3847aa",
+      "range_size": 86,
+      "snapshot_actual_bytes": 86,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 512,
+      "final_iterations": 512,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 34,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 86,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "e2ddb5c3f520",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 8,
+        "calls": 2,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "28": {
+      "loop_id": 28,
+      "header": "388730",
+      "backedge": "3887a6",
+      "loop_end": "3887a8",
+      "range_size": 120,
+      "snapshot_actual_bytes": 120,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 49,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 120,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "100ae009c5ef",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 2,
+        "calls": 6,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "29": {
+      "loop_id": 29,
+      "header": "388a5c",
+      "backedge": "388abe",
+      "loop_end": "388ac0",
+      "range_size": 100,
+      "snapshot_actual_bytes": 100,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 509,
+      "final_iterations": 509,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 32,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 100,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "cdadce5b3515",
+      "activity": {
+        "mem_r": 11,
+        "mem_w": 3,
+        "calls": 3,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "3": {
+      "loop_id": 3,
+      "header": "38b940",
+      "backedge": "38b975",
+      "loop_end": "38b977",
+      "range_size": 55,
+      "snapshot_actual_bytes": 55,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 63,
+      "final_iterations": 63,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 55,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "68324d6973a2",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 8,
+        "calls": 1,
+        "calc": 6,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "unnamedImageEntryPoint"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "30": {
+      "loop_id": 30,
+      "header": "388d1f",
+      "backedge": "388d42",
+      "loop_end": "388d44",
+      "range_size": 37,
+      "snapshot_actual_bytes": 37,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 37,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "bd249c0e46a1",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "4": {
+      "loop_id": 4,
+      "header": "38cd58",
+      "backedge": "38cd70",
+      "loop_end": "38cd72",
+      "range_size": 26,
+      "snapshot_actual_bytes": 26,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 314,
+      "final_iterations": 314,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 9,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 26,
+      "label": "memory.byte_or_scan",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "memory_scan",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "da392c580782",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "memory.byte_or_scan",
+          "category": "memory_scan",
+          "confidence": 0.5
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "5": {
+      "loop_id": 5,
+      "header": "38cdb4",
+      "backedge": "38cdc3",
+      "loop_end": "38cdc5",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "2ac0c248a8fd",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "6": {
+      "loop_id": 6,
+      "header": "38c834",
+      "backedge": "38c83e",
+      "loop_end": "38c840",
+      "range_size": 12,
+      "snapshot_actual_bytes": 12,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 255,
+      "final_iterations": 255,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 12,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "161d9b1fd302",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "7": {
+      "loop_id": 7,
+      "header": "38c85e",
+      "backedge": "38c86d",
+      "loop_end": "38c86f",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 126,
+      "final_iterations": 126,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "973eab11f877",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "8": {
+      "loop_id": 8,
+      "header": "392471",
+      "backedge": "39247a",
+      "loop_end": "39247c",
+      "range_size": 11,
+      "snapshot_actual_bytes": 11,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 512,
+      "final_iterations": 512,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 5,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 11,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "06731998f7fd",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "9": {
+      "loop_id": 9,
+      "header": "38c8e4",
+      "backedge": "38c91b",
+      "loop_end": "38c91d",
+      "range_size": 57,
+      "snapshot_actual_bytes": 57,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 255,
+      "final_iterations": 255,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/plain/CryptoAPI_DES.exe",
+      "image_module": "cryptoapi_des.exe",
+      "image_role": "executable.target",
+      "routine_name": "unnamedImageEntryPoint",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 57,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "0670fcf2d2cb",
+      "activity": {
+        "mem_r": 5,
+        "mem_w": 3,
+        "calls": 0,
+        "calc": 7,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    }
+  },
+  "repeated_blocks": {
+    "status": "ok",
+    "content_sha256": "19c761d94f3b68405a9e622c2cb7d933c6bdfd527f121e0a25ec1ba752d092cd",
+    "blocks": 307,
+    "version": 4,
+    "regions": 134,
+    "logical_bytes": 3391,
+    "minimum": 4,
+    "code_bytes": 3317,
+    "rejected": 0,
+    "skipped": 1,
+    "sites": [],
+    "bitness": 32,
+    "omitted": 0,
+    "rules": [
+      "crypto.xor_stream",
+      "crypto.xor_rotate",
+      "crypto.aes_ni",
+      "crypto.aes_software_sbox",
+      "crypto.aes_mixcolumns",
+      "crypto.aes_ttable",
+      "crypto.sha1_round",
+      "crypto.sha2_round",
+      "crypto.md5_round",
+      "crypto.chacha_quarter",
+      "crypto.bignum_modexp",
+      "crypto.bignum_montgomery",
+      "crypto.crc32_table",
+      "crypto.xor_pointer_walk_double",
+      "crypto.xor_chain_double",
+      "crypto.des_feistel_round",
+      "crypto.salsa20_quarter",
+      "crypto.hmac_ipad_opad",
+      "crypto.tea_round"
+    ],
+    "scanned": 306,
+    "rule_matches": [
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 7824,
+        "size": 69,
+        "entries": 27,
+        "image_id": 2,
+        "image_base": 3670016,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 18484,
+        "size": 30,
+        "entries": 7,
+        "image_id": 2,
+        "image_base": 3670016,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 30274,
+        "size": 31,
+        "entries": 4,
+        "image_id": 2,
+        "image_base": 3670016,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 53323,
+        "size": 29,
+        "entries": 6,
+        "image_id": 2,
+        "image_base": 3670016,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 83912,
+        "size": 51,
+        "entries": 4,
+        "image_id": 2,
+        "image_base": 3670016,
+        "main": true,
+        "image_role": "executable.target"
+      }
+    ],
+    "rule_sites": [],
+    "variant_sites": [],
+    "family_candidates": []
+  },
+  "snapshot_issues": {},
+  "decode_modes": {
+    "32": 30
+  },
+  "cryptographic_findings": [
+    {
+      "algorithm": "DES",
+      "kind": "cipher",
+      "status": "supported",
+      "evidence": [
+        "Import header CALG_DES"
+      ],
+      "loop_ids": [],
+      "key_refs": [
+        "B01",
+        "B02"
+      ],
+      "evidence_sites": {},
+      "material_only": false,
+      "variants": [
+        {
+          "name": "DES",
+          "status": "supported",
+          "source": "import header"
+        }
+      ],
+      "structural_only": false
+    }
+  ],
+  "unassigned_key_refs": [
+    "ref-01",
+    "ref-02"
+  ],
+  "key_references": [
+    {
+      "ref": "B01",
+      "inventory": "plaintext_key_blob_hits",
+      "index": 0,
+      "length": 8,
+      "source": "import header",
+      "relation": "explicit import identifier",
+      "algorithm": "DES",
+      "variant_names": [
+        "DES"
+      ]
+    },
+    {
+      "ref": "B02",
+      "inventory": "plaintext_key_blob_hits",
+      "index": 1,
+      "length": 8,
+      "source": "import header",
+      "relation": "import header with tagged handle use",
+      "algorithm": "DES",
+      "variant_names": [
+        "DES"
+      ],
+      "tagged_uses": [
+        "CryptEncrypt"
+      ]
+    },
+    {
+      "ref": "ref-01",
+      "inventory": "sym_keys",
+      "index": 0,
+      "length": 8,
+      "source": "BCryptGenerateSymmetricKey",
+      "relation": "unassigned",
+      "reason": "no unique producer and use"
+    },
+    {
+      "ref": "ref-02",
+      "inventory": "sym_keys",
+      "index": 1,
+      "length": 8,
+      "source": "BCryptGenerateSymmetricKey",
+      "relation": "tagged use",
+      "tagged_uses": [
+        "BCryptEncrypt"
+      ],
+      "reason": "tagged use, family unresolved",
+      "family_candidates": [
+        "DES",
+        "RC2",
+        "RC4"
+      ],
+      "family_status": "candidate"
+    }
+  ],
+  "findings_version": "algorithm-inventory-v27",
+  "identified_algorithms": [
+    "DES"
+  ],
+  "identified_ciphers": [
+    "DES"
+  ],
+  "identified_hashes": [],
+  "operation_ciphers": [
+    "DES"
+  ],
+  "material_only_ciphers": [],
+  "code_only_ciphers": [],
+  "tentative_algorithms": []
+}

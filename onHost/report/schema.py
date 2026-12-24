@@ -7,24 +7,41 @@ Single source of truth so the three report writers stay consistent.
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-HOOKED_RNG = ("BCryptGenRandom", "SystemFunction036", "ProcessPrng",
-              "CryptGenRandom", "RtlGenRandom")
+if __package__ and "." in __package__:
+    from ..analysis.profiles import output_name
+    from ..analysis.cross_axis.correlation import combine
+    from ..analysis.findings.algorithm_findings import from_saved, LABELS, _kind, family_sets
+    from ..analysis.key_flow.key_evidence import HOOKED_RNG, candidate_value, captured_values
+    from ..analysis.key_flow.crypto_summary import _basename, rng_activity
+    from ..analysis.key_flow.chain import KEYGEN_API_KINDS
+    from ..analysis.findings.recovery_cases import CSP_APIS, event_counts
+    from ..analysis.loaders import snapshot_status
+    from ..analysis.findings.stage_profile import count_encrypt_calls, count_symmetric_encrypt_calls
+    from ..analysis.key_flow.byte_signature_scanner import _EXPORT_APIS, exported_private_blobs, rsa_blob_counts
+else:
+    from analysis.profiles import output_name
+    from analysis.cross_axis.correlation import combine
+    from analysis.findings.algorithm_findings import from_saved, LABELS, _kind, family_sets
+    from analysis.key_flow.key_evidence import HOOKED_RNG, candidate_value, captured_values
+    from analysis.key_flow.crypto_summary import _basename, rng_activity
+    from analysis.key_flow.chain import KEYGEN_API_KINDS
+    from analysis.findings.recovery_cases import CSP_APIS, event_counts
+    from analysis.loaders import snapshot_status
+    from analysis.findings.stage_profile import count_encrypt_calls, count_symmetric_encrypt_calls
+    from analysis.key_flow.byte_signature_scanner import _EXPORT_APIS, exported_private_blobs, rsa_blob_counts
+
+RNG_APIS = HOOKED_RNG
+EXPORT_APIS = tuple(sorted(_EXPORT_APIS))
 _MISSING = object()
 
 def _safe_get(d: Any, *keys, default=None):
-    # original implementation conflated "key present but
-    # value is None" with "key absent" because it applied `default` only
-    # on the final key, and then `return cur if cur is not None else
-    # default` re-coalesced any None back to the default. Callers that
-    # need to distinguish absent-vs-None (e.g. stage5 writes count being
-    # genuinely 0) now get reliable None propagation: we use a sentinel
-    # internally and only swap to `default` at exit when nothing was
-    # found. Also guards against empty `keys` (keys[-1] would IndexError).
+    # Missing and null paths use the default. Keep zero and False.
     if not keys:
         return d if d is not None else default
     cur = d
@@ -39,13 +56,8 @@ def _safe_get(d: Any, *keys, default=None):
             return default
     return cur if cur is not None else default
 
-def _session_id_from(trace_root: Path) -> str:
-    return trace_root.name
-
-def _family_tag(ar: dict, trace_root: Path) -> str:
-    # Descriptive report label derived from the trace-folder name. (The removed
-    # host-side family matching once supplied this; it is now pure grouping and
-    # never drives a recovery decision.)
+def _family_tag(trace_root: Path) -> str:
+    # Use folder names only for report grouping.
     name = trace_root.name
     if name.startswith("trace_"):
         name = name[len("trace_"):]
@@ -55,299 +67,131 @@ def _api_count(ar: dict, api_name: str) -> int:
     return int(_safe_get(ar, "crypto_global", "by_api", api_name, default=0) or 0) + \
            int(_safe_get(ar, "io_global", "by_api", api_name, default=0) or 0)
 
+REPORT_SEMANTICS = "observations-v6"
+_QUALITY_ORDER = ("no_activity_observed", "activity_observed",
+                  "encrypt_api_observed", "encrypt_api_and_write_observed")
+
+
+def _encryption_attempts(ar: dict) -> int:
+    """Direction-specific calls, including failed attempts. Never infer success."""
+    measured = _safe_get(ar, "behavior_profile", "stage4_encrypt", "encrypt_calls")
+    if type(measured) is int and measured >= 0:
+        return measured
+    # Historical stage counts include operations in both directions.
+    return count_encrypt_calls(_safe_get(ar, "crypto_global", "by_api", default={}))
+
+
+def _valid_loop_items(ar):
+    return ((lid, lp) for lid, lp in (ar.get("loops") or {}).items()
+            if isinstance(lp, dict) and snapshot_status(lp) == "valid")
+
+
 def _infer_execution_quality(ar: dict) -> str:
     writes = _safe_get(ar, "behavior_profile", "stage5_fileops", "writes", default=0) or 0
-    sym_calls = _safe_get(ar, "behavior_profile", "stage4_encrypt", "sym_calls", default=0) or 0
-    asym_calls = _safe_get(ar, "behavior_profile", "stage4_encrypt", "asym_calls", default=0) or 0
-    crypto_total = _safe_get(ar, "crypto_global", "total_events", default=0) or 0
+    attempts = _encryption_attempts(ar)
+    # Ignore metadata-only event streams.
+    cg = ar.get("crypto_global") or {}
+    crypto_total = cg.get("merged_call_count", cg.get("total_events")) or 0
+    if cg.get("by_api") and set(cg["by_api"]) == {"?"}:
+        crypto_total = 0
     io_total = _safe_get(ar, "io_global", "total_events", default=0) or 0
-    loops_total = _safe_get(ar, "behavior_profile", "stage3_loops", "total_hot_loops", default=0) or 0
-    coverage_notes = _safe_get(ar, "behavior_profile", "coverage", "notes", default=[]) or []
+    has_loop = (any(_valid_loop_items(ar)) if ar.get("loops") else
+                _safe_get(ar, "behavior_profile", "stage3_loops", "total_hot_loops", default=0))
 
-    if writes > 0 and (sym_calls + asym_calls) > 0:
-        return "encrypted_complete"
-    if writes > 0 and crypto_total > 0:
-        return "encrypted_partial"
-    if loops_total > 0 and (sym_calls + asym_calls + writes) == 0:
-        return "sample_traced_but_did_not_encrypt"
-    if loops_total == 0 and crypto_total == 0 and io_total == 0:
-        if "no_crypto_events" in coverage_notes and "no_io_events" in coverage_notes:
-            return "pin_attach_failed"
-        return "no_payload_run"
-    return "indeterminate"
+    if attempts:
+        return "encrypt_api_and_write_observed" if writes else "encrypt_api_observed"
+    if writes or has_loop or crypto_total or io_total or ar.get("cryptographic_findings"):
+        return "activity_observed"
+    return "no_activity_observed"
 
 def _recovery_tier(passed: int, total: int, exec_quality: str) -> str:
-    """Tier labels follow the paper exactly (§4.3 Recovery-Case Mapping).
-
-    The paper defines only two binary flags as primary outputs:
-        - `NO_PAYLOAD_RUN`: sample never executed an encryption pass
-        - `VALIDATED`:     synthesised decryptor round-trip succeeded ≥0.5
-
-    Everything else is described as "RC-case matched" vs. "confident no-match".
-    We use:
-        NO_PAYLOAD_RUN — payload/PIN issue, re-run
-        RC_MATCHED    — at least one RC-01..07 passed
-        INFEASIBLE    — confident no-match
-    """
-    if exec_quality in ("no_payload_run", "pin_attach_failed", "sample_traced_but_did_not_encrypt"):
-        return "NO_PAYLOAD_RUN"
+    """Keep predicate evidence separate from capture quality and validation."""
     if passed > 0:
         return "RC_MATCHED"
-    return "INFEASIBLE"
+    if not total or exec_quality in ("no_activity_observed", "pin_attach_failed"):
+        return "UNASSESSED"
+    return "NO_RC_MATCH"
 
-# hash and RNG primitives are
-# not ciphers. The exclusion is applied symmetrically in both the onHost
-# report and the aggregator so sample_view.json and
-# paper_aggregate.md present a consistent cipher classification.
-_NOT_A_CIPHER = ("sha", "md5", "blake", "keccak", "ripemd", "crc32", "crc",
-                 "rng", "random", "rtlgenrandom", "systemfunction", "genrandom")
+def _findings(ar: dict) -> dict:
+    # Legacy reports lack the instruction paths needed for verification.
+    if "cryptographic_findings" in ar:
+        return {name: ar.get(name, [] if name != "findings_version" else None) for name in
+                ("cryptographic_findings", "unassigned_key_refs", "key_references",
+                 "findings_version")}
+    return from_saved(dict(ar, loops=dict(_valid_loop_items(ar))))
 
-def _is_not_cipher(s: str) -> bool:
-    s = (s or "").lower()
-    return any(h in s for h in _NOT_A_CIPHER)
-
-# tier-based cipher selection.
-# Symptom: deterministic cipher labels (AES-NI, AES software S-box,
-# MixColumns, ChaCha20 quarter-round, ...) were systematically displaced by
-# noisier XOR-stream loops carrying a single very high iteration count.
-# Audit of 123 corpus samples primarily classified as XOR (stream) found 56
-# (45.5%) in which a deterministic signal was simultaneously present but
-# had been demoted (displaced labels: aes_sbox 98, mixcolumns 44, aes_ni 24).
-# Resolution: when at least one deterministic-tier label is present, the
-# winner is selected from inside the deterministic tier only. An iter<=0
-# noise guard is added.
-# Deterministic-tier label set, aligned 1:1 with `assets/loop_patterns.json`
-# (canonical catalog). Six stale entries removed (aes_sbox, aes_round,
-# rc4_prga, des_round, bignum_modmul, bignum); three canonical labels
-# added (bignum_modexp, des_feistel_round, salsa20_quarter).
-_DETERMINISTIC_CIPHER_LABELS = (
-    "crypto.aes_ni",                # AES-NI hardware intrinsic
-    "crypto.aes_software_sbox",      # AES SBOX byte transform (software)
-    "crypto.aes_mixcolumns",         # AES MixColumns step
-    "crypto.chacha_quarter",         # ChaCha20 quarter-round
-    "crypto.salsa20_quarter",        # Salsa20 quarter-round
-    "crypto.tea_round",              # TEA round
-    "crypto.des_feistel_round",      # DES Feistel round
-    "crypto.bignum_montgomery",      # RSA Montgomery multiplication
-    "crypto.bignum_modexp",          # RSA modular exponentiation
-)
-
-def _is_deterministic_cipher(label: str) -> bool:
-    return label in _DETERMINISTIC_CIPHER_LABELS
-
-def _cipher_corroborated(label: str, ar: dict) -> bool:
-    """Independent byte-gated corroboration for a loop-pattern cipher guess.
-
-    The loop-pattern classifier is heuristic and mis-identifies (e.g. a
-    captured-AES sample whose hottest crypto loop matches `bignum_modexp`, or a
-    DES sample matching `xor_stream`). Only assert a cipher *confidently* when a
-    separate, byte-gated signal agrees:
-      - AES        <- an aeskeyfind key-schedule hit
-      - RSA/bignum <- an RSA modulus / private-key blob found in the trace
-      - ChaCha/Salsa <- the round's own rotation schedule
-    The Bernstein-family patterns require the whole schedule -- 16, 12, 8, 7
-    for ChaCha and 7, 9, 13, 18 for Salsa20 -- inside a loop doing the matching
-    amount of ADD and XOR work. Those turns name the design as squarely as a key
-    schedule does and no other shape in the catalogue carries them, so reaching
-    this function with such a label is itself the corroboration.
-    The remaining ciphers (XOR / TEA / DES) have no independent byte signature
-    in this pipeline, so a loop match alone stays *unconfirmed*.
-    """
-    if label in ("crypto.chacha_quarter", "crypto.salsa20_quarter"):
-        return True
-    bs = ar.get("byte_signatures") or {}
-    if not isinstance(bs, dict):
-        return False
-    if label in ("crypto.aes_software_sbox", "crypto.aes_ni", "crypto.aes_mixcolumns"):
-        return len(bs.get("aeskeyfind_hits") or []) > 0
-    if label in ("crypto.bignum_modexp", "crypto.bignum_montgomery"):
-        return (int(bs.get("rsa_moduli_in_chain", 0) or 0) > 0
-                or len(bs.get("cryptoapi_rsa_blob_hits") or []) > 0
-                or len(bs.get("bcrypt_rsa_blob_hits") or []) > 0)
-    return False
-
-def _primary_cipher(ar: dict) -> tuple[str, float]:
-    loops = (_safe_get(ar, "loops", default={}) or {})
-    if not isinstance(loops, dict):
-        loops = {}
-    det_iter = Counter()    # Tier 1: deterministic
-    det_conf = {}
-    heur_iter = Counter()   # tier 2: heuristic (XOR variants)
-    heur_conf = {}
-    for _lid, lp in loops.items():
-        if not isinstance(lp, dict):
-            continue
-        label = (lp.get("label") or "")
-        if not label.startswith("crypto."):
-            continue
-        if _is_not_cipher(label):           # skip hash/RNG loop labels
-            continue
-        iters = int(lp.get("final_iterations") or lp.get("iteration_at_capture") or 0)
-        if iters <= 0:                       # iter<=0 noise guard
-            continue
-        conf = float(lp.get("confidence") or 0.0)
-        if _is_deterministic_cipher(label):
-            det_iter[label] += iters
-            det_conf[label] = max(det_conf.get(label, 0.0), conf)
-        else:
-            heur_iter[label] += iters
-            heur_conf[label] = max(heur_conf.get(label, 0.0), conf)
-    # Tier 1: deterministic-signal precedence — guarded against negligible misfires.
-    # A 2-3 iteration deterministic loop (e.g. an aes_software_sbox that triggered
-    # on loop_trigger_iters but is not the real cipher) must NOT outrank a far larger
-    # heuristic loop. Deterministic keeps precedence UNLESS it is both tiny (below
-    # _MIN_DET_ITERS) AND dwarfed by a heuristic loop. Real AES software rounds iterate
-    # in the hundreds-thousands, so this only demotes artifacts. (no heuristic present
-    # ⇒ heur_top=0 ⇒ deterministic still wins regardless of size, so no signal is lost.)
-    _MIN_DET_ITERS = 8
-    # A winning cipher loop that iterated only a handful of times is weak evidence
-    # (the real encryption was barely/never captured): tag it "(low-confidence)" and
-    # cap the confidence so the cipher label is not asserted as a firm call. Real
-    # cipher inner-rounds iterate in the hundreds-thousands.
-    _LOW_CONF_ITERS = 16
-
-    def _finalize_cipher(winner, conf, iters):
-        readable = _cipher_label_human(winner)
-        conf = round(conf, 2)
-        # Corroboration gate: a loop-pattern cipher is asserted confidently only
-        # when an independent byte-gated signal agrees (aeskeyfind for AES, an RSA
-        # blob/modulus for bignum). Without it the loop classifier's guess is an
-        # explicitly heuristic hint — cap hard and tag, since it is often wrong
-        # (captured-AES -> bignum_modexp, DES -> xor_stream, ChaCha20 -> aes_*).
-        if not _cipher_corroborated(winner, ar):
-            return f"{readable} (heuristic, unconfirmed)", min(conf, 0.35)
-        if iters < _LOW_CONF_ITERS:
-            return f"{readable} (low-confidence)", min(conf, 0.35)
-        return readable, conf
-
-    det_top  = max(det_iter.values()) if det_iter else 0
-    heur_top = max(heur_iter.values()) if heur_iter else 0
-    if det_iter and (det_top >= _MIN_DET_ITERS or det_top >= heur_top):
-        # cross-PC determinism — sorted (-iter, label) tie-break.
-        winner = sorted(det_iter.items(), key=lambda x: (-x[1], x[0]))[0][0]
-        # 0.5 default unreachable — winner in det_iter ⇒ winner in det_conf.
-        return _finalize_cipher(winner, det_conf.get(winner, 0.5), det_iter[winner])
-    # tier 2 fallback: heuristic
-    if heur_iter:
-        winner = sorted(heur_iter.items(), key=lambda x: (-x[1], x[0]))[0][0]
-        return _finalize_cipher(winner, heur_conf.get(winner, 0.5), heur_iter[winner])
-    # Fallback: the captured keys, named by the length rules (guard applied).
-    # Both inventories are consulted. `wrapped_session_keys` holds the session
-    # keys taken in the clear at a wrap input, which are kept out of `sym_keys`
-    # so they cannot feed the weak-RNG and hardcoded-key predicates -- but a run
-    # whose only key material is there still has a named cipher to report.
-    for bucket in ("sym_keys", "wrapped_session_keys"):
-        for sk in _safe_get(ar, "crypto_global", bucket, default=[]) or []:
-            algo = (sk.get("algorithm") if isinstance(sk, dict) else None) or ""
-            if algo and not _is_not_cipher(algo):
-                return f"{algo.upper()} (key-length inferred)", 0.4
-    return "no cipher identified", 0.0
-
-def _cipher_label_human(label: str) -> str:
-    # Stale rendering-table entries removed: labels the classifier never
-    # produces (no counterpart in `assets/loop_patterns.json`).
-    table = {
-        "crypto.aes_mixcolumns": "AES (MixColumns observed)",
-        "crypto.aes_software_sbox": "AES (S-box, software)",
-        "crypto.aes_ni": "AES NI",
-        "crypto.bignum_montgomery": "BIGNUM MONTGOMERY",
-        "crypto.bignum_modexp": "BIGNUM ModExp",
-        "crypto.des_feistel_round": "DES (Feistel round)",
-        "crypto.salsa20_quarter": "Salsa20 (quarter-round)",
-        "crypto.chacha_quarter": "ChaCha20 (quarter-round)",
-        "crypto.tea_round": "TEA (round)",
-        "crypto.xor_chain_double": "XOR-chain (double)",
-        "crypto.xor_stream": "XOR (stream)",
-        "crypto.xor_rotate": "XOR (rotate)",
-        # Removed: des_round, sha2_compress, rc4_prga — not present in
-        # `assets/loop_patterns.json` (mirror clean-up in the report pipeline).
-    }
-    return table.get(label, label.replace("crypto.", "").replace("_", " ").upper())
 
 def _key_chain_depth(ar: dict) -> int:
     return int(_safe_get(ar, "chain", "stats", "max_chain_depth", default=0) or 0)
 
+def _residue_tags(residue: dict) -> str:
+    """Current traces count distinct tags. Older reports may list their IDs."""
+    for field in ("unique_tags_with_hit", "unique_tags"):
+        tags = residue.get(field)
+        if type(tags) is int and tags >= 0:
+            return str(tags)
+        if isinstance(tags, list):
+            return ", ".join(map(str, tags[:6])) if tags else "0"
+    return "(not recorded)"
+
+
 def _extract_recovery_details(passed_case: dict, ar: dict) -> list[tuple[str, str]]:
-    """Return a list of (label, value) pairs for renderable display.
-    Each RC paths to a custom block, drawing from the specific evidence
-    fields its `evidence_required` conjunction consumes (paper §III-C
-    Table 1). 
-    """
+    """Report the evidence used by this recovery predicate."""
+    def verified_key_name(index):
+        names = {ref.get("algorithm") for ref in ar.get("key_references") or ()
+                 if ref.get("inventory") == "sym_keys" and ref.get("index") == index
+                 and ref.get("process") == ar.get("_primary_process")
+                 and ref.get("relation") in {"explicit identifier", "verified operation"}
+                 and ref.get("algorithm")}
+        return next(iter(names)) if len(names) == 1 else "?"
+
     case_id = (passed_case.get("case_id") or "").upper()
     cs = ar.get("crypto_global") or {}
     by_api = (cs.get("by_api") or {})
     residue = ar.get("residue") or {}
 
     if case_id == "RC-01":
-        export_count = by_api.get("BCryptExportKey", 0) + by_api.get("CryptExportKey", 0)
-        for blob in cs.get("asym_blobs") or []:
-            fmt = blob.get("format") or blob.get("magic") or "?"
-            hexstr = blob.get("hex") or ""
-            out_len = blob.get("out_len") or "?"
-            is_private = blob.get("is_private")
-            items = [
-                ("Export API calls", str(export_count)),
-                ("Blob format", f"`{fmt}`"),
-                ("Blob length", f"{out_len} B"),
-                ("Is private?", "yes" if is_private else "no"),
-            ]
-            if hexstr:
-                items.append(("Blob hex (head)", f"`{hexstr[:64]}…`"))
-            return items
-        return [("Status", "(blob present but no detail extracted)")]
+        counts = cs.get("evidence_by_api", by_api) or {}
+        hits = list(exported_private_blobs(ar.get("byte_signatures") or {}))
+        if not hits:
+            return [("Status", "No validated private export details retained")]
+        blob = hits[0]
+        fmt = blob.get("format") or blob.get("magic") or "RSA private blob"
+        return [
+            ("Export API calls", str(sum(counts.get(k, 0) for k in _EXPORT_APIS))),
+            ("Validated private export observations", str(len(hits))),
+            ("Blob format", f"`{fmt}`"),
+            ("Blob length", f"{blob.get('blob_size') or '?'} B"),
+            ("Is private?", "yes"),
+        ]
 
-    if case_id == "RC-02":
-        keygen_apis = {k: by_api.get(k, 0) for k in (
-            "BCryptGenerateKeyPair", "CryptGenKey",
-            "BCryptFinalizeKeyPair", "RSA_generate_key_ex"
-        ) if by_api.get(k, 0) > 0}
+    if case_id in ("RC-02", "RC-03"):
+        counts = event_counts({"crypto_summary": cs, "io_summary": ar.get("io_global")})
+        if case_id == "RC-02":
+            title = "Key generation APIs (context)"
+            apis = ("BCryptGenerateKeyPair", "CryptGenKey",
+                    "BCryptFinalizeKeyPair", "RSA_generate_key_ex")
+            threshold = "HIGH"
+        else:
+            title = "CryptoAPI context and key calls"
+            apis = CSP_APIS
+            threshold = "MID, RC-03 = wanakiwi 128B window"
+        calls = ", ".join(f"`{api}`={counts[api]}" for api in apis if counts[api])
         rcl = residue.get("residue_class") or residue.get("class")
         matches = residue.get("total_matches", 0)
-        tags = residue.get("unique_tags") or residue.get("unique_tags_with_hit") or []
-        promotion = residue.get("byte_sig_promotion") or {}
         items = [
-            ("RSA keygen APIs", ", ".join(f"`{k}`={v}" for k, v in keygen_apis.items()) or "(none observed)"),
-            ("Residue class", f"`{rcl}` (threshold = HIGH)"),
+            (title, calls or "(none observed)"),
+            ("Residue class", f"`{rcl}` (threshold = {threshold})"),
             ("Residue matches", str(matches)),
-            ("Unique tags", ", ".join(tags[:6]) if isinstance(tags, list) else "(none)"),
+            ("Unique tags", _residue_tags(residue)),
         ]
-        if matches == 0 and promotion.get("to") and promotion.get("from") != promotion.get("to"):
-            items.append((
-                "Promotion warning",
-                f"real match count = 0 but residue_class promoted "
-                f"`{promotion.get('from')}` → `{promotion.get('to')}` via "
-                f"`{', '.join(promotion.get('reasons') or [])}`. "
-                "**This may be a false positive — `aeskeyfind` matches AES "
-                "round-key schedules, not RSA keypairs (paper §III-C RC-02 = "
-                "RSA-keypair in heap). Audit required.**"
-            ))
-        return items
-
-    if case_id == "RC-03":
-        cryptoapi_apis = {k: by_api.get(k, 0) for k in (
-            "CryptGenKey", "CryptAcquireContext", "CryptAcquireContextA",
-            "CryptAcquireContextW", "CryptReleaseContext"
-        ) if by_api.get(k, 0) > 0}
-        rcl = residue.get("residue_class") or residue.get("class")
-        matches = residue.get("total_matches", 0)
-        tags = residue.get("unique_tags") or residue.get("unique_tags_with_hit") or []
+        if case_id == "RC-03":
+            items.append(("Evidence", "A candidate divides an observed modulus. Both may originate in one snapshot."))
         promotion = residue.get("byte_sig_promotion") or {}
-        items = [
-            ("CryptoAPI keygen APIs", ", ".join(f"`{k}`={v}" for k, v in cryptoapi_apis.items()) or "(none observed)"),
-            ("Residue class", f"`{rcl}` (threshold = MID, RC-03 = wanakiwi 128B window)"),
-            ("Residue matches", str(matches)),
-            ("Unique tags", ", ".join(tags[:6]) if isinstance(tags, list) else "(none)"),
-            ("Decryption technique", "Slide 128 B window over heap, accept candidate iff N % candidate == 0 against on-disk public modulus"),
-        ]
-        if matches == 0 and promotion.get("to") and promotion.get("from") != promotion.get("to"):
-            items.append((
-                "Promotion warning",
-                f"real match count = 0 but residue_class promoted "
-                f"`{promotion.get('from')}` → `{promotion.get('to')}` via "
-                f"`{', '.join(promotion.get('reasons') or [])}`. "
-                "**Audit required: paper §III-C RC-03 is wanakiwi RSA-prime scan; "
-                "AES-key promotion may not be valid evidence here.**"
-            ))
+        if matches == 0 and promotion.get("to") and promotion.get("from") != promotion["to"]:
+            reasons = ", ".join(promotion.get("reasons") or []) or "unspecified"
+            items.append(("Residue promotion",
+                          f"`{promotion.get('from')}` → `{promotion['to']}` via {reasons}"))
         return items
 
     if case_id == "RC-06":
@@ -367,23 +211,24 @@ def _extract_recovery_details(passed_case: dict, ar: dict) -> list[tuple[str, st
         if aes_keys:
             shown = "\n".join(f"  - `{k}`" for k in aes_keys[:8])
             items.append(("AES key schedules recovered", f"{len(aes_keys)} distinct\n{shown}"))
-            items.append(("How to use them", "Each is a candidate AES key located by the "
-                          "key-schedule self-consistency scan. Trial-decrypt the sealed files "
-                          "with it; a wrong key leaves ciphertext entropy unchanged, so a real "
-                          "one is recognisable without a reference copy."))
-        items.append(("Recovery basis", "A captured cipher constant / key-residue signature / family marker pins the cipher/family -- a partial-recovery path (feasibility), not a guaranteed full-key dump"))
+            items.append(("Validation", "A consistent schedule is a candidate. Check the output against "
+                          "a known original or a documented structural validation criterion. "
+                          "Entropy alone cannot verify a key."))
+        items.append(("Recovery basis", "Constants, key signatures, and family markers are leads. "
+                      "They do not establish a file-specific key or successful recovery."))
         return items
 
     if case_id == "RC-04":
         keys = cs.get("sym_keys") or []
-        captured = [k for k in keys if k.get("hex")]
+        captured = [k for k in keys if candidate_value("sym_keys", k)]
         if captured:
             k0 = captured[0]
             hexstr = k0["hex"]
             kl = k0.get("len") or "?"
-            algo = k0.get("algorithm") or "?"
+            algo = verified_key_name(next(i for i, k in enumerate(keys) if k is k0))
             src = k0.get("source") or "?"
             items = [
+                ("Scope", "Candidate in this process. Its role in the flagged operation is unverified."),
                 ("Key bytes", f"`{hexstr}`"),
                 ("Algorithm", f"{algo}, {kl} B"),
                 ("Source", f"`{src}`"),
@@ -398,81 +243,55 @@ def _extract_recovery_details(passed_case: dict, ar: dict) -> list[tuple[str, st
                 ))
             items.append(("Total sym_keys", str(len(keys))))
             return items
-        if keys:
-            k0 = keys[0]
-            return [
-                ("Algorithm", f"{k0.get('algorithm', '?')}, {k0.get('len', '?')} B"),
-                ("Key bytes", "`NOT_CAPTURED` (buffer below PinTool capture cap)"),
-                ("Source", f"`{k0.get('source', '?')}`"),
-                ("Total sym_keys", str(len(keys))),
-            ]
-        return [("Status", "(hardcoded indicator present, no key extracted)")]
+        # Legacy reports may retain a verified operation but no usable key bytes.
+        for index, row in enumerate(keys):
+            if isinstance(row, dict):
+                return [("Algorithm", f"{verified_key_name(index)}, {row.get('len', '?')} B"),
+                        ("Key bytes", "NOT_CAPTURED")]
+        return [("Status", "No complete symmetric key candidate in this report")]
 
     if case_id == "RC-05":
-        rng_apis = {k: v for k, v in (cs.get("by_api") or {}).items()
-                    if k in ("SystemFunction036", "RtlGenRandom",
-                             "BCryptGenRandom", "CryptGenRandom",
-                             "ProcessPrng")}
+        rng = _process_rng(ar)
+        if rng["legacy"] or passed_case.get("name") != "observed_rng_output":
+            return [("Historical RC-05", "Original predicate retained. Output counts unavailable.")]
         return [
-            ("RNG calls (total)", str(sum(rng_apis.values()))),
-            ("RNG APIs", ", ".join(f"`{k}`={v}" for k, v in list(rng_apis.items())[:4]) or "(none)"),
-            ("Chain depth", str(_key_chain_depth(ar))),
+            ("RNG attempts / outputs", f'{rng["attempts"]} / {rng["output_calls"]}'),
+            ("Output APIs", ", ".join(f"`{k}`={v}" for k, v in sorted(rng["output_by_api"].items()))),
+            ("Direct bytes with known length", str(rng["direct_bytes"])),
+            ("Outputs with unknown status", str(rng["status_unknown"])),
+            ("Generation or derivation links", str(rng["keygen_paths"]) if rng["keygen_paths"] else "None observed"),
+            ("Interpretation", "Recovery lead only. Predictability and file recovery unverified."),
         ]
 
     if case_id == "RC-07":
-        keys = cs.get("sym_keys") or []
-        # RC-07 also fires on key material captured plaintext at the RSA-wrap input,
-        # which is deliberately kept out of `sym_keys` (see crypto_summary.
-        # harvest_wrapped_session_keys). Surface it here too, or an operator reading a
-        # fired RC-07 finds an empty value block.
-        wrapped = cs.get("wrapped_session_keys") or []
-        if wrapped and not keys:
-            wcap = [k for k in wrapped if k.get("hex")]
-            rows = [
-                ("Source", "captured plaintext at the RSA-wrap input (PayBreak class)"),
-                ("Total wrapped session keys",
-                 str(cs.get("wrapped_session_keys_count") or len(wrapped))),
-                ("Keys with captured bytes", str(len(wcap))),
-            ]
-            if wcap:
-                rows.append(("Captured key samples",
-                             "\n" + "\n".join(f"  - `{k['hex']}`" for k in wcap[:5])))
-                ivs = [k.get("iv_hex") for k in wcap[:3] if k.get("iv_hex")]
-                if ivs:
-                    rows.append(("Trailing bytes (IV / nonce)",
-                                 ", ".join(f"`{v}`" for v in ivs)))
-            rows.append(("decryption_essentials.json", "present"))
-            return rows
-        captured = [k for k in keys if k.get("hex")]
-        # Cipher parameters recovered alongside the key (chaining mode / IV)
-        # let the operator move from "key in hand" to an actual decryptor.
-        mode = cs.get("cipher_mode")
-        ivs = cs.get("iv_candidates") or []
-        param_rows = []
-        if mode:
-            param_rows.append(("Chaining mode (recovered)", f"`{mode}`"))
+        _, _, candidates, linked = _key_evidence(ar)
+        sources = {"sym_keys": "Symmetric candidates",
+                   "wrapped_session_keys": "Candidates at a wrapping input",
+                   "plaintext_key_blob_hits": "Imported keys with observed use"}
+        values = {}
+        details = []
+        for bucket, label in sources.items():
+            distinct = {value: None for ref, value in candidates.items()
+                        if ref[0] == bucket and (bucket != "plaintext_key_blob_hits" or ref in linked)}
+            if distinct:
+                details.append((label, str(len(distinct))))
+                values.update(distinct)
+        rows = [("Keys with captured bytes", str(len(values))), *details]
+        if values:
+            samples = "\n".join(f"  - `{v}`" for v in list(values)[:5])
+            rows.append(("Captured key samples", "\n" + samples))
+        if cs.get("cipher_mode"):
+            rows.append(("Chaining mode (recovered)", f"`{cs['cipher_mode']}`"))
+        ivs = list(cs.get("iv_candidates") or ())
+        ivs.extend(k["iv_hex"] for k in cs.get("wrapped_session_keys") or ()
+                   if candidate_value("wrapped_session_keys", k) and k.get("iv_hex"))
         if ivs:
-            iv_show = ", ".join(f"`{v}`" for v in ivs[:3])
-            extra = cs.get("iv_total") or len(ivs)
-            param_rows.append(("IV candidate(s)", f"{iv_show} (total {extra})"))
-        if captured:
-            samples = "\n".join(f"  - `{k['hex']}`" for k in captured[:5])
-            return [
-                ("Total sym_keys", str(len(keys))),
-                ("Keys with captured bytes", str(len(captured))),
-                ("Captured key samples", "\n" + samples),
-                *param_rows,
-                ("decryption_essentials.json", "present"),
-            ]
-        lens = [str(k.get("len") or "?") for k in keys[:3]]
-        algos = [k.get("algorithm") or "?" for k in keys[:3]]
-        return [
-            ("Total sym_keys", str(len(keys))),
-            ("Captured bytes", "0 (PinTool capture cap)"),
-            ("Length-only entries", ", ".join(f"{l}B" for l in lens)),
-            ("Algorithms (inferred)", ", ".join(algos)),
-            ("decryption_essentials.json", "present"),
-        ]
+            rows.append(("IV candidate(s)", ", ".join(f"`{v}`" for v in list(dict.fromkeys(ivs))[:3])))
+        reason = next((e.get("observed") for e in passed_case.get("evidence") or ()
+                       if isinstance(e, dict) and e.get("primitive") == "file_present" and e.get("ok")), None)
+        rows.append(("decryption_essentials.json",
+                     (reason or "presence not recorded").removeprefix("decryption_essentials.json: ")))
+        return rows
 
     return [("Status", "—")]
 
@@ -503,6 +322,7 @@ def _strict_passed_cases(ar: dict) -> list[dict]:
             "name": c.get("name"),
             "strategy": c.get("strategy"),
             "confidence": c.get("confidence_when_met"),
+            "lead_only": c.get("lead_only", False),
             "recovery_value": _extract_recovery_value(c, ar),
             "recovery_details": [{"label": l, "value": v} for l, v in details],
             "evidence_matched": evidence_summary,
@@ -533,20 +353,16 @@ def _failed_cases(ar: dict) -> list[dict]:
 
 def _loop_category_breakdown(ar: dict) -> tuple[dict, dict]:
     """Returns (by_category, by_label) where each value is {clusters: int, iters: int}."""
-    loops = _safe_get(ar, "loops", default={}) or {}
     cat_clusters = defaultdict(set)
     cat_iters = defaultdict(int)
     label_clusters = defaultdict(set)
     label_iters = defaultdict(int)
     label_to_cat = {}
 
-    for lid, lp in loops.items():
-        if not isinstance(lp, dict):
-            continue
+    for lid, lp in _valid_loop_items(ar):
         cat = lp.get("category") or "other"
         label = lp.get("label") or "unknown.utility"
         cluster_id = lp.get("cluster_id") or lid
-        # iter<=0 noise guard; coerce missing iteration to 0 (not 1).
         iters = int(lp.get("final_iterations") or lp.get("iteration_at_capture") or 0)
         if iters <= 0:
             continue
@@ -587,7 +403,6 @@ CATEGORY_DESCRIPTIONS = {
     "kdf": "Key derivation primitives (PBKDF2 iteration, HKDF expand)",
     "rng": "RNG / entropy mixing loops",
     "io_loop": "I/O dispatch loops (per-file walk, recursive directory traversal)",
-    # Canonical loop_patterns.json categories (kept in sync with assets/loop_patterns.json)
     "anti_forensic": "Anti-forensic loops (secure-wipe, shadow-copy deletion, log clearing)",
     "encoding": "Encoding / transcoding loops (base64, hex, URL, custom alphabet)",
     "memory_compare": "Memory comparison loops (memcmp-style scan for a match)",
@@ -599,23 +414,31 @@ CATEGORY_DESCRIPTIONS = {
     "crypto_or_pointer_mix": "Ambiguous: cipher-like arithmetic interleaved with pointer walking (needs disambiguation)",
 }
 
+def _iteration_summary(ar: dict) -> dict:
+    """Describe the counts available in the displayed process."""
+    loops = [lp for _, lp in _valid_loop_items(ar)]
+    final = sum(lp.get("final_iterations") is not None for lp in loops)
+    partial = sum(lp.get("final_iterations") is None
+                  and lp.get("iteration_at_capture") is not None for lp in loops)
+    return dict(captured=len(loops), with_final=final, capture_only=partial,
+                missing=len(loops) - final - partial)
+
+
 def _scored_loops(ar: dict, n=10) -> list[dict]:
-    loops = _safe_get(ar, "loops", default={}) or {}
     scored = []
-    for lid, lp in loops.items():
-        if not isinstance(lp, dict):
-            continue
-        # iter<=0 guard: prevents 1–2-point noise loops from entering the top-10 list.
+    for lid, lp in _valid_loop_items(ar):
         iters = int(lp.get("final_iterations") or lp.get("iteration_at_capture") or 0)
         if iters <= 0:
             continue
         crypto_calls = int(_safe_get(lp, "crypto_summary", "crypto_calls", default=0) or 0)
         conf = float(lp.get("confidence") or 0.0)
         label = lp.get("label") or ""
-        score = iters * (1 + crypto_calls * 5) * (1 + conf * 2)
+        score = (1 + crypto_calls * 5) * (1 + conf * 2)
         if label.startswith("crypto."):
             score *= 2
         scored.append({
+            "loop_id": str(lid),
+            "iteration_source": "final" if lp.get("final_iterations") is not None else "capture",
             "score": int(score),
             "label": label,
             "iters": iters,
@@ -623,7 +446,7 @@ def _scored_loops(ar: dict, n=10) -> list[dict]:
             "cluster_id": lp.get("cluster_id"),
             "image_module": lp.get("image_module"),
         })
-    scored.sort(key=lambda x: -x["score"])
+    scored.sort(key=lambda x: (-x["score"], x["loop_id"]))
     return scored[:n]
 
 def _load_dll_names_from_images(trace_root: Path) -> list[str]:
@@ -690,6 +513,7 @@ def _runtime_from_mtimes(trace_root: Path) -> tuple[float | None, str]:
         "proc_*/loop_*.bin",
         "proc_*/crypto_events_*.jsonl",
         "proc_*/io_events_*.jsonl",
+        "proc_*/io_summary_*.jsonl",
         "proc_*/key_residue_snapshots_*.jsonl",
         "proc_*/images_*.jsonl",
         "proc_*/loop_events.jsonl",
@@ -709,59 +533,29 @@ def _runtime_from_mtimes(trace_root: Path) -> tuple[float | None, str]:
     return round(span, 3), "mtime"
 
 def _pin_attach_failed(trace_root: Path) -> bool:
-    """Whether PIN bailed before the analysis routine could capture anything.
-
-    Decision is deterministic and made on TWO observations of the on-disk
-    trace, not on stderr/stdout text alone:
-
-      (a) Did PIN ever produce a populated `proc_<pid>/` artefact? When the
-          auto-bitness driver retries with the opposite bitness (see
-          onVM/run.ps1), the FIRST attempt may emit an error to
-          pin_stderr_64bit.log / pin_stdout_64bit.log (typical: "Failure to
-          map DLL ... System error 216" for an X-bit Pin attaching to a
-          (X^1)-bit sample), and the SECOND attempt then succeeds and writes
-          a populated proc_<pid>/ . The first-attempt error is part of the
-          documented fallback contract, not an attach failure.
-          So: if any proc_<pid>/ directory contains non-empty
-          ransomflow_done.json OR any non-empty crypto_events_*.jsonl OR any
-          non-empty io_events_*.jsonl, attach succeeded -> return False.
-      (b) Otherwise: fall through to the stderr/stdout signals (the
-          historical behaviour).
-
-    Rationale: paper §IV-A requires execution_quality to reflect whether
-    instrumentation succeeded, which is directly observable by the presence
-    of trace artefacts written by the PinTool's PIN_AddFiniFunction /
-    chunked-log writer paths. The stderr/stdout heuristic stays as a safety
-    net for the case where NO proc_<pid>/ artefacts exist at all (PIN truly
-    never reached the analysis routine)."""
-    # Step (a): deterministic check for any populated proc_<pid>/ artefact.
-    for proc_dir in trace_root.glob("proc_*"):
-        if not proc_dir.is_dir():
-            continue
-        # ransomflow_done.json is written by PIN_AddFiniFunction (OnFini),
-        # so its presence with non-zero size is conclusive proof the Pin
-        # process reached graceful shutdown.
+    """Captured events outweigh errors from earlier launch attempts."""
+    procs = [p for p in trace_root.glob("proc_*") if p.is_dir()]
+    for proc_dir in procs or [trace_root]:
         done = proc_dir / "ransomflow_done.json"
         try:
             if done.is_file() and done.stat().st_size > 0:
                 return False
         except OSError:
             pass
-        # Any non-empty chunked log file also proves PinTool's
-        # InitializeOutputFiles() + InitChunkedLog() succeeded and at least
-        # one event row was written by the instrumentation path.
-        for pattern in ("crypto_events_*.jsonl",
+        # Event logs can survive an interrupted capture.
+        for pattern in ("loop_*.bin", "blocks_[0-9]*.bin", "repeated_blocks.bin", "key_residue_snapshots_*.jsonl",
+                        "crypto_events_*.jsonl",
                         "io_events_*.jsonl",
+                        "io_summary_*.jsonl",
                         "images_*.jsonl"):
             for chunk in proc_dir.glob(pattern):
                 try:
-                    if chunk.stat().st_size > 0:
+                    if chunk.is_file() and chunk.stat().st_size > 0:
                         return False
                 except OSError:
                     continue
 
-    # Step (b): historical stderr/stdout signal-based detection (no
-    # populated proc_<pid>/ found above).
+    # Fall back to console diagnostics.
     for p in trace_root.glob("pin_stderr_*.log"):
         try:
             if p.stat().st_size > 0:
@@ -772,9 +566,6 @@ def _pin_attach_failed(trace_root: Path) -> bool:
         try:
             with p.open("r", encoding="utf-8", errors="ignore") as fh:
                 head = fh.read(512)
-            # original `A or B and C` relied on Python's
-            # `and` > `or` precedence; while functionally equivalent the
-            # intent was unclear. Make grouping explicit.
             head_lower = head.lower()
             if ("Failure to map DLL" in head) or (
                 "ransomflow" in head_lower and "fail" in head_lower
@@ -872,7 +663,6 @@ def _evidence_tree(ar: dict) -> dict:
           "chain_embedded_root_apis": {api: tag_count}
           "loops_categories": [{cat, label, clusters, iters, style}, ...]
           "files": {op: count}
-          "inline_cipher": "label" or None
         }
     """
     out = {
@@ -884,17 +674,14 @@ def _evidence_tree(ar: dict) -> dict:
         "chain_embedded_root_apis": defaultdict(int),
         "loops_categories": [],
         "files": {},
-        "inline_cipher": None,
     }
-    by_api = _safe_get(ar, "crypto_global", "by_api", default={}) or {}
+    by_api = _canonical_counts(ar.get("crypto_global") or {})
     by_kind = _safe_get(ar, "crypto_global", "by_kind", default={}) or {}
     out["by_kind"] = {k: v for k, v in by_kind.items() if v and k != "?"}
 
     stage2 = _safe_get(ar, "behavior_profile", "stage2_keygen", default={}) or {}
     stage4 = _safe_get(ar, "behavior_profile", "stage4_encrypt", default={}) or {}
-    for api in stage2.get("rng_apis", []) or []:
-        if by_api.get(api, 0) > 0:
-            out["rng_apis"][api] = by_api[api]
+    out["rng_apis"] = rng_activity(ar.get("crypto_global") or {})["by_api"]
     for api in stage2.get("keygen_apis", []) or []:
         if by_api.get(api, 0) > 0:
             out["keygen_apis"][api] = by_api[api]
@@ -923,8 +710,6 @@ def _evidence_tree(ar: dict) -> dict:
             out["key_export"][api] = ct
         elif "Encrypt" in api and "Asym" not in api:
             out["sym_sinks"][api] = ct
-        elif "Acquire" in api or "GenRandom" in api or api in ("SystemFunction036", "ProcessPrng"):
-            out["rng_apis"][api] = ct
 
     nodes = _safe_get(ar, "chain", "nodes", default=[]) or []
     for n in nodes:
@@ -933,7 +718,7 @@ def _evidence_tree(ar: dict) -> dict:
         born_by = n.get("born_by") or []
         if not born_by:
             continue
-        api = born_by[0] if isinstance(born_by, list) and born_by else None
+        api = _basename(born_by[0]) if isinstance(born_by, list) and born_by else None
         if not api:
             continue
         if n.get("is_src"):
@@ -944,7 +729,7 @@ def _evidence_tree(ar: dict) -> dict:
     out["chain_embedded_root_apis"] = dict(out["chain_embedded_root_apis"])
 
     by_cat, _ = _loop_category_breakdown(ar)
-    for cat, info in sorted(by_cat.items(), key=lambda x: -x[1]["iters"]):
+    for cat, info in sorted(by_cat.items(), key=lambda x: (-x[1]["clusters"], x[0])):
         if info["clusters"] <= 0:
             continue
         if cat.startswith("crypto"):
@@ -960,49 +745,16 @@ def _evidence_tree(ar: dict) -> dict:
             "iters": info["iters"], "style": style,
         })
 
-    # inline_cipher now applies the same deterministic-tier + iter<=0
-    # policy used by _primary_cipher. Previously the two paths could diverge:
-    # a sample with an AES-NI signal but no XOR-loop iterations was being
-    # misclassified as XOR (stream).
-    loops = _safe_get(ar, "loops", default={}) or {}
-    det_iter = Counter()
-    heur_iter = Counter()
-    for lp in loops.values():
-        if not isinstance(lp, dict):
-            continue
-        label = lp.get("label") or ""
-        if not label.startswith("crypto."):
-            continue
-        if _is_not_cipher(label):
-            continue
-        iters = int(lp.get("final_iterations") or lp.get("iteration_at_capture") or 0)
-        if iters <= 0:
-            continue
-        if _is_deterministic_cipher(label):
-            det_iter[label] += iters
-        else:
-            heur_iter[label] += iters
-    # cross-PC determinism — sorted tie-break.
-    if det_iter:
-        out["inline_cipher"] = sorted(det_iter.items(), key=lambda x: (-x[1], x[0]))[0][0]
-    elif heur_iter:
-        out["inline_cipher"] = sorted(heur_iter.items(), key=lambda x: (-x[1], x[0]))[0][0]
-
     fs = _safe_get(ar, "behavior_profile", "stage5_fileops", default={}) or {}
     for op in ("reads", "writes", "moves", "deletes"):
         if fs.get(op, 0):
             out["files"][op] = fs[op]
     return out
 
-# --------------------------------------------------------------------------
-# behavioral evidence + evasion detector (mirror of
-# report/schema.py). See that twin for full rationale.
-# --------------------------------------------------------------------------
 
 _BEHAVIORAL_APIS = {
     "Injection": (
-        # Strict markers — cross-process control APIs only.
-        # Excluded: NtMapViewOfSection, NtAllocateVirtualMemory (legitimate).
+        # Exclude memory operations that also occur during normal execution.
         "CreateRemoteThread", "CreateRemoteThreadEx", "NtCreateThreadEx",
         "WriteProcessMemory", "NtWriteVirtualMemory",
         "QueueUserAPC", "NtQueueApcThread", "SetWindowsHookEx",
@@ -1058,22 +810,23 @@ def _detect_evasion_suspected(ar: dict) -> dict:
     by_kind = cg.get("by_kind") or {}
     by_api = cg.get("by_api") or {}
     io_api = (ar.get("io_global") or {}).get("by_api") or {}
-    encrypt_calls = by_kind.get("sym_enc", 0) + by_kind.get("asym_enc", 0)
-    file_writes = (io_api.get("WriteFile", 0) + io_api.get("NtWriteFile", 0)
-                   + io_api.get("WriteFileEx", 0))
-    rng_calls = (by_api.get("BCryptGenRandom", 0) + by_api.get("SystemFunction036", 0)
-                  + by_api.get("RtlGenRandom", 0))
+    encrypt_calls = _encryption_attempts(ar)
+    file_writes = _safe_get(ar, "behavior_profile", "stage5_fileops", "writes")
+    if file_writes is None:
+        file_writes = sum(io_api.get(name, 0) for name in
+                          ("WriteFile", "NtWriteFile", "WriteFileEx", "WriteFileGather", "NtWriteFileGather"))
+    rng_calls = rng_activity(cg)["attempts"]
     total_crypto = sum(by_kind.values())
     rng_ratio = (rng_calls / total_crypto) if total_crypto > 0 else 0.0
     sleep_calls = (by_api.get("NtDelayExecution", 0) + by_api.get("Sleep", 0)
                     + by_api.get("SleepEx", 0))
     flags = []
     if encrypt_calls == 0:
-        flags.append("no_encryption_observed")
+        flags.append("no_encryption_api_observed")
     if file_writes < 5:
-        flags.append("no_file_writes")
+        flags.append("few_write_calls" if file_writes else "no_write_calls")
     if total_crypto > 50 and rng_ratio > 0.8 and encrypt_calls == 0:
-        flags.append("rng_only_no_encrypt")
+        flags.append("rng_dominant_no_encrypt_api")
     if sleep_calls > 100 and encrypt_calls == 0:
         flags.append("sleep_loops_no_encrypt")
     suspected = len(flags) >= 2
@@ -1087,31 +840,244 @@ def _detect_evasion_suspected(ar: dict) -> dict:
         "sleep_calls": sleep_calls,
     }
 
+def _key_evidence(ar: dict):
+    """One PID only. Keep the source index stable even when earlier rows fail."""
+    crypto = ar.get("crypto_global") or {}
+    signatures = ar.get("byte_signatures") or {}
+    rng = rng_activity(crypto)["output_calls"] > 0
+    material = any(row.get("hex") for row in crypto.get("asym_blobs") or ()
+                   if isinstance(row, dict))
+    candidates = {}
+    for bucket in ("sym_keys", "wrapped_session_keys", "plaintext_key_blob_hits",
+                   "aeskeyfind_hits", "chacha_state_hits"):
+        parsed = bucket.endswith("_hits")
+        for index, row in enumerate((signatures if parsed else crypto).get(bucket) or ()):
+            if not isinstance(row, dict):
+                continue
+            value = row.get("key_hex" if parsed else "hex")
+            if not isinstance(value, str) or not re.fullmatch(r"(?:[0-9a-fA-F]{2})+", value):
+                continue
+            material = True
+            candidate = candidate_value(bucket, row)
+            if candidate is not None:
+                candidates[bucket, index] = candidate
+
+    linked = set()
+    for ref in ar.get("key_references") or ():
+        if not isinstance(ref, dict) or type(ref.get("index")) is not int:
+            continue
+        if ref.get("process") and ref["process"] != ar.get("_primary_process"):
+            continue
+        key = (ref.get("inventory"), ref["index"])
+        if (key in candidates and (ref.get("tagged_uses") or
+                                   ref.get("relation") == "tagged use, inferred family")):
+            linked.add(key)
+    return rng, material, candidates, linked
+
+
+def _key_observations(ar: dict) -> dict:
+    """Count processes with key observations and linked uses."""
+    rng, material, candidates, linked = _key_evidence(ar)
+    return {
+        "processes_rng_observed": int(rng),
+        "processes_material_observed": int(material),
+        "processes_key_candidate": int(bool(candidates)),
+        "processes_key_linked_use": int(bool(linked)),
+    }
+
+
+_GRAPH_COUNTS = ("sink_count", "embedded_root_count", "symmetric_sink_count",
+                 "symmetric_sinks_without_rng_ancestor")
+
+
+def _graph_totals(counts):
+    total = counts["symmetric_sink_count"]
+    untraced = counts["symmetric_sinks_without_rng_ancestor"]
+    return {**{name: counts[name] for name in _GRAPH_COUNTS},
+            "sym_keys_unique": counts["sym_keys_unique"],
+            "asym_blobs": counts["asym_blobs"],
+            "hardcoded_key_ratio": untraced / total if total else None}
+
+
+def _activity_counts(ar: dict, trace_keys=None) -> dict:
+    """Add process-local tag counts but deduplicate candidate values across processes."""
+    ops = _safe_get(ar, "behavior_profile", "stage5_fileops", default={})
+    crypto = ar.get("crypto_global") or {}
+    keys = captured_values(crypto)
+    if trace_keys is not None:
+        trace_keys.update(keys)
+    stats = _safe_get(ar, "chain", "stats", default={})
+    loops = []
+    statuses = Counter()
+    for lp in (ar.get("loops") or {}).values():
+        status = snapshot_status(lp) if isinstance(lp, dict) else "invalid"
+        statuses[status] += 1
+        if status == "valid":
+            loops.append(lp)
+    total = len(loops) if statuses else _safe_get(
+        ar, "behavior_profile", "stage3_loops", "total_hot_loops", default=0)
+
+    def count(name, *fallback):
+        # A measured zero must not be replaced with an API-derived value.
+        value = ops.get(name)
+        return value if value is not None else sum(_api_count(ar, k) for k in fallback)
+    return {
+        **_key_observations(ar),
+        "sym_keys_unique": len(keys),
+        "asym_blobs": len(crypto.get("asym_blobs") or ()),
+        **{name: int(stats.get(name) or 0) for name in _GRAPH_COUNTS},
+        "writes": count("writes", "NtWriteFile", "WriteFile"),
+        "reads": count("reads", "NtReadFile", "ReadFile"),
+        "deletes": count("deletes", "DeleteFile", "DeleteFileW"),
+        "moves": count("moves", "MoveFileW", "MoveFileExW"),
+        "loops_total": total,
+        "valid_snapshots": statuses["valid"],
+        "incomplete_snapshots": statuses["incomplete"],
+        "invalid_snapshots": statuses["invalid"],
+        "legacy_snapshots": sum(lp.get("snapshot_complete") is None for lp in loops),
+        "loops_crypto_all": sum((lp.get("label") or "").startswith("crypto.") for lp in loops),
+        "loops_anti_all": sum((lp.get("label") or "").startswith(("anti.", "anti-", "anti_"))
+                              for lp in loops),
+        "loops_cipher_all": sum(
+            lp.get("label") in LABELS and _kind(LABELS[lp["label"]]) == "cipher"
+            for lp in loops),
+    }
+
+
+_REPORTED_APIS = (
+    *RNG_APIS, "BCryptEncrypt", "CryptEncrypt", "CPEncrypt", "NCryptEncrypt", *EXPORT_APIS,
+    "NtWriteFile", "WriteFile", "NtReadFile",
+    "ReadFile", "MoveFileW", "MoveFileExW", "DeleteFile",
+    "DeleteFileW", "CreateFile", "CreateFileW",
+)
+
+
+def _canonical_counts(summary):
+    counts = Counter()
+    for name, n in (summary.get("by_api") or {}).items():
+        counts[_basename(name)] += n
+    return counts
+
+
+def _process_rng(ar):
+    activity = rng_activity(ar.get("crypto_global") or {})
+    graph = ar.get("chain") or {}
+    paths = graph.get("rng_to_keygen_paths") or []
+    total = (graph.get("stats") or {}).get("rng_to_keygen_total", len(paths))
+    links = []
+    for path in paths[:4]:
+        apis = [_basename(api) for api in path.get("keygen_apis") or ()]
+        kinds = path.get("target_kinds") or sorted({KEYGEN_API_KINDS[a] for a in apis if a in KEYGEN_API_KINDS})
+        links.append(dict(session_index=path.get("session_index", 0),
+                          rng_api=_basename(path.get("rng_api") or ""),
+                          keygen_apis=apis, target_kinds=kinds))
+    return dict(activity, legacy=bool(activity.get("legacy_counts")), keygen_paths=total, links=links)
+
+
+def _combine_rng(observations):
+    total = Counter()
+    maps = {k: Counter() for k in ("by_api", "output_by_api", "failed_by_api",
+                                     "invalid_length_by_api", "unobserved_by_api")}
+    links = []
+    legacy = False
+    for process, row in observations.items():
+        rng = row["rng"]
+        legacy |= rng["legacy"]
+        total.update({k: n for k, n in rng.items() if type(n) is int})
+        for key, counts in maps.items():
+            counts.update(rng.get(key) or {})
+        links.extend(dict(p, process=process) for p in rng["links"])
+    # Older reports cannot supply a complete breakdown of missing outputs.
+    for category in ("failed", "invalid_length", "unobserved"):
+        count, detail = category + "_calls", category + "_by_api"
+        if legacy or any(count not in row["rng"] for row in observations.values()):
+            total.pop(count, None)
+            maps.pop(detail, None)
+    return dict(total, **{k: dict(v) for k, v in maps.items()}, links=links, legacy=legacy)
+
+
+def _process_recovery(ar):
+    passed, failed = _strict_passed_cases(ar), _failed_cases(ar)
+    total = _safe_get(ar, "recovery_cases", "total_cases", default=len(passed) + len(failed))
+    return dict(passed=passed, failed=failed, total=int(total))
+
+
+def _combine_recovery(processes):
+    """Only combine completed per-process predicates. Never pool their inputs."""
+    passed, failed, matches = {}, {}, {}
+    for pid, result in processes.items():
+        matches[pid] = []
+        for case in result["passed"]:
+            cid = case["case_id"]
+            matches[pid].append(cid)
+            entry = passed.setdefault(cid, dict(case, processes=[], recovery_details=[], evidence_matched=[]))
+            entry["processes"].append(pid)
+            for item in case["recovery_details"]:
+                entry["recovery_details"].append(dict(item, label=f'{pid} / {item["label"]}'))
+            for item in case["evidence_matched"]:
+                entry["evidence_matched"].append(dict(item, process=pid))
+        for case in result["failed"]:
+            entry = failed.setdefault(case["case_id"], dict(case, processes=[], blocking=[]))
+            entry["processes"].append(pid)
+            for item in case["blocking"]:
+                entry["blocking"].append(dict(item, process=pid, observed=f'{pid} / {item["observed"]}'))
+    for case in passed.values():
+        case["recovery_value"] = ", ".join(f'{d["label"]}={d["value"]}' for d in case["recovery_details"])
+    return ([passed[k] for k in sorted(passed)],
+            [failed[k] for k in sorted(failed.keys() - passed.keys())],
+            max(r["total"] for r in processes.values()), matches)
+
+
+def _observations(ar: dict) -> dict:
+    crypto = ar.get("crypto_global") or {}
+    counts = _canonical_counts(crypto)
+    counts.update(_canonical_counts(ar.get("io_global") or {}))
+    sym = _safe_get(ar, "behavior_profile", "stage4_encrypt", "sym_encrypt_calls")
+    if sym is None:
+        sym = count_symmetric_encrypt_calls(crypto.get("symmetric_api_calls", crypto.get("by_api")) or {})
+    return {
+        "execution_quality": _infer_execution_quality(ar),
+        "encryption_api_attempts": _encryption_attempts(ar),
+        "sym_encrypt_calls": sym,
+        "rng": _process_rng(ar),
+        "partial_streams": {k: v for k, v in (ar.get("stream_limits") or {}).items()
+                            if v.get("partial") or v.get("limit_reached")},
+        "coverage_notes": _safe_get(ar, "behavior_profile", "coverage", "notes", default=[]),
+        "api_counts": {**dict.fromkeys(_REPORTED_APIS, 0), **counts},
+        "cross_axis": _safe_get(ar, "cross_axis", "verdict_counts", default={}),
+        "structure_hint_count": _safe_get(ar, "byte_signatures", "structure_hint_count", default=0),
+        "wrapping_hint_count": _safe_get(ar, "crypto_global", "wrapping_hint_count", default=0),
+    }
+
+
 def adapt(ar: dict, trace_root: Path, dll_roles: dict | None = None) -> dict:
     """Build the unified 'view' that all three report writers consume."""
-    family = _family_tag(ar, trace_root)
-    session_id = _session_id_from(trace_root)
-    exec_quality = _infer_execution_quality(ar)
-    # Resolve PIN-attach failure BEFORE the tier is computed: a pin-attach failure
-    # left as 'indeterminate' would otherwise collapse to INFEASIBLE (confident
-    # no-match) instead of the correct NO_PAYLOAD_RUN (the payload never ran).
+    family = _family_tag(trace_root)
+    session_id = trace_root.name
+    per_process = ar.get("_process_observations", {})
+    observations = list(per_process.values()) or [_observations(ar)]
+    # Do not combine an encryption attempt and a write from different PIDs.
+    exec_quality = max((row["execution_quality"] for row in observations), key=_QUALITY_ORDER.index)
     pin_attach_failed = _pin_attach_failed(trace_root)
-    if pin_attach_failed and exec_quality not in ("pin_attach_failed",):
+    if pin_attach_failed:
         exec_quality = "pin_attach_failed"
 
-    rc_passed = _strict_passed_cases(ar)
-    rc_failed = _failed_cases(ar)
-    rc_total = int(_safe_get(ar, "recovery_cases", "total_cases", default=7) or 7)
+    if per_process:
+        rc_passed, rc_failed, rc_total, matches = _combine_recovery(ar["_process_recovery"])
+    else:
+        rec = _process_recovery(ar)
+        rc_passed, rc_failed, rc_total = rec["passed"], rec["failed"], rec["total"]
+        matches = {}
     rc_passed_count = len(rc_passed)
     tier = _recovery_tier(rc_passed_count, rc_total, exec_quality)
-    # VALIDATED flag: paper §III — only engaged after offline byte-level
-    # round-trip recovers ≥50% of captured ciphertexts. We never run that
-    # round-trip in this pipeline, so it is always false here.
+    # File validation is a separate step.
     validated = False
 
-    primary_cipher, primary_conf = _primary_cipher(ar)
+    findings = _findings(ar)
+    findings.update(family_sets(findings))
     chain_depth = _key_chain_depth(ar)
     by_cat, by_label = _loop_category_breakdown(ar)
+    iterations = _iteration_summary(ar)
     top_loops = _scored_loops(ar, n=10)
     dll_break = _dll_role_breakdown(ar, dll_roles, trace_root=trace_root)
     dll_names = _loaded_dll_names(ar, trace_root=trace_root)
@@ -1128,120 +1094,99 @@ def adapt(ar: dict, trace_root: Path, dll_roles: dict | None = None) -> dict:
         if peak_wss is None:
             peak_wss = sidecar.get("peak_working_set_bytes")
     if runtime_sec is None:
-        # PIN crashed mid-run; estimate from artifact mtime spread.
+        # Estimate missing runtime from artifact timestamps.
         rt_est, src = _runtime_from_mtimes(trace_root)
         if rt_est is not None:
             runtime_sec = rt_est
             runtime_source = src
-    api_counts = {
-        "BCryptGenRandom": _api_count(ar, "BCryptGenRandom"),
-        "SystemFunction036": _api_count(ar, "SystemFunction036"),
-        "ProcessPrng": _api_count(ar, "ProcessPrng"),
-        "CryptGenRandom": _api_count(ar, "CryptGenRandom"),
-        "RtlGenRandom": _api_count(ar, "RtlGenRandom"),
-        "BCryptEncrypt": _api_count(ar, "BCryptEncrypt"),
-        "CryptEncrypt": _api_count(ar, "CryptEncrypt"),
-        "BCryptExportKey": _api_count(ar, "BCryptExportKey"),
-        "CryptExportKey": _api_count(ar, "CryptExportKey"),
-        "NtWriteFile": _api_count(ar, "NtWriteFile"),
-        "WriteFile": _api_count(ar, "WriteFile"),
-        "NtReadFile": _api_count(ar, "NtReadFile"),
-        "ReadFile": _api_count(ar, "ReadFile"),
-        "MoveFileW": _api_count(ar, "MoveFileW"),
-        "MoveFileExW": _api_count(ar, "MoveFileExW"),
-        "DeleteFile": _api_count(ar, "DeleteFile"),
-        "DeleteFileW": _api_count(ar, "DeleteFileW"),
-        "CreateFile": _api_count(ar, "CreateFile"),
-        "CreateFileW": _api_count(ar, "CreateFileW"),
-    }
-    rng_total = sum(api_counts[k] for k in HOOKED_RNG)
-    sym_encrypt_total = api_counts["BCryptEncrypt"] + api_counts["CryptEncrypt"]
-    # original `_safe_get(..., default=0) or A+B` collapses
-    # a legitimate stage5 reading of 0 (no writes happened) to the API-count
-    # fallback. Distinguish 'absent' from 'present and zero' by using
-    # default=None and an explicit None check.
-    _w = _safe_get(ar, "behavior_profile", "stage5_fileops", "writes", default=None)
-    writes_total = _w if _w is not None else (api_counts["NtWriteFile"] + api_counts["WriteFile"])
-    _r = _safe_get(ar, "behavior_profile", "stage5_fileops", "reads", default=None)
-    reads_total = _r if _r is not None else (api_counts["NtReadFile"] + api_counts["ReadFile"])
-    _d = _safe_get(ar, "behavior_profile", "stage5_fileops", "deletes", default=None)
-    deletes_total = _d if _d is not None else (api_counts["DeleteFile"] + api_counts["DeleteFileW"])
-    _m = _safe_get(ar, "behavior_profile", "stage5_fileops", "moves", default=None)
-    moves_total = _m if _m is not None else (api_counts["MoveFileW"] + api_counts["MoveFileExW"])
+    api_counts, cross_counts = Counter(), Counter()
+    for row in observations:
+        api_counts.update(row["api_counts"])
+        cross_counts.update(row["cross_axis"])
+    scoped = per_process or {ar.get("_detail_process"): observations[0]}
+    rng = _combine_rng(scoped)
+    partial = [dict(process=pid, streams=row["partial_streams"]) for pid, row in scoped.items()
+               if row["partial_streams"]]
+    coverage = list(dict.fromkeys(note for row in observations for note in row["coverage_notes"]))
+    sym_encrypt_total = sum(row["sym_encrypt_calls"] for row in observations)
 
-    sym_keys_list = _safe_get(ar, "crypto_global", "sym_keys", default=[]) or []
-    asym_blobs_list = _safe_get(ar, "crypto_global", "asym_blobs", default=[]) or []
-    sym_keys_unique = len({(sk.get("hex") if isinstance(sk, dict) else None) for sk in sym_keys_list} - {None})
-
-    chain_stats = _safe_get(ar, "chain", "stats", default={}) or {}
-    embedded_root_count = int(chain_stats.get("embedded_root_count") or 0)
-    sink_count = int(chain_stats.get("sink_count") or 0)
-    hardcoded_key_ratio = float(chain_stats.get("hardcoded_key_ratio") or 0.0)
+    scope = ar.get("_process_counts", {})
+    if scope:
+        primary = next(iter(scope.values()))
+        activity = {field: sum(row[field] for row in scope.values()) for field in primary}
+        activity["sym_keys_unique"] = ar["_trace_key_count"]
+        has_rc_write = any(matches[pid] and row["writes"] for pid, row in scope.items())
+    else:
+        activity = _activity_counts(ar)
+        has_rc_write = rc_passed_count and activity["writes"]
 
     residue = _safe_get(ar, "residue", default={}) or {}
     residue_class = (residue.get("residue_class") or "NONE").upper()
 
     evidence_tree = _evidence_tree(ar)
 
-    # Key Detection / File Recoverability / Loop-Based Behavior Recovery (per-sample metrics)
-    paper_key_detection = "yes" if (
-        rng_total > 0 or sym_keys_unique > 0 or len(asym_blobs_list) > 0
-        or residue_class in ("MID", "HIGH")
-    ) else "no"
-    paper_file_recoverable = "yes" if (
-        rc_passed_count > 0 and writes_total > 0
-    ) else ("partial" if rc_passed_count > 0 else "no")
-    # exclude sha2/xor noise from triggering this gap row "yes".
-    paper_loop_recovery = "no"
-    for _lp in top_loops:
-        _lbl = _lp.get("label") or ""
-        if not _lbl.startswith("crypto."):
-            continue
-        if _is_not_cipher(_lbl): 
-            continue
-        paper_loop_recovery = "yes"
-        break
+    # Only the benchmark scorer has reference keys.
+    key_flags = {name: "yes" if activity["processes_" + name] else "no"
+                 for name in ("rng_observed", "material_observed", "key_candidate", "key_linked_use")}
+    if rng["legacy"] and not rng["output_calls"]:
+        key_flags["rng_observed"] = "unassessed"
+    rc_write_observed = "yes" if has_rc_write else "no"
+    paper_loop_recovery = "yes" if activity["loops_cipher_all"] else "no"
+    profile = ar.get("ablation_profile")
+    rng_link = "yes" if rng["keygen_paths"] else "no"
+    if profile == "no-key-flow":
+        key_flags = dict.fromkeys(key_flags, "unassessed")
+        rng_link = "unassessed"
+    elif profile == "no-loop":
+        paper_loop_recovery = "unassessed"
 
     return {
+        **({"ablation_profile": profile} if profile else {}),
         "family": family,
         "session_id": session_id,
         "trace_root": str(trace_root),
+        **({"process_counts": scope, "process_observations": per_process,
+            "detail_process": next(iter(scope))}
+           if scope else {}),
+        "report_semantics": REPORT_SEMANTICS,
+        "rng": rng,
+        "partial_inputs": partial,
         "execution_quality": exec_quality,
+        "encryption_api_attempts": sum(row["encryption_api_attempts"] for row in observations),
+        "unverified_hints": {name: sum(row[name] for row in observations)
+                             for name in ("structure_hint_count", "wrapping_hint_count")},
+        "correlated": ar.get("correlated"),
+        "broad_correlated": ar.get("broad_correlated"),
         "runtime_sec": runtime_sec,
         "runtime_source": runtime_source if runtime_sec is not None else "none",
         "peak_wss": peak_wss,
         "pin_attach_failed": pin_attach_failed,
-        "primary_cipher": primary_cipher,
-        "primary_cipher_confidence": primary_conf,
+        **findings,
         "key_chain_depth": chain_depth,
         "recovery": {
             "passed_cases": rc_passed,
+            "process_matches": matches,
             "failed_cases": rc_failed,
             "passed_count": rc_passed_count,
             "total_cases": rc_total,
             "tier": tier,
             "validated": validated,
+            "validation_status": "unassessed",
         },
         "loop_by_category": by_cat,
         "loop_by_label": by_label,
         "top_scored_loops": top_loops,
+        "loop_iterations": iterations,
         "dll_roles": dll_break,
         "loaded_dlls": dll_names,
         "api_counts": api_counts,
+        "detail_totals": _graph_totals(primary if scope else activity),
         "totals": {
-            "rng_calls": rng_total,
+            "rng_calls": rng["attempts"],
             "sym_encrypt_calls": sym_encrypt_total,
-            "writes": writes_total,
-            "reads": reads_total,
-            "deletes": deletes_total,
-            "moves": moves_total,
-            "loops_total": _safe_get(ar, "behavior_profile", "stage3_loops", "total_hot_loops", default=0) or 0,
-            "loops_crypto": len([l for l in (top_loops or []) if (l.get("label") or "").startswith("crypto.")]),
-            "sym_keys_unique": sym_keys_unique,
-            "asym_blobs": len(asym_blobs_list),
-            "embedded_root_count": embedded_root_count,
-            "sink_count": sink_count,
-            "hardcoded_key_ratio": hardcoded_key_ratio,
+            **activity,
+            "loops_crypto": activity["loops_crypto_all"],
+            **_graph_totals(activity),
         },
         "residue": {
             "class": residue_class,
@@ -1249,12 +1194,6 @@ def adapt(ar: dict, trace_root: Path, dll_roles: dict | None = None) -> dict:
             "unique_tags_with_hit": residue.get("unique_tags_with_hit", 0),
             "snapshots_scanned": residue.get("snapshots_scanned", 0),
         },
-        # surface cipher_constants + byte_signatures sub-results
-        # in sample_view so that paper readers can distinguish
-        #   (a) "scanner ran and found nothing"     (legitimate 0 hits)
-        #   (b) "scanner didn't run / key missing"  (None from dict.get())
-        # Previously these were absent from sample_view, so dict.get()
-        # returned None and made (a) look like (b).
         "cipher_constants": (lambda cc: {
             "status": cc.get("status"),
             "hits_count": len(cc.get("hits") or []),
@@ -1264,33 +1203,29 @@ def adapt(ar: dict, trace_root: Path, dll_roles: dict | None = None) -> dict:
         })(ar.get("cipher_constants") or {}),
         "byte_signatures": (lambda bs: {
             "aeskeyfind_count":      len(bs.get("aeskeyfind_hits") or []),
-            # The scanner recovers the actual key bytes at each hit. Collapsing the hit
-            # list to a count discarded them, so an operator reading a fired RC-06 saw
-            # "aeskeyfind(15)" and had nothing to try. Carry the keys through.
+            # Retain distinct key values alongside the hit count.
             "aeskeyfind_keys":       sorted({h.get("key_hex") for h in (bs.get("aeskeyfind_hits") or [])
                                              if h.get("key_hex")}),
-            "bcrypt_rsa_blob_count": len(bs.get("bcrypt_rsa_blob_hits") or []),
-            "cryptoapi_rsa_blob_count":   len(bs.get("cryptoapi_rsa_blob_hits") or []),
+            **rsa_blob_counts("bcrypt_rsa_blob", bs.get("bcrypt_rsa_blob_hits") or []),
+            **rsa_blob_counts("cryptoapi_rsa_blob", bs.get("cryptoapi_rsa_blob_hits") or []),
             "avaddon_session_count": len(bs.get("avaddon_session_hits") or []),
             "wanakiwi_prime_count":  len(bs.get("wanakiwi_prime_hits") or []),
             "rsa_moduli_in_chain":   bs.get("rsa_moduli_in_chain", 0),
             "snapshots_scanned":     bs.get("snapshots_scanned", residue.get("snapshots_scanned", 0)),
         })(ar.get("byte_signatures") or {}),
-        "cross_axis": _safe_get(ar, "cross_axis", "verdict_counts", default={}) or {},
-        # paper §IV behavioral evidence + anti-analysis evasion detector
+        "cross_axis": dict(cross_counts),
         "behavioral": _extract_behavioral_evidence(ar),
-        "evasion": _detect_evasion_suspected(ar),
-        # surface analysis stages that were previously not exposed
-        # in sample_view, so a reader can see WHY a primary_cipher /
-        # family / RC tier was chosen — not just the final label. All four
-        # blocks are deterministic projections of analysis_report.json
-        # (counts only; no heuristic transformation).
+        "evasion": {} if profile == "no-key-flow" else _detect_evasion_suspected(ar),
         "sym_key_inference": (lambda s: {
             "total_keys":         int(s.get("total_keys", 0) or 0),
             "with_algorithm_in":  int(s.get("with_algorithm_in", 0) or 0),
             "inferred":           int(s.get("inferred", 0) or 0),
             "rules_loaded":       int(s.get("rules_loaded", 0) or 0),
             "by_inferred_algo":   s.get("by_inferred_algo") or {},
+            "verified_operations": int(s.get("verified_operations", 0) or 0),
+            "by_verified_family":  s.get("by_verified_family") or {},
+            "candidate_only":      int(s.get("candidate_only", 0) or 0),
+            "by_candidate_family": s.get("by_candidate_family") or {},
         })(ar.get("sym_key_inference") or {}),
         "chain_stats": (lambda c: {
             **((c.get("stats") or {})),
@@ -1303,10 +1238,7 @@ def adapt(ar: dict, trace_root: Path, dll_roles: dict | None = None) -> dict:
             "unique_cluster_ids": len(lc.get("clusters") or {}),
         })(ar.get("loop_clusters") or {}),
         "behavior_profile_summary": (lambda bp: (
-            # Helper: a stage field is either an int count or a list of ids
-            # (e.g. crypto_label_loops can be either depending on stage
-            # configuration). Normalise both to an int so sample_view stays
-            # type-stable for downstream consumers (paper aggregation).
+            # Legacy stages may store IDs instead of counts.
             lambda _n: {
                 "algorithms_detected_via_apis":
                     bp.get("algorithms_detected_via_apis") or [],
@@ -1347,36 +1279,125 @@ def adapt(ar: dict, trace_root: Path, dll_roles: dict | None = None) -> dict:
                      else int(v or 0) if isinstance(v, (int, float, str))
                      else 0)))(ar.get("behavior_profile") or {}),
         "paper_metrics": {
-            "key_detection": paper_key_detection,
-            "file_recoverable": paper_file_recoverable,
+            **key_flags,
+            "rng_linked_to_keygen": rng_link,
+            "key_detection": key_flags["key_candidate"],  # legacy name for candidate presence
+            "target_key_match": "unassessed",
+            "file_recoverable": "unassessed",
+            "rc_with_write": rc_write_observed,
             "loop_recovery": paper_loop_recovery,
         },
-        "coverage_notes": _safe_get(ar, "behavior_profile", "coverage", "notes", default=[]) or [],
+        "coverage_notes": coverage,
         "missing_inputs": _safe_get(ar, "behavior_profile", "coverage", "missing_for_full_analysis", default=[]) or [],
         "evidence_tree": evidence_tree,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
 
-def load_analysis_report(trace_root: Path) -> tuple[dict | None, Path | None, str | None]:
+def _summary_version(trace_root: Path, inputs: set[str], profile=None) -> str | None:
+    """Reject a stale success marker or an incomplete set of process reports."""
+    directory = trace_root / output_name("_analysis", profile)
+    summary = directory / "summary.json"
+    failed = directory / "summary.failed.json"
+    if failed.is_file() and (not summary.is_file()
+                             or failed.stat().st_mtime_ns >= summary.stat().st_mtime_ns):
+        raise ValueError("latest analysis failed")
+    if not summary.is_file():
+        return None
+    data = json.loads(summary.read_bytes())
+    if data.get("_meta", {}).get("ablation_profile") != profile:
+        raise ValueError("summary profile mismatch")
+    procs = data.get("procs")
+    if not isinstance(procs, dict) or not procs:
+        raise ValueError("missing process summary")
+    if inputs and inputs != {f"proc_{pid}" for pid in procs}:
+        raise ValueError("incomplete process summary")
+    return data.get("_meta", {}).get("findings_version")
+
+
+def load_analysis_report(trace_root: Path, profile=None) -> tuple[dict | None, Path | None, str | None]:
     """Locate _analysis/proc_<pid>/_detail/analysis_report.json (or fallbacks)."""
-    candidates: list[Path] = []
-    analysis_dir = trace_root / "_analysis"
-    if analysis_dir.exists():
-        for proc_dir in sorted(analysis_dir.glob("proc_*")):
-            detail = proc_dir / "_detail" / "analysis_report.json"
-            if detail.exists():
-                candidates.append(detail)
-        flat = analysis_dir / "analysis_report.json"
-        if flat.exists():
-            candidates.append(flat)
-    for proc_dir in sorted(trace_root.glob("proc_*")):
-        detail = proc_dir / "_detail" / "analysis_report.json"
-        if detail.exists():
-            candidates.append(detail)
-    for p in candidates:
+    analysis_dir = trace_root / output_name("_analysis", profile)
+    inputs = {p.name for p in trace_root.glob("proc_*")
+              if p.is_dir() and p.name[5:].isdigit()}
+    # Use one report layout and exclude stale PIDs.
+    try:
+        version = _summary_version(trace_root, inputs, profile)
+    except (OSError, ValueError, TypeError, AttributeError) as ex:
+        return None, None, f"summary_error: {ex}"
+
+    candidates = []
+    for root in ((analysis_dir,) if profile else (analysis_dir, trace_root)):
+        details = {p.name: p / "_detail" / "analysis_report.json"
+                   for p in sorted(root.glob("proc_*"))
+                   if p.is_dir() and (not inputs or p.name in inputs)}
+        candidates = [(name, p) for name, p in details.items() if p.is_file()]
+        if candidates:
+            missing = inputs.difference(name for name, _ in candidates)
+            if missing:
+                return None, None, "missing process reports: " + ", ".join(sorted(missing))
+            break
+        if root == analysis_dir and not inputs:
+            for flat in (analysis_dir / "_detail" / "analysis_report.json",
+                         analysis_dir / "analysis_report.json"):
+                if flat.is_file():
+                    candidates = [("flat", flat)]
+                    break
+            if candidates:
+                break
+    if not candidates:
+        return None, None, "no_analysis_report"
+
+    primary = None
+    counts = {}
+    process_observations = {}
+    process_recovery = {}
+    trace_keys = set()
+    inventories = {}
+    screens, broad_screens = [], []
+    for name, p in candidates:
         try:
             with p.open("r", encoding="utf-8") as fh:
-                return json.load(fh), p, None
-        except Exception as ex:
+                ar = json.load(fh)
+            if not isinstance(ar, dict) or not ar:
+                raise ValueError("missing analysis data")
+            if ar.get("ablation_profile") != profile:
+                raise ValueError("process report profile mismatch")
+            if primary is None and version is None:
+                version = ar.get("findings_version")
+            if ar.get("findings_version") != version:
+                raise ValueError("analysis versions disagree")
+            screens.append(ar.get("correlated"))
+            broad_screens.append(ar.get("broad_correlated"))
+            if primary is None:
+                primary = ar
+                primary["_detail_process"] = name
+            if len(candidates) > 1:
+                process_observations[name] = _observations(ar)
+                process_recovery[name] = _process_recovery(ar)
+                counts[name] = _activity_counts(ar, trace_keys)
+                inventories[name] = _findings(ar)
+        except (OSError, ValueError, TypeError, AttributeError) as ex:
             return None, p, f"parse_error: {ex}"
-    return None, None, "no_analysis_report"
+    if counts:
+        primary["_primary_process"] = candidates[0][0]
+        primary["correlated"] = combine(screens)
+        primary["broad_correlated"] = combine(broad_screens)
+        primary["_process_counts"] = counts
+        primary["_trace_key_count"] = len(trace_keys)
+        primary["_process_observations"] = process_observations
+        primary["_process_recovery"] = process_recovery
+        # Scope loop IDs and key references to their PID.
+        combined = dict(cryptographic_findings=[], unassigned_key_refs=[],
+                        key_references=[], findings_version=primary.get("findings_version"))
+        for pid, digest in inventories.items():
+            for row in digest["cryptographic_findings"]:
+                scoped = dict(row, process=pid,
+                              key_refs=[f"{pid}/{ref}" for ref in row["key_refs"]])
+                combined["cryptographic_findings"].append(scoped)
+            for key in digest["key_references"]:
+                combined["key_references"].append(
+                    dict(key, process=pid, ref=f"{pid}/{key['ref']}"))
+            combined["unassigned_key_refs"].extend(
+                f"{pid}/{ref}" for ref in digest["unassigned_key_refs"])
+        primary.update(combined)
+    return primary, candidates[0][1], None

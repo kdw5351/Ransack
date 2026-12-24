@@ -463,8 +463,8 @@
         "in_len_arg": -1,
         "out_buf_arg": -1,
         "out_len_arg": -1,
-        "handle_in_arg": -1,
-        "handle_out_arg": 2,
+        "handle_in_arg": 2,
+        "handle_out_arg": -1,
         "category": "block_cipher",
         "_verification_note": "Not yet adversarially verified against primary source (pass coverage gap, mostly Light presence-marker rules).",
         "_header_library": "openssl",
@@ -698,8 +698,8 @@
         "in_len_arg": -1,
         "out_buf_arg": -1,
         "out_len_arg": -1,
-        "handle_in_arg": -1,
-        "handle_out_arg": 2,
+        "handle_in_arg": 2,
+        "handle_out_arg": -1,
         "category": "block_cipher",
         "catalog_only": false,
         "source": "OpenSSL-aes.h-public",
@@ -1200,7 +1200,7 @@
     {
         "dll": "libcrypto-3.dll",
         "func": "RAND_seed",
-        "kind": "rand",
+        "kind": "normal_op",
         "in_buf_arg": 0,
         "in_len_arg": 1,
         "out_buf_arg": -1,
@@ -1221,7 +1221,7 @@
     {
         "dll": "libcrypto-3.dll",
         "func": "RAND_add",
-        "kind": "rand",
+        "kind": "normal_op",
         "in_buf_arg": 0,
         "in_len_arg": 1,
         "out_buf_arg": -1,
@@ -1242,7 +1242,7 @@
     {
         "dll": "libcrypto-3.dll",
         "func": "RAND_status",
-        "kind": "rand",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -1318,7 +1318,7 @@
     {
         "dll": "mbedtls.dll",
         "func": "mbedtls_ctr_drbg_seed",
-        "kind": "rand",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -1432,14 +1432,14 @@
         "kind": "rand",
         "in_buf_arg": -1,
         "in_len_arg": -1,
-        "out_buf_arg": -1,
-        "out_len_arg": -1,
+        "out_buf_arg": 1,
+        "out_len_arg": 2,
         "handle_in_arg": -1,
         "handle_out_arg": -1,
         "category": "rng",
         "catalog_only": false,
         "source": "OpenSSL-3.x-public-API",
-        "_verification_note": "Not yet adversarially verified against primary source (pass coverage gap, mostly Light presence-marker rules).",
+        "_verification_note": "Output arguments and return convention checked against https://docs.openssl.org/3.0/man3/EVP_RAND/",
         "_header_library": "openssl",
         "_header_file": "evp.h",
         "_header_line": 1239,
@@ -1952,7 +1952,7 @@
     {
         "dll": "bcrypt.dll",
         "func": "BCryptDuplicateKey",
-        "kind": "normal_op",
+        "kind": "keygen",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -2968,7 +2968,7 @@
         "out_buf_arg": -1,
         "out_len_arg": -1,
         "handle_in_arg": 0,
-        "handle_out_arg": 3,
+        "handle_out_arg": 2,
         "category": "asymmetric",
         "catalog_only": false,
         "source": "Microsoft-CNG-public-API",
@@ -3193,7 +3193,7 @@
     {
         "dll": "libcrypto-3.dll",
         "func": "RSA_public_decrypt",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -3208,13 +3208,15 @@
         "_header_file": "rsa.h",
         "_header_line": 297,
         "_header_quote": "int RSA_public_decrypt(int flen, const unsigned char *from, unsigned char *to,",
-        "_original_kind": "asym_dec",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"asym_dec\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_original_kind": "sign",
+        "_pintool_kind_remap": "Signature verification recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
         "func": "RSA_private_encrypt",
-        "kind": "asym_enc",
+        "kind": "normal_op",
+        "_original_kind": "sign",
+        "_pintool_kind_remap": "Signature operation recorded as metadata.",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -3233,7 +3235,7 @@
     {
         "dll": "libcrypto-3.dll",
         "func": "RSA_sign",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -3249,12 +3251,12 @@
         "_header_line": 357,
         "_header_quote": "OSSL_DEPRECATEDIN_3_0 int RSA_sign(int type, const unsigned char *m,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
         "func": "RSA_verify",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -3270,7 +3272,7 @@
         "_header_line": 360,
         "_header_quote": "OSSL_DEPRECATEDIN_3_0 int RSA_verify(int type, const unsigned char *m,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
@@ -3537,7 +3539,7 @@
     {
         "dll": "libcrypto-3.dll",
         "func": "EVP_PKEY_sign_init",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -3553,12 +3555,12 @@
         "_header_line": 1768,
         "_header_quote": "int EVP_PKEY_sign_init(EVP_PKEY_CTX *ctx);",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
         "func": "EVP_PKEY_sign",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -3574,12 +3576,12 @@
         "_header_line": 1772,
         "_header_quote": "int EVP_PKEY_sign(EVP_PKEY_CTX *ctx,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
         "func": "EVP_PKEY_verify",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -3595,7 +3597,7 @@
         "_header_line": 1785,
         "_header_quote": "int EVP_PKEY_verify(EVP_PKEY_CTX *ctx,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
@@ -3756,7 +3758,7 @@
     {
         "dll": "libcrypto-3.dll",
         "func": "ECDSA_sign",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -3772,12 +3774,12 @@
         "_header_line": 1425,
         "_header_quote": "OSSL_DEPRECATEDIN_3_0 int ECDSA_sign(int type, const unsigned char *dgst,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
         "func": "ECDSA_verify",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -3793,7 +3795,7 @@
         "_header_line": 1458,
         "_header_quote": "OSSL_DEPRECATEDIN_3_0 int ECDSA_verify(int type, const unsigned char *dgst,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "mbedtls.dll",
@@ -4121,7 +4123,7 @@
     {
         "dll": "libcrypto-3.dll",
         "func": "EVP_DigestSignInit_ex",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -4139,7 +4141,7 @@
         "_header_line": 776,
         "_header_quote": "__owur int EVP_DigestSignInit_ex(EVP_MD_CTX *ctx, EVP_PKEY_CTX **pctx,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
@@ -5512,7 +5514,7 @@
     {
         "dll": "libcrypto-3.dll",
         "func": "EVP_PKEY_verify_init",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -5530,7 +5532,7 @@
         "_header_line": 1781,
         "_header_quote": "int EVP_PKEY_verify_init(EVP_PKEY_CTX *ctx);",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
@@ -5556,7 +5558,7 @@
     {
         "dll": "libcrypto-3.dll",
         "func": "EVP_PKEY_verify_recover_init",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -5574,12 +5576,12 @@
         "_header_line": 1793,
         "_header_quote": "int EVP_PKEY_verify_recover_init(EVP_PKEY_CTX *ctx);",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
         "func": "EVP_PKEY_verify_recover",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -5597,7 +5599,7 @@
         "_header_line": 1799,
         "_header_quote": "int EVP_PKEY_verify_recover(EVP_PKEY_CTX *ctx,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
@@ -16036,7 +16038,7 @@
     {
         "dll": "libcrypto-3.dll",
         "func": "ECDSA_do_sign",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -16052,12 +16054,12 @@
         "_header_line": 1376,
         "_header_quote": "OSSL_DEPRECATEDIN_3_0 ECDSA_SIG *ECDSA_do_sign(const unsigned char *dgst,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
         "func": "ECDSA_do_verify",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -16073,7 +16075,7 @@
         "_header_line": 1402,
         "_header_quote": "OSSL_DEPRECATEDIN_3_0 int ECDSA_do_verify(const unsigned char *dgst, int dgst_len,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
@@ -16268,7 +16270,7 @@
     {
         "dll": "libsodium.dll",
         "func": "crypto_sign_detached",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -16284,12 +16286,12 @@
         "_header_line": 73,
         "_header_quote": "int crypto_sign_detached(unsigned char *sig, unsigned long long *siglen_p,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libsodium.dll",
         "func": "crypto_sign_verify_detached",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -16305,7 +16307,7 @@
         "_header_line": 78,
         "_header_quote": "int crypto_sign_verify_detached(const unsigned char *sig,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libsodium.dll",
@@ -16487,7 +16489,7 @@
     {
         "dll": "mbedtls.dll",
         "func": "mbedtls_ecdsa_sign",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -16503,12 +16505,12 @@
         "_header_line": 162,
         "_header_quote": "int mbedtls_ecdsa_sign(mbedtls_ecp_group *grp, mbedtls_mpi *r, mbedtls_mpi *s,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "mbedtls.dll",
         "func": "mbedtls_ecdsa_verify",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -16524,7 +16526,7 @@
         "_header_line": 375,
         "_header_quote": "int mbedtls_ecdsa_verify(mbedtls_ecp_group *grp,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "bcrypt.dll",
@@ -16662,7 +16664,7 @@
     {
         "dll": "ed25519-donna.dll",
         "func": "ed25519_sign",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -16678,12 +16680,12 @@
         "_header_line": 18,
         "_header_quote": "void ed25519_sign(const unsigned char *m, size_t mlen, const ed25519_secret_key sk, const ed25519_public_key pk, ed25519_signature RS);",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "ed25519-donna.dll",
         "func": "ed25519_sign_open",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -16699,7 +16701,7 @@
         "_header_line": 17,
         "_header_quote": "int ed25519_sign_open(const unsigned char *m, size_t mlen, const ed25519_public_key pk, const ed25519_signature RS);",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "curve25519-donna.dll",
@@ -18229,7 +18231,7 @@
     {
         "dll": "libcrypto-3.dll",
         "func": "ECDSA_sign_ex",
-        "kind": "asym_enc",
+        "kind": "normal_op",
         "in_buf_arg": 1,
         "in_len_arg": 2,
         "out_buf_arg": 3,
@@ -18247,7 +18249,7 @@
         "_header_line": 1442,
         "_header_quote": "OSSL_DEPRECATEDIN_3_0 int ECDSA_sign_ex(int type, const unsigned char *dgst,",
         "_original_kind": "sign",
-        "_pintool_kind_remap": "PinTool ParseCryptoKindToken only knows 14 kinds; original \"sign\" remapped to \"asym_enc\". Paper-side analysis can use _original_kind."
+        "_pintool_kind_remap": "Signature operation recorded as metadata."
     },
     {
         "dll": "libcrypto-3.dll",
@@ -18650,7 +18652,7 @@
     {
         "dll": "rsaenh.dll",
         "func": "CPDestroyKey",
-        "kind": "keygen",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -18686,7 +18688,7 @@
     {
         "dll": "rsaenh.dll",
         "func": "CPSetKeyParam",
-        "kind": "keygen",
+        "kind": "normal_op",
         "in_buf_arg": 3,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -18704,7 +18706,7 @@
     {
         "dll": "rsaenh.dll",
         "func": "CPGetKeyParam",
-        "kind": "keygen",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": 3,
@@ -19954,7 +19956,7 @@
     {
         "dll": "_raw_ecb.pyd",
         "func": "ECB_start_operation",
-        "kind": "keygen",
+        "kind": "normal_op",
         "in_buf_arg": -1,
         "in_len_arg": -1,
         "out_buf_arg": -1,
@@ -20042,7 +20044,7 @@
     {
         "dll": "_raw_cbc.pyd",
         "func": "CBC_start_operation",
-        "kind": "keygen",
+        "kind": "normal_op",
         "in_buf_arg": 1,
         "in_len_arg": 2,
         "out_buf_arg": -1,
@@ -20130,7 +20132,7 @@
     {
         "dll": "_raw_ctr.pyd",
         "func": "CTR_start_operation",
-        "kind": "keygen",
+        "kind": "normal_op",
         "in_buf_arg": 1,
         "in_len_arg": 2,
         "out_buf_arg": -1,

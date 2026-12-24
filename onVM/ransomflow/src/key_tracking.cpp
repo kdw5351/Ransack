@@ -1,6 +1,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <list>
 #include <map>
 #include <sstream>
 #include <string>
@@ -15,12 +16,25 @@ struct Material {
   std::string sourceApi;
   std::string sourceKind;
   ADDRINT bornIp;
+  std::list<ADDRINT>::iterator position;
 };
+
+enum ResultLength { FIXED_LENGTH, WITH_CAPACITY, EVP_LENGTH, SODIUM_LENGTH };
 
 struct PendingCall {
   const CryptoApiRule *rule;
-  ADDRINT ip, inBuf, inLen, outBuf, outLen, handleIn, handleOutPtr;
+  THREADID thread;
+  ADDRINT ip, callerReturnIp, inBuf, inLen, outBuf, outLen, handleIn, handleOutPtr;
+  ADDRINT outCapacity, resultPtr, nestedOutputLen;
+  UINT32 randomSource;
+  ResultLength lengthMode;
+  bool sizeQuery, noDataOutput, invalidLength, inputSaved, outputSaved, digestOutput;
+  const char *digestAlgorithm;
+  std::vector<unsigned char> before;
+  int success;  // -1 when the return convention is unknown
 };
+
+#include "crypto_call_metadata.hpp"
 
 struct TData { std::vector<PendingCall> pending; };
 
@@ -29,39 +43,21 @@ static volatile UINT32 gNextTag = 1;
 static volatile UINT32 gKeyResidueSeq = 0;
 static std::map<ADDRINT, Material> *gMaterials = NULL;
 static std::map<ADDRINT, UINT32> *gHandleTags = NULL;
-static std::set<ADDRINT> *gKeyResidueDeduped = NULL;
+static UINT32 gKeyResidueSnaps = 0;
 static TLS_KEY gTlsKey;
 
-// bounded-set caps. Without these,
-// gMaterials/gHandleTags/gKeyResidueDeduped grow append-only across long
-// traces; PIN shares the target process's address space, so unbounded
-// growth eventually OOMs the analysis. Caps are generous (≈50k entries)
-// — much higher than any sane ransomware trace produces — but they put a
-// hard ceiling on memory and let us evict the oldest entries via a FIFO.
-static const size_t kMaxMaterials       = 65536;
-static const size_t kMaxHandleTags      = 65536;
-static const size_t kMaxKeyResidueDedup = 65536;
-static std::vector<ADDRINT> *gMaterialFifo       = NULL;   // for FIFO eviction
-static std::vector<ADDRINT> *gHandleFifo         = NULL;
-static std::vector<ADDRINT> *gKeyResidueFifo     = NULL;
-
-// bounded CONTENT capture (separate from the key-residue address-dedup path).
-// DumpKeyBuffer dedups per buffer ADDRESS and writes one bin per unique address, so routing
-// per-file sink buffers (each a fresh address) through it explodes to 100k+ bins. These three
-// kinds instead use GLOBAL WRITE-COUNT caps so they can never balloon the trace:
-//   - hash_input     : password/seed fed to CryptHashData -> reproduces CryptDeriveKey output offline.
-//   - sink_plaintext : first block of plaintext, captured in OnApiBefore (before in-place overwrite).
-//   - sink_ciphertext: first block of ciphertext, captured in OnApiAfter.
-// Together (plaintext+ciphertext+key) they enable 1:1 decryption verification without whole files.
-static const size_t kContentSnapBytes    = 512;   // max bytes per content snapshot
-static const size_t kMaxPlaintextSnap    = 128;
-static const size_t kMaxKeyWrapSnap      = 8192;  // small enc inputs (<=64B) = wrapped symmetric key material; one per file, capture all
-static const size_t kMaxCiphertextSnap   = 128;
-static const size_t kMaxHashInputSnap    = 64;
-static volatile UINT32 gPlaintextSnaps   = 0;     // guarded by gResidueLock
-static volatile UINT32 gKeyWrapSnaps     = 0;     // guarded by gResidueLock
-static volatile UINT32 gCiphertextSnaps  = 0;
-static volatile UINT32 gHashInputSnaps   = 0;
+static const size_t kMaxMaterials = 65536;
+static const size_t kMaxHandleTags = 65536;
+static const size_t kMaxKeyResidueSnaps = 65536;
+static std::list<ADDRINT> *gMaterialFifo = NULL;
+static std::vector<ADDRINT> *gHandleFifo = NULL;
+static const size_t kContentSnapBytes = 512;
+static const size_t kMaxPlaintextSnap = 128;
+static const size_t kMaxKeyWrapSnap = 8192;
+static const size_t kMaxCiphertextSnap = 128;
+static const size_t kMaxHashInputSnap = 64;
+static UINT32 gPlaintextSnaps = 0, gKeyWrapSnaps = 0;
+static UINT32 gCiphertextSnaps = 0, gHashInputSnaps = 0;
 
 static UINT32 NewTag() {
   PIN_GetLock(&gTagLock, 1);
@@ -72,131 +68,172 @@ static UINT32 NewTag() {
 
 static void JsonlWrite(const std::string &line) { AppendChunkedLine(&gCryptoLog, line); }
 
-// PIN_SafeCopy a region around a key-birth buffer (dedup'd per buf); writes crypto_<seq>.bin + a row in gKeyResidueLog.
-static void DumpKeyBuffer(const char *eventKind, const char *api, UINT32 tag, ADDRINT buf, ADDRINT reportedLen) {
-  if (buf == 0) return;
-  size_t snapSize = (size_t)KnobKeySnapshotBytes.Value();
-  if (snapSize == 0) return;
-
+static bool HasRoom(UINT32 &counter, size_t cap) {
+  if (!KnobKeySnapshotBytes.Value()) return false;
   PIN_GetLock(&gResidueLock, 1);
-  if (!gKeyResidueDeduped) { PIN_ReleaseLock(&gResidueLock); return; }
-  if (gKeyResidueDeduped->count(buf)) { PIN_ReleaseLock(&gResidueLock); return; }
-  // FIFO-evict oldest if over cap.
-  if (gKeyResidueDeduped->size() >= kMaxKeyResidueDedup && gKeyResidueFifo &&
-      !gKeyResidueFifo->empty()) {
-    ADDRINT victim = gKeyResidueFifo->front();
-    gKeyResidueFifo->erase(gKeyResidueFifo->begin());
-    gKeyResidueDeduped->erase(victim);
-  }
-  gKeyResidueDeduped->insert(buf);
-  if (gKeyResidueFifo) gKeyResidueFifo->push_back(buf);
-  UINT32 seq = ++gKeyResidueSeq;
+  const bool room = counter < cap;
   PIN_ReleaseLock(&gResidueLock);
-
-  std::vector<unsigned char> region(snapSize, 0);
-  // &region[0] (not data()) for Pin 3.31's STLport compatibility.
-  size_t copied = PIN_SafeCopy(&region[0], (const VOID *)buf, snapSize);
-  if (copied == 0) {
-    std::ostringstream miss;
-    miss << "{\"ev\":\"key_residue\",\"seq\":" << seq
-         << ",\"event_kind\":\"" << eventKind << "\""
-         << ",\"api\":\"" << ::JsonEscape(api) << "\""
-         << ",\"tag\":" << tag
-         << ",\"buf\":\"" << ::HexAddr(buf) << "\""
-         << ",\"reported_len\":" << reportedLen
-         << ",\"snapshot_bytes\":0,\"snapshot_file\":null,\"reason\":\"safe_copy_zero\"}";
-    AppendChunkedLine(&gKeyResidueLog, miss.str());
-    return;
-  }
-
-  std::ostringstream binPath;
-  binPath << gOutputDirectory << "\\crypto_" << seq << ".bin";
-  ::WriteWholeBinaryFile(binPath.str(), &region[0], copied);
-
-  std::ostringstream row;
-  row << "{\"ev\":\"key_residue\",\"seq\":" << seq
-      << ",\"event_kind\":\"" << eventKind << "\""
-      << ",\"api\":\"" << ::JsonEscape(api) << "\""
-      << ",\"tag\":" << tag
-      << ",\"buf\":\"" << ::HexAddr(buf) << "\""
-      << ",\"reported_len\":" << reportedLen
-      << ",\"snapshot_bytes\":" << copied
-      << ",\"snapshot_file\":\"crypto_" << seq << ".bin\"}";
-  AppendChunkedLine(&gKeyResidueLog, row.str());
+  return room;
 }
 
-// globally-capped content snapshot (hash inputs / sink plaintext / sink ciphertext).
-// Caps the TOTAL number of writes via *counter (not per-address dedup), so per-file sink buffers
-// can never balloon the trace. Copies at most min(len, kContentSnapBytes). Shares crypto_<seq>.bin
-// numbering and gKeyResidueLog with DumpKeyBuffer so onHost extraction needs no new path.
-static void DumpContentSnapshot(const char *eventKind, const char *api, UINT32 tag, ADDRINT buf, ADDRINT len,
-                                volatile UINT32 *counter, size_t cap) {
-  if (buf == 0 || len == 0) return;
-  if (*counter >= cap) return;                          // fast path (racy, re-checked under lock)
-  size_t want = (size_t)len < kContentSnapBytes ? (size_t)len : kContentSnapBytes;
-  if (want == 0) return;
-
-  // Copy BEFORE consuming a cap slot or a seq number: a failed/zero copy (unreadable
-  // buffer) must not burn a slot, or a few early failures would starve the low caps
-  // (ciphertext/plaintext 128, hash 64) of real snapshots and leave a gap in seq.
-  std::vector<unsigned char> region(want, 0);
-  size_t copied = PIN_SafeCopy(&region[0], (const VOID *)buf, want);
-  if (copied == 0) return;
-
-  PIN_GetLock(&gResidueLock, 1);
-  if (*counter >= cap) { PIN_ReleaseLock(&gResidueLock); return; }
-  ++(*counter);
-  UINT32 seq = ++gKeyResidueSeq;
-  PIN_ReleaseLock(&gResidueLock);
-
-  std::ostringstream binPath;
-  binPath << gOutputDirectory << "\\crypto_" << seq << ".bin";
-  ::WriteWholeBinaryFile(binPath.str(), &region[0], copied);
-
-  std::ostringstream row;
-  row << "{\"ev\":\"key_residue\",\"seq\":" << seq
-      << ",\"event_kind\":\"" << eventKind << "\""
-      << ",\"api\":\"" << ::JsonEscape(api) << "\""
-      << ",\"tag\":" << tag
-      << ",\"buf\":\"" << ::HexAddr(buf) << "\""
-      << ",\"reported_len\":" << len
-      << ",\"snapshot_bytes\":" << copied
-      << ",\"snapshot_file\":\"crypto_" << seq << ".bin\"}";
-  AppendChunkedLine(&gKeyResidueLog, row.str());
+static void CopyContent(std::vector<unsigned char> &bytes, ADDRINT buf, ADDRINT len) {
+  if (!buf || !len) return;
+  const size_t want = len < kContentSnapBytes ? len : kContentSnapBytes;
+  bytes.resize(want);
+  bytes.resize(PIN_SafeCopy(&bytes[0], (const VOID *)buf, want));
 }
 
+// Reserve both sides of a call together. Do file I/O outside the counter lock.
+static UINT32 ReserveSnapshotLocked(UINT32 &counter, size_t cap) {
+  if (counter >= cap) return 0;
+  ++counter;
+  return ++gKeyResidueSeq;
+}
+
+static bool WriteSnapshotRow(string &rows, UINT32 seq, UINT32 callId, const char *kind,
+                             const PendingCall &call, UINT32 tag, ADDRINT buf, ADDRINT len,
+                             const vector<unsigned char> &bytes) {
+  if (!seq) return false;
+  std::ostringstream row;
+  row << "{\"ev\":\"key_residue\",\"seq\":" << seq
+      << ",\"pid\":" << PIN_GetPid() << ",\"tid\":" << call.thread
+      << ",\"session\":\"" << ::JsonEscape(KnobSession.Value()) << "\""
+      << ",\"event_kind\":\"" << kind << "\",\"api\":\"" << ::JsonEscape(call.rule->func)
+      << "\",\"tag\":" << tag << ",\"buf\":\"" << ::HexAddr(buf)
+      << "\",\"reported_len\":" << len << ",\"snapshot_bytes\":" << bytes.size();
+  if (callId) row << ",\"call_id\":" << callId;
+  if (bytes.empty()) {
+    row << ",\"snapshot_file\":null,\"reason\":\"safe_copy_zero\"}";
+  } else {
+    std::ostringstream path;
+    path << gOutputDirectory << "\\crypto_" << seq << ".bin";
+    if (!::WriteWholeBinaryFile(path.str(), &bytes[0], bytes.size())) return false;
+    row << ",\"snapshot_file\":\"crypto_" << seq << ".bin\"}";
+  }
+  rows += row.str();
+  rows += '\n';
+  return !bytes.empty();
+}
+
+static bool WriteSnapshot(const char *kind, const PendingCall &call, UINT32 tag, ADDRINT buf,
+                          ADDRINT len, const vector<unsigned char> &bytes,
+                          UINT32 &counter, size_t cap) {
+  PIN_GetLock(&gResidueLock, 1);
+  const UINT32 seq = ReserveSnapshotLocked(counter, cap);
+  PIN_ReleaseLock(&gResidueLock);
+  string rows;
+  const bool saved = WriteSnapshotRow(rows, seq, 0, kind, call, tag, buf, len, bytes);
+  if (!rows.empty()) AppendChunkedLine(&gKeyResidueLog, rows);
+  return saved;
+}
+
+static void DumpKeyBuffer(PendingCall &call, const char *kind, UINT32 tag, bool input) {
+  bool &saved = input ? call.inputSaved : call.outputSaved;
+  const ADDRINT buf = input ? call.inBuf : call.outBuf;
+  const ADDRINT len = input ? call.inLen : call.outLen;
+  if (saved || !buf || !KnobKeySnapshotBytes.Value() ||
+      !HasRoom(gKeyResidueSnaps, kMaxKeyResidueSnaps)) return;
+  std::vector<unsigned char> bytes(KnobKeySnapshotBytes.Value());
+  bytes.resize(PIN_SafeCopy(&bytes[0], (const VOID *)buf, bytes.size()));
+  saved = WriteSnapshot(kind, call, tag, buf, len, bytes,
+                        gKeyResidueSnaps, kMaxKeyResidueSnaps);
+}
+
+static void DumpHashInput(PendingCall &call, UINT32 tag) {
+  if (call.inputSaved || !HasRoom(gHashInputSnaps, kMaxHashInputSnap)) return;
+  vector<unsigned char> bytes;
+  CopyContent(bytes, call.inBuf, call.inLen);
+  if (!bytes.empty())
+    call.inputSaved = WriteSnapshot("hash_input", call, tag, call.inBuf, call.inLen,
+                                    bytes, gHashInputSnaps, kMaxHashInputSnap);
+}
+
+static void DumpOperationSnapshots(PendingCall &call, UINT32 tag) {
+  if (!KnobKeySnapshotBytes.Value()) return;
+  vector<unsigned char> output;
+  if (!call.outputSaved && HasRoom(gCiphertextSnaps, kMaxCiphertextSnap))
+    CopyContent(output, call.outBuf, call.outLen);
+
+  const bool shortInput = call.inLen <= 64;
+  PIN_GetLock(&gResidueLock, 1);
+  const UINT32 inSeq = call.inputSaved || call.before.empty() ? 0 :
+      ReserveSnapshotLocked(shortInput ? gKeyWrapSnaps : gPlaintextSnaps,
+                            shortInput ? kMaxKeyWrapSnap : kMaxPlaintextSnap);
+  const UINT32 outSeq = output.empty() ? 0 : ReserveSnapshotLocked(gCiphertextSnaps, kMaxCiphertextSnap);
+  PIN_ReleaseLock(&gResidueLock);
+
+  // A one-sided record must not pair with the next call on this thread.
+  const UINT32 callId = inSeq ? inSeq : outSeq;
+  string rows;
+  if (inSeq)
+    call.inputSaved = WriteSnapshotRow(rows, inSeq, callId, "sink_plaintext", call, 0,
+                                       call.inBuf, call.inLen, call.before);
+  if (outSeq)
+    call.outputSaved = WriteSnapshotRow(rows, outSeq, callId, "sink_ciphertext", call, tag,
+                                        call.outBuf, call.outLen, output);
+  if (!rows.empty()) AppendChunkedLine(&gKeyResidueLog, rows);
+}
+
+static void InsertMaterial(Material &m) {
+  if (gMaterials->size() >= kMaxMaterials) {
+    gMaterials->erase(gMaterialFifo->front());
+    gMaterialFifo->pop_front();
+  }
+  gMaterialFifo->push_back(m.base);
+  m.position = gMaterialFifo->end();
+  --m.position;
+  (*gMaterials)[m.base] = m;
+}
+
+// An untagged write passed here clears the overlapping provenance.
 static void RegisterMaterial(ADDRINT base, ADDRINT len, UINT32 tag, const string &api, CryptoKind kind, ADDRINT ip) {
-  if (base == 0 || len == 0 || len > 0x10000000) return;
-  Material m;
-  m.base = base; m.len = len; m.tag = tag;
-  m.sourceApi = api; m.sourceKind = CryptoKindName(kind); m.bornIp = ip;
+  if (!base || !len || len - 1 > ~ADDRINT(0) - base) return;
+  const ADDRINT last = base + (len - 1);
   PIN_GetLock(&gMaterialLock, 1);
-  // The FIFO tracks each key address exactly once. Only a NEW address is pushed;
-  // overwriting an existing key must not append a duplicate FIFO entry, or the FIFO
-  // would grow unbounded (defeating the cap) and later evict a still-live key.
-  bool isNew = (gMaterials->find(base) == gMaterials->end());
-  if (isNew && gMaterials->size() >= kMaxMaterials && gMaterialFifo) {
-    ADDRINT victim = gMaterialFifo->front();
-    gMaterialFifo->erase(gMaterialFifo->begin());
-    gMaterials->erase(victim);
+  auto it = gMaterials->lower_bound(base);
+  if (it != gMaterials->begin()) {
+    auto prev = it;
+    --prev;
+    if (base - prev->first < prev->second.len) it = prev;
   }
-  (*gMaterials)[base] = m;
-  if (isNew && gMaterialFifo) gMaterialFifo->push_back(base);
+  Material left = {}, right = {};
+  while (it != gMaterials->end() && it->first <= last) {
+    const Material &old = it->second;
+    const ADDRINT end = old.base + (old.len - 1);
+    if (old.base < base) { left = old; left.len = base - old.base; }
+    if (end > last) { right = old; right.base = last + 1; right.len = end - last; }
+    gMaterialFifo->erase(old.position);
+    gMaterials->erase(it++);
+  }
+  if (left.len) InsertMaterial(left);
+  if (right.len) InsertMaterial(right);
+  if (tag && len <= 0x10000000) {
+    Material m = {};
+    m.base = base; m.len = len; m.tag = tag;
+    m.sourceApi = api; m.sourceKind = CryptoKindName(kind); m.bornIp = ip;
+    InsertMaterial(m);
+  }
   PIN_ReleaseLock(&gMaterialLock);
 }
 
 static UINT32 LookupMaterial(ADDRINT base, ADDRINT len, Material *out) {
-  if (base == 0) return 0;
-  UINT32 found = 0;
+  if (!base || !len || len - 1 > ~ADDRINT(0) - base) return 0;
+  const ADDRINT last = base + (len - 1);
   PIN_GetLock(&gMaterialLock, 1);
-  for (std::map<ADDRINT, Material>::iterator it = gMaterials->begin(); it != gMaterials->end(); ++it) {
-    const Material &m = it->second;
-    ADDRINT queryEnd = base + (len ? len : 1);
-    ADDRINT materialEnd = m.base + m.len;
-    if (base < materialEnd && m.base < queryEnd) {
-      if (out) *out = m;
-      found = m.tag;
-      break;
+  UINT32 found = 0;
+  auto it = gMaterials->upper_bound(base);
+  if (it != gMaterials->begin()) {
+    --it;
+    const Material &first = it->second;
+    ADDRINT end = first.base + (first.len - 1);
+    if (end >= base) {
+      while (end < last && ++it != gMaterials->end() && it->first == end + 1 &&
+             it->second.tag == first.tag)
+        end = it->first + (it->second.len - 1);
+      if (end >= last) {
+        if (out) *out = first;
+        found = first.tag;
+      }
     }
   }
   PIN_ReleaseLock(&gMaterialLock);
@@ -214,12 +251,11 @@ static UINT32 LookupHandle(ADDRINT handle) {
 }
 
 static void RegisterHandle(ADDRINT handle, UINT32 tag) {
-  if (handle == 0 || tag == 0) return;
+  if (handle == 0) return;
   PIN_GetLock(&gHandleLock, 1);
-  // Only a NEW handle is pushed to the FIFO (see RegisterMaterial): re-binding an
-  // existing handle must not append a duplicate entry that would grow the FIFO past
-  // the cap and later evict a still-live handle.
+  // Rebinding a handle must not enqueue it twice or cause premature eviction.
   bool isNew = (gHandleTags->find(handle) == gHandleTags->end());
+  if (isNew && !tag) { PIN_ReleaseLock(&gHandleLock); return; }
   if (isNew && gHandleTags->size() >= kMaxHandleTags && gHandleFifo) {
     ADDRINT victim = gHandleFifo->front();
     gHandleFifo->erase(gHandleFifo->begin());
@@ -236,69 +272,81 @@ static TData *GetThreadState(THREADID tid) {
   return state;
 }
 
-static void EmitSource(const CryptoApiRule *rule, UINT32 tag, ADDRINT buf, ADDRINT len, ADDRINT ip, THREADID tid) {
-  std::ostringstream oss;
-  oss << "{\"ev\":\"src\",\"tag\":" << tag << ",\"api\":\"" << ::JsonEscape(rule->func)
-      << "\",\"kind\":\"" << CryptoKindName(rule->kind) << "\",\"buf\":\"" << ::HexAddr(buf)
-      << "\",\"len\":" << len << ",\"ip\":\"" << ::HexAddr(ip) << "\",\"tid\":" << tid << "}";
+// Record the callee and return IP separately. Neither alone identifies a loop.
+static void FinishApiEvent(std::ostringstream &oss, const PendingCall &call, THREADID tid) {
+  oss << ",\"dll\":\"" << ::JsonEscape(call.rule->dll)
+      << "\",\"ip\":\"" << ::HexAddr(call.ip) << "\",\"tid\":" << tid;
+  if (call.callerReturnIp)
+    oss << ",\"caller_return_ip\":\"" << ::HexAddr(call.callerReturnIp) << "\"";
+  if (call.success >= 0)
+    oss << ",\"success\":" << (call.success ? "true" : "false");
+  if (call.lengthMode == WITH_CAPACITY) oss << ",\"out_capacity\":" << call.outCapacity;
+  if (call.noDataOutput) oss << ",\"no_data_output\":true";
+  if (call.invalidLength) oss << ",\"length_valid\":false";
+  if (call.sizeQuery) oss << ",\"size_query\":true";
+  if (call.success == 1 && call.digestAlgorithm)
+    oss << ",\"digest_algorithm\":\"" << call.digestAlgorithm << "\"";
+  if (call.success == 1 && call.handleIn && call.handleOutPtr)
+    oss << ",\"parent_handle\":\"" << ::HexAddr(call.handleIn) << "\"";
+  oss << "}";
   JsonlWrite(oss.str());
 }
 
-static void EmitDeriv(const CryptoApiRule *rule, UINT32 parent, UINT32 child, ADDRINT inBuf, ADDRINT inLen, ADDRINT outBuf, ADDRINT outLen, ADDRINT ip, ADDRINT handle, THREADID tid) {
+static void EmitSource(const PendingCall &call, UINT32 tag, ADDRINT buf, ADDRINT len, THREADID tid) {
+  std::ostringstream oss;
+  oss << "{\"ev\":\"src\",\"tag\":" << tag << ",\"api\":\"" << ::JsonEscape(call.rule->func)
+      << "\",\"kind\":\"" << CryptoKindName(call.rule->kind) << "\",\"buf\":\"" << ::HexAddr(buf)
+      << "\",\"len\":" << len;
+  FinishApiEvent(oss, call, tid);
+}
+
+static void EmitDeriv(const PendingCall &call, UINT32 parent, UINT32 child, ADDRINT inBuf, ADDRINT inLen, ADDRINT outBuf, ADDRINT outLen, ADDRINT handle, THREADID tid) {
   std::ostringstream oss;
   oss << "{\"ev\":\"deriv\",\"parent\":" << parent << ",\"child\":" << child
-      << ",\"api\":\"" << ::JsonEscape(rule->func) << "\",\"kind\":\"" << CryptoKindName(rule->kind)
+      << ",\"api\":\"" << ::JsonEscape(call.rule->func) << "\",\"kind\":\"" << CryptoKindName(call.rule->kind)
       << "\",\"in_buf\":\"" << ::HexAddr(inBuf) << "\",\"in_len\":" << inLen
       << ",\"out_buf\":\"" << ::HexAddr(outBuf) << "\",\"out_len\":" << outLen
-      << ",\"handle\":\"" << ::HexAddr(handle) << "\",\"ip\":\"" << ::HexAddr(ip) << "\",\"tid\":" << tid << "}";
-  JsonlWrite(oss.str());
+      << ",\"handle\":\"" << ::HexAddr(handle) << "\"";
+  FinishApiEvent(oss, call, tid);
 }
 
-static void EmitSink(const CryptoApiRule *rule, UINT32 tag, ADDRINT inBuf, ADDRINT inLen, ADDRINT outBuf, ADDRINT outLen, ADDRINT ip, ADDRINT handle, THREADID tid) {
+static void EmitSink(const PendingCall &call, UINT32 tag, ADDRINT inBuf, ADDRINT inLen, ADDRINT outBuf, ADDRINT outLen, ADDRINT handle, THREADID tid) {
   std::ostringstream oss;
-  oss << "{\"ev\":\"sink\",\"tag\":" << tag << ",\"api\":\"" << ::JsonEscape(rule->func)
-      << "\",\"kind\":\"" << CryptoKindName(rule->kind) << "\",\"in_buf\":\"" << ::HexAddr(inBuf)
+  oss << "{\"ev\":\"sink\",\"tag\":" << tag << ",\"api\":\"" << ::JsonEscape(call.rule->func)
+      << "\",\"kind\":\"" << CryptoKindName(call.rule->kind) << "\",\"in_buf\":\"" << ::HexAddr(inBuf)
       << "\",\"in_len\":" << inLen << ",\"out_buf\":\"" << ::HexAddr(outBuf)
       << "\",\"out_len\":" << outLen << ",\"handle\":\"" << ::HexAddr(handle)
-      << "\",\"ip\":\"" << ::HexAddr(ip) << "\",\"tid\":" << tid << "}";
-  JsonlWrite(oss.str());
+      << "\"";
+  FinishApiEvent(oss, call, tid);
 }
 
-// maximum pending-call stack depth per thread.
-// If IPOINT_AFTER was skipped (noreturn/longjmp/SEH), stale frames accumulate.
-// A hard cap (32 nested crypto-API calls is already extreme — typical depth is
-// 1-3) discards the oldest stale frames so the stack never wedges.
+// Calls that never return can leave stale frames. Bound the pending stack per thread.
 static const size_t kMaxPendingPerThread = 32;
 
-static VOID OnApiBefore(THREADID tid, const CryptoApiRule *rule, ADDRINT ip, ADDRINT a0, ADDRINT a1, ADDRINT a2, ADDRINT a3, ADDRINT a4, ADDRINT a5, ADDRINT a6, ADDRINT a7, ADDRINT a8, ADDRINT a9) {
+static VOID OnApiBefore(THREADID tid, const CryptoApiRule *rule, ADDRINT ip, ADDRINT callerReturnIp, ADDRINT a0, ADDRINT a1, ADDRINT a2, ADDRINT a3, ADDRINT a4, ADDRINT a5, ADDRINT a6, ADDRINT a7, ADDRINT a8, ADDRINT a9) {
   ADDRINT args[10] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9};
-  PendingCall c;
-  c.rule = rule; c.ip = ip;
+  PendingCall c = {};
+  c.thread = tid;
+  c.rule = rule; c.ip = ip; c.callerReturnIp = callerReturnIp; c.success = -1;
   c.inBuf       = (rule->in_buf_arg     >= 0 && rule->in_buf_arg     < 10) ? args[rule->in_buf_arg]     : 0;
   c.inLen       = (rule->in_len_arg     >= 0 && rule->in_len_arg     < 10) ? args[rule->in_len_arg]     : 0;
   c.outBuf      = (rule->out_buf_arg    >= 0 && rule->out_buf_arg    < 10) ? args[rule->out_buf_arg]    : 0;
   c.outLen      = (rule->out_len_arg    >= 0 && rule->out_len_arg    < 10) ? args[rule->out_len_arg]    : 0;
   c.handleIn    = (rule->handle_in_arg  >= 0 && rule->handle_in_arg  < 10) ? args[rule->handle_in_arg]  : 0;
   c.handleOutPtr= (rule->handle_out_arg >= 0 && rule->handle_out_arg < 10) ? args[rule->handle_out_arg] : 0;
+  if (rule->kind != CRYPTO_KIND_MEMCPY) PrepareLengths(c, args);
+  if ((rule->kind == CRYPTO_KIND_SYM_ENC || rule->kind == CRYPTO_KIND_ASYM_ENC) &&
+      !c.invalidLength && !c.sizeQuery && !c.noDataOutput && CanLabelPlaintext(rule->func) &&
+      c.inBuf && c.inLen) {
+    const bool room = c.inLen <= 64 ? HasRoom(gKeyWrapSnaps, kMaxKeyWrapSnap) :
+                                      HasRoom(gPlaintextSnaps, kMaxPlaintextSnap);
+    if (room) CopyContent(c.before, c.inBuf, c.inLen);
+  }
   TData *st = GetThreadState(tid);
-  // cap stack depth, evict oldest stale.
   while (st->pending.size() >= kMaxPendingPerThread) {
     st->pending.erase(st->pending.begin());   // drop oldest
   }
   st->pending.push_back(c);
-
-  // capture PLAINTEXT here, BEFORE the call runs — in-place ciphers (in_buf == out_buf,
-  // e.g. Crypt888) overwrite in_buf with ciphertext by IPOINT_AFTER, so plaintext is only visible now.
-  if (rule->kind == CRYPTO_KIND_SYM_ENC || rule->kind == CRYPTO_KIND_ASYM_ENC) {
-    // a small enc input is the symmetric key material being sealed (e.g. an RSA/CNG-wrapped
-    // AES key|iv, one per file) — exactly what captured-key recovery needs. Give it its own high cap so
-    // the frequent, large file-plaintext snapshots cannot exhaust kMaxPlaintextSnap before every per-file
-    // key is captured (root cause of partial key capture on hybrid AES+RSA families such as Chaos).
-    if (c.inLen > 0 && c.inLen <= 64)
-      DumpContentSnapshot("sink_plaintext", rule->func.c_str(), 0, c.inBuf, c.inLen, &gKeyWrapSnaps, kMaxKeyWrapSnap);
-    else
-      DumpContentSnapshot("sink_plaintext", rule->func.c_str(), 0, c.inBuf, c.inLen, &gPlaintextSnaps, kMaxPlaintextSnap);
-  }
 }
 
 static ADDRINT ReadReturnedHandle(ADDRINT ptr) {
@@ -308,132 +356,161 @@ static ADDRINT ReadReturnedHandle(ADDRINT ptr) {
   return raw;
 }
 
-// Commit a tracked crypto API after it returns: emit src/deriv/sink rows and snapshot key buffers per CryptoKind.
-static VOID OnApiAfter(THREADID tid, ADDRINT retval) {
-  (void)retval;
+// Commit events and snapshots only after checking the return status.
+static VOID OnApiAfter(THREADID tid, const CryptoApiRule *expected, ADDRINT retval) {
   TData *state = GetThreadState(tid);
-  if (state->pending.empty()) return;
-
-  PendingCall c = state->pending.back();
-  state->pending.pop_back();
-
+  // A nested non-returning function may leave a stale entry behind.
+  size_t frame = state->pending.size();
+  while (frame && state->pending[frame - 1].rule != expected) --frame;
+  if (!frame) return;
+  PendingCall c = state->pending[frame - 1];
+  state->pending.resize(frame - 1);
   const CryptoApiRule *rule = c.rule;
+  if (rule->kind != CRYPTO_KIND_MEMCPY) c.success = CallSuccess(rule->func, retval);
+  if (!CanCommit(c)) {
+    std::ostringstream event;
+    event << "{\"ev\":\"api_status\",\"api\":\"" << ::JsonEscape(rule->func)
+          << "\",\"kind\":\"" << CryptoKindName(rule->kind) << "\"";
+    FinishApiEvent(event, c, tid);
+    return;
+  }
+  const bool released = rule->func == "RSA_free" || rule->func == "EVP_PKEY_free";
+  if (released || ClosesHandle(rule->func)) {
+    if (released || c.success == 1) RegisterHandle(c.handleIn, 0);
+    EmitDeriv(c, 0, 0, 0, 0, 0, 0, c.handleIn, tid);
+    return;
+  }
   UINT32 parentTag = 0;
-  if (c.inBuf) parentTag = LookupMaterial(c.inBuf, c.inLen, NULL);
-  if (parentTag == 0 && c.handleIn) parentTag = LookupHandle(c.handleIn);
+  if (c.inBuf && c.inLen) parentTag = LookupMaterial(c.inBuf, c.inLen, NULL);
+  if (parentTag == 0 && c.handleIn && !SetsContext(rule->func)) parentTag = LookupHandle(c.handleIn);
 
-  ADDRINT newHandle = ReadReturnedHandle(c.handleOutPtr);
+  const bool inPlace = rule->kind == CRYPTO_KIND_KEYGEN &&
+                       (SetsContext(rule->func) || rule->func == "BCryptFinalizeKeyPair" ||
+                        rule->func == "NCryptFinalizeKey");
+  const ADDRINT newHandle = inPlace ? c.handleIn : ReadReturnedHandle(c.handleOutPtr);
+  if (rule->func == "CBC_start_operation" || rule->func == "CTR_start_operation" ||
+      rule->func == "ECB_start_operation") {
+    // Mode parameters never establish key ancestry.
+    const UINT32 parent = LookupHandle(c.handleIn);
+    const UINT32 child = newHandle && c.success == 1 ? NewTag() : 0;
+    if (child) RegisterHandle(newHandle, child);
+    EmitDeriv(c, parent, child, 0, 0, 0, 0, newHandle, tid);
+    return;
+  }
 
   switch (rule->kind) {
   case CRYPTO_KIND_RAND: {
     UINT32 tag = NewTag();
+    const UINT32 delegated = c.randomSource;
+    c.randomSource = tag;
     RegisterMaterial(c.outBuf, c.outLen, tag, rule->func, rule->kind, c.ip);
-    EmitSource(rule, tag, c.outBuf, c.outLen, c.ip, tid);
-    DumpKeyBuffer("src_rand", rule->func.c_str(), tag, c.outBuf, c.outLen);
+    if (delegated) EmitDeriv(c, delegated, tag, 0, 0, c.outBuf, c.outLen, 0, tid);
+    else EmitSource(c, tag, c.outBuf, c.outLen, tid);
+    DumpKeyBuffer(c, "src_rand", tag, false);
     break;
   }
   case CRYPTO_KIND_KEYGEN: {
     UINT32 child = NewTag();
     if (newHandle) RegisterHandle(newHandle, child);
     if (c.outBuf && c.outLen) RegisterMaterial(c.outBuf, c.outLen, child, rule->func, rule->kind, c.ip);
-    EmitDeriv(rule, parentTag, child, c.inBuf, c.inLen, c.outBuf, c.outLen, c.ip, newHandle, tid);
-    // BCryptGenerateSymmetricKey-style APIs return a handle with out_buf=0, so snapshot in_buf (caller-supplied secret) too.
-    DumpKeyBuffer("deriv_keygen",       rule->func.c_str(), child, c.outBuf, c.outLen);
-    DumpKeyBuffer("deriv_keygen_input", rule->func.c_str(), child, c.inBuf,  c.inLen);
+    EmitDeriv(c, parentTag, child, c.inBuf, c.inLen, c.outBuf, c.outLen, newHandle, tid);
+    DumpKeyBuffer(c, "deriv_keygen", child, false);
+    DumpKeyBuffer(c, "deriv_keygen_input", child, true);
     break;
   }
   case CRYPTO_KIND_HASH: {
+    const ADDRINT handle = rule->handle_out_arg >= 0 ? newHandle : c.handleIn;
     UINT32 child = NewTag();
-    if (c.handleIn) RegisterHandle(c.handleIn, child);
-    EmitDeriv(rule, parentTag, child, c.inBuf, c.inLen, 0, 0, c.ip, c.handleIn, tid);
-    // snapshot SMALL hash inputs (passwords/seeds feeding CryptDeriveKey); these let us
-    // reproduce the CryptDeriveKey-derived file key offline. Large inputs = file-content hashing -> skip.
-    if (c.inLen > 0 && c.inLen <= 512)
-      DumpContentSnapshot("hash_input", rule->func.c_str(), child, c.inBuf, c.inLen, &gHashInputSnaps, kMaxHashInputSnap);
+    if (handle && rule->func != "CryptHashCertificate") RegisterHandle(handle, child);
+    if (c.outBuf && c.outLen)
+      RegisterMaterial(c.outBuf, c.outLen, c.digestOutput ? child : 0, rule->func, rule->kind, c.ip);
+    EmitDeriv(c, parentTag, child, c.inBuf, c.inLen, c.outBuf, c.outLen, handle, tid);
+    if (c.inLen > 0 && c.inLen <= kContentSnapBytes)
+      DumpHashInput(c, child);
     break;
   }
   case CRYPTO_KIND_KDF: {
     UINT32 child = NewTag();
+    const ADDRINT handle = rule->handle_out_arg >= 0 ? newHandle : c.handleIn;
+    if (newHandle) RegisterHandle(newHandle, child);
     if (c.outBuf && c.outLen) RegisterMaterial(c.outBuf, c.outLen, child, rule->func, rule->kind, c.ip);
-    EmitDeriv(rule, parentTag, child, c.inBuf, c.inLen, c.outBuf, c.outLen, c.ip, c.handleIn, tid);
-    DumpKeyBuffer("deriv_kdf",       rule->func.c_str(), child, c.outBuf, c.outLen);
-    DumpKeyBuffer("deriv_kdf_input", rule->func.c_str(), child, c.inBuf,  c.inLen);
+    EmitDeriv(c, parentTag, child, c.inBuf, c.inLen, c.outBuf, c.outLen, handle, tid);
+    DumpKeyBuffer(c, "deriv_kdf", child, false);
+    DumpKeyBuffer(c, "deriv_kdf_input", child, true);
     break;
   }
   case CRYPTO_KIND_KEY_IMPORT: {
     UINT32 child = NewTag();
     if (newHandle) RegisterHandle(newHandle, child);
-    // Snapshot the imported blob too (mirror of KEY_EXPORT): a CryptImportKey /
-    // BCryptImportKey of an attacker-reused PRIVATEKEYBLOB leaves a recoverable
-    // RSA private key in the key-birth dump, which RC-02's capi/bcrypt byte
-    // signatures can then recover. Without this the imported blob (in_buf) was
-    // never PIN_SafeCopy-ed and the private key went uncaptured.
     if (c.inBuf && c.inLen) RegisterMaterial(c.inBuf, c.inLen, child, rule->func, rule->kind, c.ip);
-    EmitDeriv(rule, parentTag, child, c.inBuf, c.inLen, 0, 0, c.ip, newHandle, tid);
-    DumpKeyBuffer("deriv_key_import", rule->func.c_str(), child, c.inBuf, c.inLen);
+    EmitDeriv(c, parentTag, child, c.inBuf, c.inLen, 0, 0, newHandle, tid);
+    DumpKeyBuffer(c, "deriv_key_import", child, true);
     break;
   }
   case CRYPTO_KIND_KEY_EXPORT: {
     UINT32 sourceTag = LookupHandle(c.handleIn);
     UINT32 child = NewTag();
     if (c.outBuf && c.outLen) RegisterMaterial(c.outBuf, c.outLen, child, rule->func, rule->kind, c.ip);
-    EmitDeriv(rule, sourceTag, child, 0, 0, c.outBuf, c.outLen, c.ip, c.handleIn, tid);
-    DumpKeyBuffer("deriv_key_export", rule->func.c_str(), child, c.outBuf, c.outLen);
+    EmitDeriv(c, sourceTag, child, 0, 0, c.outBuf, c.outLen, c.handleIn, tid);
+    DumpKeyBuffer(c, "deriv_key_export", child, false);
     break;
   }
   case CRYPTO_KIND_SYM_ENC:
   case CRYPTO_KIND_ASYM_ENC: {
+    // The input buffer contains a message, not an implicit key reference.
     UINT32 keyTag = LookupHandle(c.handleIn);
-    if (keyTag == 0 && c.inBuf) keyTag = LookupMaterial(c.inBuf, c.inLen, NULL);
     if (keyTag == 0) keyTag = NewTag();
-    EmitSink(rule, keyTag, c.inBuf, c.inLen, c.outBuf, c.outLen, c.ip, c.handleIn, tid);
-    // capture CIPHERTEXT (out_buf, post-call). Paired with the OnApiBefore plaintext +
-    // the captured key, this gives a verifiable (pt, ct, key) triple for 1:1 decryption proof.
-    DumpContentSnapshot("sink_ciphertext", rule->func.c_str(), keyTag, c.outBuf, c.outLen, &gCiphertextSnaps, kMaxCiphertextSnap);
+    EmitSink(c, keyTag, c.inBuf, c.inLen, c.outBuf, c.outLen, c.handleIn, tid);
+    if (CanLabelPlaintext(rule->func)) DumpOperationSnapshots(c, keyTag);
     if (c.outBuf && c.outLen) {
       UINT32 child = NewTag();
       RegisterMaterial(c.outBuf, c.outLen, child, rule->func, rule->kind, c.ip);
-      EmitDeriv(rule, keyTag, child, c.inBuf, c.inLen, c.outBuf, c.outLen, c.ip, c.handleIn, tid);
+      EmitDeriv(c, keyTag, child, c.inBuf, c.inLen, c.outBuf, c.outLen, c.handleIn, tid);
     }
     break;
   }
   case CRYPTO_KIND_MEMCPY: {
-    if (parentTag && c.outBuf && c.outLen) {
-      Material source = {};   // zero-init: LookupMaterial leaves *out untouched on a miss,
-                              // so source.tag must default to 0 ("untracked source") not garbage.
-      LookupMaterial(c.inBuf, c.inLen, &source);
-      RegisterMaterial(c.outBuf, c.outLen, source.tag, rule->func, rule->kind, c.ip);
-      if (parentTag != source.tag) EmitDeriv(rule, parentTag, source.tag, c.inBuf, c.inLen, c.outBuf, c.outLen, c.ip, 0, tid);
-    }
+    if (c.outBuf && c.outLen)
+      RegisterMaterial(c.outBuf, c.outLen, parentTag, rule->func, rule->kind, c.ip);
     break;
   }
   case CRYPTO_KIND_FILE_WRITE: {
     UINT32 sourceTag = LookupMaterial(c.inBuf, c.inLen, NULL);
-    EmitSink(rule, sourceTag, c.inBuf, c.inLen, 0, 0, c.ip, c.handleIn, tid);
+    EmitSink(c, sourceTag, c.inBuf, c.inLen, 0, 0, c.handleIn, tid);
     break;
   }
   case CRYPTO_KIND_FILE_READ:
   case CRYPTO_KIND_FILE_OPEN:
   case CRYPTO_KIND_FILE_DELETE:
-    EmitSink(rule, 0, c.inBuf, c.inLen, 0, 0, c.ip, c.handleIn, tid);
+    EmitSink(c, 0, c.inBuf, c.inLen, 0, 0, c.handleIn, tid);
     break;
-  case CRYPTO_KIND_NORMAL_OP:
-    EmitDeriv(rule, 0, 0, c.inBuf, c.inLen, c.outBuf, c.outLen, c.ip, c.handleIn, tid);
+  case CRYPTO_KIND_NORMAL_OP: {
+    const ADDRINT written = ConfirmedOutputBytes(c);
+    if (written) RegisterMaterial(c.outBuf, written, 0, rule->func, rule->kind, c.ip);
+    const bool producesHandle = rule->handle_out_arg >= 0 && c.success == 1;
+    const bool duplicate = producesHandle && rule->func == "BCryptDuplicateKey";
+    const UINT32 child = duplicate ? NewTag() : 0;
+    if (producesHandle && newHandle) RegisterHandle(newHandle, child);
+    EmitDeriv(c, duplicate ? parentTag : 0, child, c.inBuf, c.inLen, c.outBuf, c.outLen,
+              producesHandle ? newHandle : c.handleIn, tid);
     break;
   }
+  }
+  if (c.inputSaved || c.outputSaved || c.randomSource)
+    for (PendingCall &outer : state->pending) NoteNestedSnapshot(outer, c);
 }
 
 static bool InstallCryptoHook(IMG img, const CryptoApiRule *rule) {
   RTN rtn = RTN_FindByName(img, rule->func.c_str());
   if (!RTN_Valid(rtn)) return false;
   RTN_Open(rtn);
-  RTN_InsertCall(rtn, IPOINT_BEFORE, (AFUNPTR)OnApiBefore, IARG_THREAD_ID, IARG_PTR, rule, IARG_INST_PTR,
+  RTN_InsertCall(rtn, IPOINT_BEFORE, (AFUNPTR)OnApiBefore, IARG_THREAD_ID, IARG_PTR, rule, IARG_INST_PTR, IARG_RETURN_IP,
                  IARG_FUNCARG_ENTRYPOINT_VALUE, 0, IARG_FUNCARG_ENTRYPOINT_VALUE, 1,
                  IARG_FUNCARG_ENTRYPOINT_VALUE, 2, IARG_FUNCARG_ENTRYPOINT_VALUE, 3,
                  IARG_FUNCARG_ENTRYPOINT_VALUE, 4, IARG_FUNCARG_ENTRYPOINT_VALUE, 5,
                  IARG_FUNCARG_ENTRYPOINT_VALUE, 6, IARG_FUNCARG_ENTRYPOINT_VALUE, 7,
                  IARG_FUNCARG_ENTRYPOINT_VALUE, 8, IARG_FUNCARG_ENTRYPOINT_VALUE, 9, IARG_END);
-  RTN_InsertCall(rtn, IPOINT_AFTER, (AFUNPTR)OnApiAfter, IARG_THREAD_ID, IARG_FUNCRET_EXITPOINT_VALUE, IARG_END);
+  RTN_InsertCall(rtn, IPOINT_AFTER, (AFUNPTR)OnApiAfter, IARG_THREAD_ID, IARG_PTR, rule, IARG_FUNCRET_EXITPOINT_VALUE, IARG_END);
   RTN_Close(rtn);
   return true;
 }
@@ -464,8 +541,6 @@ static void InstallImageHooks(IMG img, const string &baseLower, bool trackedImag
   if (KnobDebug.Value()) ::LogDebug("key", ::DebugLogBuilder("crypto image processed").Field("image", IMG_Name(img)).Field("rules", (UINT64)rules.size()).Field("installed", (UINT64)installed));
 }
 
-static void Shutdown() {}
-
 static VOID OnThreadStartHook(THREADID tid, CONTEXT *, INT32, VOID *) { PIN_SetThreadData(gTlsKey, new TData(), tid); }
 
 static VOID OnThreadFiniHook(THREADID tid, const CONTEXT *, INT32, VOID *) {
@@ -482,14 +557,9 @@ static void Initialize() {
 
   gMaterials = new std::map<ADDRINT, Material>();
   gHandleTags = new std::map<ADDRINT, UINT32>();
-  gKeyResidueDeduped = new std::set<ADDRINT>();
-  // FIFO vectors for bounded eviction.
-  gMaterialFifo    = new std::vector<ADDRINT>();
+  gMaterialFifo    = new std::list<ADDRINT>();
   gHandleFifo      = new std::vector<ADDRINT>();
-  gKeyResidueFifo  = new std::vector<ADDRINT>();
-  gMaterialFifo->reserve(kMaxMaterials + 16);
   gHandleFifo->reserve(kMaxHandleTags + 16);
-  gKeyResidueFifo->reserve(kMaxKeyResidueDedup + 16);
   gTlsKey = PIN_CreateThreadDataKey(0);
 
   std::ostringstream start;
@@ -504,4 +574,3 @@ static void Initialize() {
 
 static void InitializeKeyTracking() { KeyTrackingState::Initialize(); }
 static void InstallKeyTrackingImageHooks(IMG img, const string &baseLower, bool trackedImage) { KeyTrackingState::InstallImageHooks(img, baseLower, trackedImage); }
-static void ShutdownKeyTracking() { KeyTrackingState::Shutdown(); }

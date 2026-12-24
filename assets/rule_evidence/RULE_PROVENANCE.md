@@ -504,3 +504,7 @@ those mode APIs instead.
 - https://github.com/Legrandin/pycryptodome/blob/master/src/raw_ecb.c
 - https://github.com/Legrandin/pycryptodome/blob/master/src/raw_cbc.c
 - https://github.com/Legrandin/pycryptodome/blob/master/src/raw_ctr.c
+
+## 2026-12-19 · Native implementation evidence
+
+The host loop catalog now has 91 entries. The [seven structural checks](RULES_LoopPatterns.md#native-implementation-checks) cover five native cipher families and two packed quarter-rounds. Each entry records its design source and the related YARA revision for comparison. The original API audit and collection settings are unchanged.

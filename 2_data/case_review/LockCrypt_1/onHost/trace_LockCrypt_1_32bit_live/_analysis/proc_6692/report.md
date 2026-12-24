@@ -1,0 +1,51 @@
+# LockCrypt_1.exe
+
+- **Runtime:** ? s · peak WSS ? · 76 DLLs loaded
+- **Recovery evidence** 1/7 predicates matched. This analysis does not validate file recovery.
+
+## TL;DR
+
+Cryptographic findings: AES (inferred), Montgomery (candidate), SHA-2 (supported), XOR rotate (candidate), XOR stream (candidate).  Key flow: 77883 chain node(s), 0 sink(s), 58401 RNG source(s).  139 loops → 115 unique behaviors.  1/7 predicates matched. This analysis does not validate file recovery.
+
+## Cipher detection
+
+Identified ciphers — AES
+
+- **AES** (inferred) — Four word tables with byte-lane extraction and XOR mixing. Key IDs none
+- **Montgomery** (candidate) — Loop rule bignum_montgomery. Key IDs none
+- **SHA-2** (supported) — CNG provider and completed hash: SHA-256. Key IDs none
+  - Designation — SHA-256 (supported, completed digest)
+- **XOR rotate** (candidate) — Loop rule xor_rotate. Key IDs none
+- **XOR stream** (candidate) — Loop rule xor_stream. Key IDs none
+
+## Key flow
+
+- chain: **77883 nodes**, 19482 edges, 58401 src · 0 sinks · 4 embedded roots · depth 3
+- RNG attempts: 77867, outputs: 77867 (unknown status: 0), known direct bytes: 5178222
+- RC-05 recovery lead only. Output APIs: CPGenRandom, CryptGenRandom, SystemFunction036
+- No observed link to key generation.
+- residue tier: **NONE** (0 matches across 0 key-birth snapshots)
+- byte signatures (verbatim ports of published recovery research): aeskeyfind=0 (Halderman 2008) · bcrypt_rsa_blob=0 (0 public, 0 private, 0 of the private observations linked to exports) · cryptoapi_rsa_blob=0 (0 public, 0 private, 0 of the private observations linked to exports) · avaddon_session=0 (Yuste 2021) · wanakiwi_prime=0 (Guinet 2017, 0 modulus candidate(s)) · 58045 snapshots scanned
+
+## Loop behavior
+
+- 139 captured loops → **115 unique clusters** (compaction 0.83)
+- largest cluster: **5× `unknown.utility`**
+- file ops: open 97,486 · read 164,560 · write 127,106 · delete 34 · move 19492
+- Incomplete I/O capture. Counts through checkpoint 75 only.
+
+## Recovery cases — closest to passing
+
+**Passed:** `RC-05 observed_rng_output`
+
+| case | name | blocked by |
+|---|---|---|
+| `RC-02` | per_run_rsa_keypair_in_heap | `residue_class_at_least`: residue=NONE, threshold=HIGH, matching signatures=[] |
+| `RC-03` | memory_residue_prime_scan_cryptoapi | `residue_class_at_least`: residue=NONE, threshold=MID, matching signatures=[] |
+| `RC-06` | decisive_cipher_artifact_captured | `decisive_cipher_artifact`: decisive artifacts=0: none |
+
+## See also
+
+- `_detail/case_study.md` — full per-loop breakdown, cluster table, complete RC matrix, cross-axis verdicts
+- `_detail/analysis_report.json.zip` — machine-readable, all evidence streams
+- `_detail/behavior_profile.txt` — 5-stage narrative

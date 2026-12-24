@@ -4,7 +4,7 @@
 #pragma warning(disable : 5208)
 #endif
 
-// VS 2022 14.38+ dropped CRT export macros referenced by yvals.h; restore them before any standard-library headers are pulled in.
+// VS 2022 14.38+ needs these CRT macros before yvals.h.
 #if defined(_MSC_VER)
 #  ifndef _CRTIMP2
 #    define _CRTIMP2  __declspec(dllimport)
@@ -21,6 +21,7 @@
 #endif
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -69,7 +70,7 @@ using WinApi::WriteFile;
 
 #if defined(TARGET_IA32E)
 static const char *kArchSuffix = "x64";
-// Pin's REG_R8..R15 enumerators clash with Windows clang-cl macros, so we synthesise stable aliases from REG_GAX instead.
+// Derive register aliases from REG_GAX to avoid Windows macro collisions.
 static const REG RansackRegR8  = static_cast<REG>(REG_GAX + 1);
 static const REG RansackRegR9  = static_cast<REG>(REG_GAX + 2);
 static const REG RansackRegR10 = static_cast<REG>(REG_GAX + 3);
@@ -111,45 +112,49 @@ static const char *kArchSuffix = "x86";
 #endif
 
 struct LoopKey {
-  ADDRINT header, backedge, loop_end;
+  ADDRINT header = 0, backedge = 0, loop_end = 0;
+  UINT64 image = 0;
+  UINT32 headerRevision = 0, edgeRevision = 0;
 
-  LoopKey() : header(0), backedge(0), loop_end(0) {}
+  bool operator==(const LoopKey &o) const {
+    return image == o.image && header == o.header && backedge == o.backedge &&
+           loop_end == o.loop_end && headerRevision == o.headerRevision && edgeRevision == o.edgeRevision;
+  }
 
   bool operator<(const LoopKey &o) const {
     if (header != o.header) return header < o.header;
     if (backedge != o.backedge) return backedge < o.backedge;
-    return loop_end < o.loop_end;
+    if (loop_end != o.loop_end) return loop_end < o.loop_end;
+    if (image != o.image) return image < o.image;
+    if (headerRevision != o.headerRevision) return headerRevision < o.headerRevision;
+    return edgeRevision < o.edgeRevision;
   }
 };
 
-struct InstructionMeta {
-  ADDRINT address;
-  ADDRINT next_address;
-  UINT32 size;
-  string image_path;
-  string function_name;
-  string disassembly;
-  bool is_control_flow;
-  bool is_branch;
-  bool is_call;
-  bool is_return;
-  bool has_fallthrough;
-  bool is_direct_control_flow;
-  ADDRINT static_target;
-
-  InstructionMeta()
-      : address(0), next_address(0), size(0), is_control_flow(false),
-        is_branch(false), is_call(false), is_return(false),
-        has_fallthrough(false), is_direct_control_flow(false),
-        static_target(0) {
-  }
+// At exit, each thread contributes its back-edge counts even below the capture threshold.
+struct LoopTotals {
+  UINT32 sequence;
+  UINT32 threads;
+  UINT64 taken;
+  LoopTotals() : sequence(0), threads(0), taken(0) {}
 };
 
 struct ControlFlowObservation {
+  bool is_call;
+  UINT32 instruction_index;
   bool seen, multiple_targets;
   ADDRINT target;
 
-  ControlFlowObservation() : seen(false), multiple_targets(false), target(0) {}
+  ControlFlowObservation() : is_call(false), instruction_index(0), seen(false), multiple_targets(false), target(0) {}
+};
+
+struct PendingLoopSnapshot {
+  vector<unsigned char> bytes;
+  string image, function;
+  UINT32 pin_tid, os_tid;
+  UINT64 iteration;
+  size_t cost;
+  bool ready = false;
 };
 
 struct ThreadLoopState {
@@ -158,6 +163,7 @@ struct ThreadLoopState {
   bool capture_emitted;
   UINT32 capture_id;
   UINT64 capture_iteration;
+  string end_reason;
   map<ADDRINT, ControlFlowObservation> observed_targets;
 
   ThreadLoopState() : iterations(0), reported_iterations(0), capture_emitted(false), capture_id(0), capture_iteration(0) {}
@@ -168,16 +174,11 @@ struct LoopCaptureSummary {
   UINT32 capture_thread_id;
   UINT32 capture_pin_thread_id;
   UINT64 capture_iteration;
-  UINT64 total_iterations;
-  string meta_file;
-  string snapshot_file;
-  set<UINT32> contributor_thread_ids;
-  bool capture_recorded;
 
-  LoopCaptureSummary() : capture_thread_id(0), capture_pin_thread_id(0), capture_iteration(0), total_iterations(0), capture_recorded(false) {}
+  LoopCaptureSummary() : capture_thread_id(0), capture_pin_thread_id(0), capture_iteration(0) {}
 };
 
-// In-memory accumulator that flushes atomically to <base>_<N><suffix> every chunk_bytes, so each chunk file on disk is complete the moment it appears.
+// Publish each completed chunk by renaming its temporary file.
 struct ChunkedLog {
   string base_path;
   string suffix;
@@ -185,9 +186,10 @@ struct ChunkedLog {
   string buffer;
   UINT32 next_index;
   bool   active;
+  bool   failed;
   PIN_LOCK lock;
 
-  ChunkedLog() : chunk_bytes(0), next_index(1), active(false) {}
+  ChunkedLog() : chunk_bytes(0), next_index(1), active(false), failed(false) {}
 };
 
 struct CryptoRule;
@@ -233,7 +235,7 @@ extern KNOB<UINT32> KnobCapMaxIns;
 extern KNOB<UINT32> KnobKeySnapshotBytes;
 
 extern bool gIsManaged;
-extern volatile int gAutoFlushStop;
+extern std::atomic<bool> gAutoFlushStop;
 
 extern TLS_KEY gTlsKey;
 
@@ -244,11 +246,10 @@ extern PIN_LOCK gModuleLock;
 extern PIN_LOCK gStatsLock;
 extern PIN_LOCK gTraceLock;
 extern PIN_LOCK gFirstSeenLock;
-extern PIN_LOCK gGlobalSeqLock;
 
 struct StaticMeta;
 
-extern map<pair<ADDRINT, ADDRINT>, UINT32> *gLoopFirstSeen;
+extern map<LoopKey, LoopTotals> *gLoopFirstSeen;
 extern UINT32 gGlobalLoopSeq;
 extern map<ADDRINT, StaticMeta *> *gMeta;
 
@@ -265,7 +266,6 @@ static void WriteGlobalTrace(const string &s);
 static void FlushGlobalBuffer();
 static string GetCurrentTracePath(bool tmp);
 
-extern map<ADDRINT, InstructionMeta *> *gInstructionMeta;
 extern map<LoopKey, UINT32> *gCapturedLoopIds;
 extern map<UINT32, LoopCaptureSummary> *gLoopCaptureSummaries;
 extern UINT32 gNextCaptureId;
@@ -273,13 +273,11 @@ extern std::size_t gPeakWorkingSetBytes;
 extern WinApi::ULONGLONG gLastMemorySampleTickMs;
 
 extern ChunkedLog gImageLog;
-extern ChunkedLog gIoLog;
 extern ChunkedLog gCryptoLog;
 extern ChunkedLog gKeyResidueLog;
 
 extern string gOutputDirectory;
 extern string gImageLogPath;
-extern string gIoLogPath;
 extern string gCryptoLogPath;
 extern string gLoopLogPath;
 extern string gDllSummaryPath;

@@ -1,16 +1,6 @@
-# Makefile for the ransomflow Pin tool (Windows + MSYS2 + LLVM clang-cl).
-#
-# Requirements
-#   - Intel Pin kit (3.31+, MSVC/clang-cl flavor) — the kit's makefile.config
-#     must define NEWCPP=1 (or pass COMPILER=clang-cl) so clang-cl/lld-link are used.
-#   - MSYS2 (make + coreutils + cygpath)
-#   - LLVM (clang-cl.exe, lld-link.exe)
-#
-# Defaults (all overridable via env or `make VAR=...`):
-#   PIN_ROOT   = <this Makefile>/../../pin                (= <repo>/pin)
-#   MSYS2_BIN  = auto-detected from common install paths  (override if elsewhere)
-#   LLVM_BIN   = auto-detected from common install paths  (override if elsewhere)
-#   TARGET     = intel64                                  (ia32 | intel64)
+# Build the Windows Pin 3.31 tool with MSYS2 make, coreutils, cygpath and LLVM.
+# The kit must select clang-cl/lld-link via NEWCPP=1 or COMPILER=clang-cl.
+# Override PIN_ROOT, MSYS2_BIN, LLVM_BIN or TARGET as needed.
 #
 # Usage
 #   <MSYS2_BIN>/make.exe                        # build TARGET=intel64
@@ -22,7 +12,7 @@
 
 MAKEFILE_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
-# ── Configuration (override via env or make args) ─────────────────────────────
+# Configuration
 PIN_ROOT  ?= $(MAKEFILE_DIR)/../../pin
 TARGET    ?= intel64
 TOOL_NAME := ransomflow
@@ -32,14 +22,7 @@ ifeq ($(filter $(TARGET),$(SUPPORTED_TARGETS)),)
 $(error TARGET must be one of: $(SUPPORTED_TARGETS))
 endif
 
-# ── Auto-detect MSYS2 / LLVM so a fresh PC with the toolchains installed
-# elsewhere doesn't fail with a misleading "PIN_ROOT could not be resolved"
-# (the original symptom was cygpath.exe missing -> PIN_ROOT normalization
-# silently returned empty).  Probes are sequential `ifneq ($(wildcard ...))`
-# rather than `foreach + firstword` because the LLVM install path contains
-# a space ("Program Files") and `firstword` would shatter it into pieces.
-# User override (MSYS2_BIN=... / LLVM_BIN=...) wins — only auto-detect when
-# the var is unset.
+# Find MSYS2 before using cygpath to normalize PIN_ROOT. Respect explicit overrides.
 ifndef MSYS2_BIN
   ifneq ($(wildcard C:/msys64/usr/bin/make.exe),)
     MSYS2_BIN := C:/msys64/usr/bin
@@ -60,10 +43,7 @@ $(error MSYS2_BIN=$(MSYS2_BIN) is missing cygpath.exe.  Install the MSYS2 \
 base packages or point MSYS2_BIN at a directory containing cygpath.exe.)
 endif
 
-# LLVM install paths usually contain spaces ("C:/Program Files/LLVM"), which
-# breaks make's $(wildcard) word-splitting.  We have MSYS2_BIN locked in by
-# this point, so use bash to probe with proper quoting.  Each $(shell ...)
-# call returns the first matching path or an empty string.
+# Use quoted shell probes for LLVM paths containing spaces.
 ifndef LLVM_BIN
   LLVM_BIN := $(shell "$(MSYS2_BIN)/bash.exe" -c '\
     for p in "C:/Program Files/LLVM/bin" "$$LOCALAPPDATA/Programs/LLVM/bin" "C:/Program Files (x86)/LLVM/bin"; do \
@@ -79,9 +59,7 @@ ifeq ($(shell "$(MSYS2_BIN)/bash.exe" -c '[ -f "$(LLVM_BIN)/clang-cl.exe" ] && e
 $(error LLVM_BIN=$(LLVM_BIN) is missing clang-cl.exe.)
 endif
 
-# Normalize PIN_ROOT to a forward-slashed Windows path. clang-cl/lld-link don't
-# understand MSYS-style /c/... paths, and we disable MSYS path conversion below
-# (so paths reach the compilers verbatim). cygpath -m: C:\foo or /c/foo → C:/foo.
+# Pass Windows paths with forward slashes to clang-cl and lld-link.
 PIN_ROOT := $(shell "$(MSYS2_BIN)/cygpath.exe" -m "$(PIN_ROOT)" 2>/dev/null)
 ifeq ($(strip $(PIN_ROOT)),)
 $(error PIN_ROOT could not be resolved.  Set PIN_ROOT=<path-to-pin-kit> or place the kit at <repo>/pin)
@@ -94,32 +72,31 @@ $(error PIN_ROOT=$(PIN_ROOT) is missing source/tools/MyPinTool/makefile.  Wrong 
 Pin kit flavor?  Need the MSVC/clang-cl kit (3.31+), not the gcc one.)
 endif
 
-# ── Toolchain shims ───────────────────────────────────────────────────────────
+# Toolchain paths
 MAKE  := $(MSYS2_BIN)/make.exe
 
-# Force bash for all recipes (make on Windows defaults to cmd.exe otherwise).
+# Use bash even when invoked from a Windows shell.
 SHELL       := $(MSYS2_BIN)/bash.exe
 .SHELLFLAGS := -c
 
-# Absolute MSYS2 coreutils paths — so outer recipes work even when make is
-# invoked from cmd.exe / PowerShell where /usr/bin isn't on PATH.
+# The calling shell may not have MSYS2 coreutils on PATH.
 MKDIR := $(MSYS2_BIN)/mkdir.exe
 CP    := $(MSYS2_BIN)/cp.exe
 RM    := $(MSYS2_BIN)/rm.exe
 
-# ── Build directories ─────────────────────────────────────────────────────────
+# Build directories
 STAGE_BASE       := .pin-build
 STAGE_DIR        := $(STAGE_BASE)/$(TARGET)/$(TOOL_NAME)
 BUILD_DIR        := Build
 PIN_TEMPLATE_DIR := $(PIN_ROOT)/source/tools/MyPinTool
 RULES_TEMPLATE   := ransomflow.makefile.rules
 
-# ── Windows version (queried once at parse time) ──────────────────────────────
+# Windows version
 WIN_VER_MAJOR    := $(shell powershell -NoProfile -Command "[System.Environment]::OSVersion.Version.Major")
 WIN_VER_MINOR    := $(shell powershell -NoProfile -Command "[System.Environment]::OSVersion.Version.Minor")
 WIN_BUILD_NUMBER := $(shell powershell -NoProfile -Command "[System.Environment]::OSVersion.Version.Build")
 
-# ── Output names ──────────────────────────────────────────────────────────────
+# Output names
 TOOL_STAGE_NAME  := $(TOOL_NAME).dll
 TOOL_OUT_ia32    := $(TOOL_NAME).dll
 TOOL_OUT_intel64 := $(TOOL_NAME)_x64.dll
@@ -128,36 +105,17 @@ TOOL_OUT         := $(TOOL_OUT_$(TARGET))
 STAGE_TOOL := $(STAGE_DIR)/obj-$(TARGET)/$(TOOL_STAGE_NAME)
 FINAL_TOOL := $(BUILD_DIR)/$(TOOL_OUT)
 
-# ── Environment ───────────────────────────────────────────────────────────────
-# Stop MSYS2 from mangling Windows-style paths/flags passed to subprocesses.
-# Without these, clang-cl sees /nologo as C:\msys64\nologo, etc.
+# Disable MSYS2 path conversion for compiler flags such as /nologo.
 export MSYS2_ARG_CONV_EXCL := *
 export MSYS_NO_PATHCONV    := 1
-# Keep an outer MSVC/VS env from polluting clang-cl's include/lib resolution.
+# Ignore inherited Visual Studio include and library paths.
 unexport LIB
 unexport LIBPATH
 unexport INCLUDE
 
-# ── Staged source files ───────────────────────────────────────────────────────
-STAGE_INCLUDES := \
-	$(STAGE_DIR)/include/api_hooks.hpp \
-	$(STAGE_DIR)/include/common.hpp \
-	$(STAGE_DIR)/include/key_tracking.hpp \
-	$(STAGE_DIR)/include/loop_detection.hpp \
-	$(STAGE_DIR)/include/rule_catalog.hpp \
-	$(STAGE_DIR)/include/snapshot.hpp \
-	$(STAGE_DIR)/include/util.hpp \
-	$(STAGE_DIR)/include/windows_api.hpp
-
-STAGE_SRCS := \
-	$(STAGE_DIR)/src/api_hooks.cpp \
-	$(STAGE_DIR)/src/key_tracking.cpp \
-	$(STAGE_DIR)/src/loop_detection.cpp \
-	$(STAGE_DIR)/src/loop_lifecycle.cpp \
-	$(STAGE_DIR)/src/rule_catalog.cpp \
-	$(STAGE_DIR)/src/snapshot.cpp \
-	$(STAGE_DIR)/src/util.cpp \
-	$(STAGE_DIR)/src/win_const.h
+# The tool compiles all implementation files in one translation unit.
+STAGE_INCLUDES := $(addprefix $(STAGE_DIR)/,$(wildcard include/*.hpp))
+STAGE_SRCS := $(addprefix $(STAGE_DIR)/,$(wildcard src/*.cpp src/*.h src/*.hpp))
 
 STAGE_FILES := \
 	$(STAGE_DIR)/makefile \
@@ -166,7 +124,7 @@ STAGE_FILES := \
 	$(STAGE_INCLUDES) \
 	$(STAGE_SRCS)
 
-# ── Targets ───────────────────────────────────────────────────────────────────
+# Targets
 .PHONY: all both ia32 intel64 prepare clean help
 
 all: $(FINAL_TOOL)
@@ -184,7 +142,7 @@ help:
 	@echo "Vars:    PIN_ROOT, MSYS2_BIN, LLVM_BIN, TARGET=ia32|intel64"
 	@echo "Example: \"$(MAKE)\" PIN_ROOT=D:/pin TARGET=intel64"
 
-# ── Directories ───────────────────────────────────────────────────────────────
+# Directories
 $(STAGE_BASE):
 	$(MKDIR) -p "$@"
 
@@ -200,7 +158,7 @@ $(STAGE_DIR)/src: | $(STAGE_DIR)
 $(BUILD_DIR):
 	$(MKDIR) -p "$@"
 
-# ── Stage: Pin template files ─────────────────────────────────────────────────
+# Pin templates
 $(STAGE_DIR)/makefile: $(PIN_TEMPLATE_DIR)/makefile | $(STAGE_DIR)
 	$(CP) -f "$<" "$@"
 
@@ -210,7 +168,7 @@ $(STAGE_DIR)/makefile.rules: $(RULES_TEMPLATE) | $(STAGE_DIR)
 $(STAGE_DIR)/$(TOOL_NAME).cpp: $(TOOL_NAME).cpp | $(STAGE_DIR)
 	$(CP) -f "$<" "$@"
 
-# ── Stage: headers / sources (pattern rules) ──────────────────────────────────
+# Headers and sources
 $(STAGE_DIR)/include/%.hpp: include/%.hpp | $(STAGE_DIR)/include
 	$(CP) -f "$<" "$@"
 
@@ -220,12 +178,12 @@ $(STAGE_DIR)/src/%.cpp: src/%.cpp | $(STAGE_DIR)/src
 $(STAGE_DIR)/src/%.h: src/%.h | $(STAGE_DIR)/src
 	$(CP) -f "$<" "$@"
 
+$(STAGE_DIR)/src/%.hpp: src/%.hpp | $(STAGE_DIR)/src
+	$(CP) -f "$<" "$@"
+
 prepare: $(STAGE_FILES)
 
-# ── Inner Pin build ───────────────────────────────────────────────────────────
-# Put LLVM in front of PATH so clang-cl / lld-link are found before any system
-# tooling. PIN_ROOT is already a Windows-style path; the inner makefile passes
-# it into -I/-LIBPATH unmodified.
+# Use the selected toolchain for the inner Pin build.
 $(STAGE_TOOL): prepare
 	PATH="$(MSYS2_BIN):$(LLVM_BIN):$$PATH" \
 	"$(MAKE)" -C "$(STAGE_DIR)" \
@@ -241,6 +199,6 @@ $(STAGE_TOOL): prepare
 $(FINAL_TOOL): $(STAGE_TOOL) | $(BUILD_DIR)
 	$(CP) -f "$<" "$@"
 
-# ── Clean ─────────────────────────────────────────────────────────────────────
+# Clean
 clean:
 	$(RM) -rf "$(STAGE_BASE)" "$(BUILD_DIR)"

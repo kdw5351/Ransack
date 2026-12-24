@@ -41,28 +41,40 @@ citation-verification results.
 
 | Catalog | Current rules | Consumer | Purpose |
 |---|---:|---|---|
-| `crypto_api.json` | 1,013 | VM | Cryptographic API hook definitions and argument layouts: 896 hookable rules and 117 catalog-only reference entries. The host consumes the `kind` already attached to captured events instead of opening this file directly. |
+| `crypto_api.json` | 1,013 | VM and Host | Cryptographic API hook definitions and argument layouts: 896 hookable rules and 117 catalog-only reference entries. The host can use catalog metadata when interpreting captured events. |
 | `crypto_constants.json` | 115 | Host | Cipher, hash, and RSA constants used by the byte-signature scanner. The loader reads the `constants` list; `self_prng_indicators` and `hardcoded_key_indicators` are currently not consumed. |
 | `dll_roles.json` | 231 | VM and Host | DLL role classification. The VM uses it for crypto-role tagging and instrumentation exclusions; the host uses it to keep loops in non-crypto modules from receiving cipher labels. Five `_comment_*` keys are documentation, not rules. |
 | `io_activity.json` | 157 | VM | File-system, registry, and process API rules used to capture events for the host-side I/O summary. |
-| `loop_patterns.json` | 82 | Host | Structural disassembly patterns used to classify cipher, hash, and RNG loops. |
+| `loop_patterns.json` | 91 | Host | Disassembly patterns for loops and repeated instruction blocks. |
 | `sym_key_inference_rules.json` | 14 | Host | Candidate symmetric-key algorithm inference based on observed key-buffer lengths. |
+
+### Native implementation evidence
+
+Seven entries use the `native_proof` check. The host verifies RC4 state swaps and output,
+RC5 and RC6 word dependencies, Blowfish and ARIA table computations, and packed
+ChaCha and Salsa20 quarter-rounds. The source for each entry is recorded in the catalog.
+These checks report a cipher family from code structure. They do not establish a
+round count, a file association, or a key match. A count, API name, table address,
+or isolated constant cannot satisfy a `native_proof` check.
+
+### Catalog loading
 
 The VM-side loader is implemented in
 `onVM/ransomflow/src/rule_catalog.cpp` and receives this directory through
 `-rules_dir`. Host-side consumers include `onHost/analysis/analyze_trace.py`
-and `onHost/analysis/catalogs.py`.
+and `onHost/analysis/common/catalogs.py`.
 
 `dll_roles.json` is the only JSON catalog read on both sides. Hot-loop
 capture scope itself does not use that catalog: the VM tracks the main
-executable and non-system images using a path filter. DLL-role gating is
-applied later when the host classifies captured loops, so a captured loop in a
-non-crypto runtime DLL cannot receive a cipher label. Recovery cases fire from
+executable and non-system images using a path filter. The host suppresses generic cipher patterns in unrelated DLLs. A verified
+structural match can still identify an implementation in a library. Recovery cases fire from
 trace evidence rather than family-name lookup.
+
+The 30 RNG entries cover 26 distinct function names. Four names appear only in the catalog. Six active functions lack a buffer or length argument and 16 specify both. These counts describe the available metadata. Actual output evidence depends on the call and the capture. The [OpenSSL EVP_RAND_generate interface](https://docs.openssl.org/3.0/man3/EVP_RAND/) places the output and its length at zero-based positions 1 and 2 and returns 1 on success.
 
 ## Evidence index
 
-Every shipped catalog is covered by a per-rule provenance dump. The evidence
+Provenance dumps document the original catalog audits. New native checks cite their specifications in the runtime catalog. The evidence
 set also covers the recovery-case and byte-signature rules implemented in
 Python. A rule cited under several sources has one verdict row per citation,
 so a dump can contain more verdict rows than the catalog has rules.
@@ -73,7 +85,7 @@ so a dump can contain more verdict rows than the catalog has rules.
 | Cipher constants | `crypto_constants.json` | 115 | [CryptoConstants](rule_evidence/RULES_CryptoConstants.md) |
 | Module roles | `dll_roles.json` | 231 | [DLLRoles](rule_evidence/RULES_DLLRoles.md) |
 | File and registry I/O | `io_activity.json` | 157 | [IOActivity](rule_evidence/RULES_IOActivity.md) |
-| Loop patterns | `loop_patterns.json` | 82 | [LoopPatterns](rule_evidence/RULES_LoopPatterns.md) |
+| Loop patterns | `loop_patterns.json` | 91 | [LoopPatterns](rule_evidence/RULES_LoopPatterns.md) |
 | Symmetric-key inference | `sym_key_inference_rules.json` | 14 | [SymKeyInfer](rule_evidence/RULES_SymKeyInfer.md) |
 | Recovery cases RC-01 through RC-07 | `onHost/analysis/recovery_cases.py` | 7 | [RecoveryCases](rule_evidence/RULES_RecoveryCases.md) |
 | Byte-signature scanner | `onHost/analysis/byte_signature_scanner.py` | 6 | [ByteSigScanner](rule_evidence/RULES_ByteSigScanner.md) |
@@ -142,8 +154,9 @@ Match strength is ordered
 
 ### Coverage
 
-Every shipped rule has either an automated, line-cited derivation chain or a
-deterministic header-grep line citation. Quarantined symbols that failed
+The original audits used line citations and deterministic header checks.
+The [seven new native checks](rule_evidence/RULES_LoopPatterns.md#native-implementation-checks)
+record design references and immutable links to the public YARA rules reviewed. Quarantined symbols that failed
 verification were removed from the shipped catalogs.
 
 RecoveryCases is numbered contiguously from RC-01 through RC-07. Two
@@ -159,7 +172,7 @@ manually verified derivation chain.
 | RC-02 — RSA private blob or consistent prime | RSA private-blob and residue signatures in `byte_signature_scanner.py`; a key-generation event is not required |
 | RC-03 — Memory-residue prime scan | `crypto_api.json` CryptGenKey plus the 128-byte scanner |
 | RC-04 — Limited observed RNG ancestry | Structural untraced-root ratio plus `crypto_api.json` symmetric-key rules |
-| RC-05 — Observed RNG-to-keygen path | `crypto_api.json` RNG rules plus chain depth |
+| RC-05 — Observed RNG output | RNG source or delegated output, with a session-local link to key generation when available |
 | RC-06 — Decisive cipher artifact | Recovery-role-gated constants from `crypto_constants.json` plus heap key-residue signatures |
 | RC-07 — Symmetric session-material candidate | `crypto_api.json` symmetric-key rules plus decryption essentials |
 

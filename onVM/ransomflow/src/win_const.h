@@ -1,25 +1,8 @@
-// ---------------------------------------------------------------------------
-// win_const.h — Win32 constants for PinTool (-nostdinc safe)
-//
-// Why this file exists:
-//   PinTool builds with `-nostdinc` to avoid pulling in MSVCRT/STL headers
-//   that conflict with Pin's runtime. The Windows SDK macros (PAGE_*, MEM_*,
-//   DELETE_FILE flags, etc.) defined in <winnt.h> / <memoryapi.h> are
-//   therefore not in scope inside our .cpp files.
-//
-// Source of values:
-//   Microsoft Windows SDK headers (Win10/Win11 v10.0.22621.0).
-//     PAGE_*  : SDK winnt.h §"Page protection constants"
-//     MEM_*   : SDK winnt.h §"Memory state constants"
-//   Verified against:
+// Pin uses -nostdinc. Supply the guarded PAGE_* and MEM_* values from
+// Windows SDK 10.0.22621.0 (winnt.h) without importing the CRT headers.
+// References
 //     https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-virtualquery
 //     https://learn.microsoft.com/en-us/windows/win32/memory/memory-protection-constants
-//
-// These constants are part of the public Win32 ABI and have been stable
-// since Windows NT 3.51. They are NOT secrets; copying them here is the
-// canonical workaround for tools that must build without the SDK include
-// path (PinTool, custom drivers, kernel debug helpers, etc.).
-// ---------------------------------------------------------------------------
 #ifndef RANSOMFLOW_WIN_CONST_H
 #define RANSOMFLOW_WIN_CONST_H
 

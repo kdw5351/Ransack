@@ -1,194 +1,72 @@
 # Ransack
 
-Ransack is a post-mortem ransomware analysis system that turns a single instrumented execution into an auditable report showing what recovery-relevant evidence was captured and which file-recovery approaches that evidence supports.
-Intel PIN-based dynamic binary instrumentation captures cryptographic behaviour at runtime; an offline analysis pipeline then reconciles the captured trace against the paper's recovery cases (RC-01 … RC-07) and emits an operator-readable report.
-Thirteen families ship stand-alone validated recovery implementations: twelve are byte-exact and Makop is structure-validated.
+Ransack helps incident responders and researchers assess file recovery from a recorded Windows execution. The Pin tool captures cryptographic API calls, loops, repeated blocks, memory snapshots and file I/O counts. The offline analyser reports each identified algorithm, the evidence behind it and any associated key references.
+
+Seven recovery cases (RC-01 through RC-07) indicate which retained artifacts merit further investigation. Establishing that a key belongs to a particular file and validating the recovered output require separate checks.
 
 ![Ransack pipeline](design.png)
 
-**VM-side.** The PIN tool (`onVM/`) hooks cryptographic APIs, cipher hot loops, key material, and file-system activity, and live-pulls the evidence to the host as it is produced, so an interrupted run still leaves an analyzable trace.
+## Check the included example
 
-**Host-side.** The Python pipeline (`onHost/`) ingests a trace, classifies the cipher hot loops, reconciles them against co-located API/constant/key-flow/residue evidence, evaluates the seven recovery cases, and renders per-sample reports.
+From the repository root, use Python 3.10 or later to analyse the [included trace](onHost/example_trace/). This example needs only the host dependencies.
+
+```powershell
+python -m pip install -r requirements.txt
+python onHost/run.py onHost/example_trace
+```
+
+Compare `onHost/example_trace/_paper_report/README.md` with the [reference report](onHost/example_trace/expected/README.md). Timestamps and durations estimated from file modification times may vary.
 
 ## How To Use
 
-A fresh reproduction has two phases: capture a trace inside an isolated Windows VM, then copy that trace to the host and run the Python analyser.
+### Build the collector
 
-Paths in braces are placeholders.
-Replace the entire token, including the braces, with the corresponding path or name for your environment:
+The Windows build uses the Intel Pin 3.31 Windows clang kit, LLVM (`clang-cl.exe` and `lld-link.exe`) and the Windows SDK. Place the complete Pin kit in `pin/` at the repository root. To use another location, supply `--pin-root`. Replace `{SDK_UM}` with the Windows SDK `Lib/<version>/um` directory containing both `x86` and `x64`.
 
-| Placeholder | Replace with |
+```powershell
+python onVM/ransomflow/build.py --sdk-um "{SDK_UM}"
+```
+
+Use `--llvm-bin` if LLVM is outside PATH and `--resource-dir` for a separate Clang resource directory. The build produces `ransomflow.dll` for x86 and `ransomflow_x64.dll` for x64 under `onVM/ransomflow/Build/`.
+
+### Capture in an isolated Windows VM
+
+Use a disposable VM you are authorised to operate. Disable shared folders, clipboard integration and unnecessary networking. Never run untrusted inputs on the analysis host.
+
+Copy the complete `pin/` and `assets/` directories together with `onVM/run.ps1` and both DLLs into the same relative layout in the guest. From that root, replace `{PROGRAM}` with the path to an authorised program in the VM.
+
+```powershell
+.\onVM\run.ps1 -SampleExe "{PROGRAM}"
+```
+
+The launcher selects the matching architecture and writes `onVM/traces/trace_<name>/`. It preserves existing results. Use `-OutputDir` to choose a fresh parent directory. See the [capture settings and completion checks](onVM/README.md#runtime-contract).
+
+### Analyse on the host
+
+Transfer the complete `trace_<name>/` directory, including each `proc_<pid>/` subdirectory, to the host. Install the dependencies shown above. From the repository root, use either a single trace path or a directory containing multiple traces.
+
+```powershell
+python onHost/run.py "onHost/traces/trace_<name>"
+python onHost/run.py --all onHost/traces --skip-done --out-mirror reports
+```
+
+Each trace receives intermediate results in `_analysis/` and a report bundle in `_paper_report/`. Open the bundle's `README.md` first. The [host guide](onHost/README.md) covers report fields, evidence limits and reuse of previous results.
+
+## Repository contents
+
+| Directory | Contents |
 |---|---|
-| `{RANSACK_ROOT}` | Absolute path to the cloned repository root. |
-| `{PIN_ROOT}` | Absolute path to the complete Intel PIN kit containing `pin.exe`. |
-| `{SAMPLE_NAME}` | Sample filename without its extension; used in `trace_{SAMPLE_NAME}`. |
+| [onVM](onVM/) | Windows collector source, build scripts and guest launcher. |
+| [onHost](onHost/) | Offline analysis, reporting and an example with reference output. |
+| [assets](assets/) | Six JSON catalogues and [rule provenance](assets/rule_evidence/). |
+| [recovery_tools](recovery_tools/) | Family-specific recovery tools, analyst notes, historical results and small synthetic validation subsets for 13 families. |
+| [2_data](2_data/README.md) | Ground-truth benchmark, RANSACK traces and reports, sample review, cross-tool comparison, and a script that reproduces Tables 4–6. |
+| [data/reports](data/reports/) | 7,096 historical summaries in 6,326 sample directories. Of those directories, 770 contain separate 32-bit and 64-bit summaries. |
+| [data/sample_trace](data/sample_trace/) | 13 ZIP archives containing historical traces. |
+
+The archived reports predate the current analyser. A sample with two architecture-specific summaries counts once at the sample level. Current results can differ when you analyse an older trace again.
+
+The [recovery studies](recovery_tools/README.md) describe what each tool needed beyond the captured evidence. Twelve families used byte-for-byte comparison with retained originals. Makop used internal file-structure checks. The included synthetic subsets exercise the tools on a small selection of inputs. The original evaluation corpora are outside this release.
 
 > [!CAUTION]
-> Run untrusted samples only in a disposable, isolated VM that you are authorized to use.
-> Disable shared folders, clipboard integration, and unnecessary networking.
-> Never execute a sample on the analysis host.
-
-### 1. Build the Intel PIN tool
-
-Build on Windows.
-The build machine and capture VM may be the same machine.
-Install:
-
-- Intel PIN 3.31+ for Windows, extracted as the complete `{RANSACK_ROOT}\pin\` directory.
-- MSYS2 with `make`, `bash`, `coreutils`, and `cygpath`.
-- LLVM with `clang-cl.exe` and `lld-link.exe`.
-
-From PowerShell:
-
-```powershell
-Set-Location "{RANSACK_ROOT}\onVM\ransomflow"
-make both
-```
-
-If the PIN kit is elsewhere, pass it explicitly:
-
-```powershell
-make both PIN_ROOT="{PIN_ROOT}"
-```
-
-A successful build creates both architecture-specific tools:
-
-```text
-onVM\ransomflow\Build\ransomflow.dll       # 32-bit
-onVM\ransomflow\Build\ransomflow_x64.dll   # 64-bit
-```
-
-`run.ps1` detects the sample architecture and retries with the other tool when necessary, so build and deploy both DLLs.
-
-### 2. Put the capture runtime in the VM
-
-`run.ps1` resolves `pin\` and `assets\` relative to the parent of `onVM\`.
-Preserve this exact layout in the VM:
-
-```text
-C:\Ransack\
-|-- pin\                                   # complete Intel PIN kit
-|   `-- pin.exe
-|-- assets\
-|   |-- crypto_api.json                    # required in the VM
-|   |-- io_activity.json                   # required in the VM
-|   `-- dll_roles.json                     # required in the VM
-`-- onVM\
-    |-- run.ps1
-    `-- ransomflow\Build\
-        |-- ransomflow.dll
-        `-- ransomflow_x64.dll
-```
-
-Copying the entire `assets\` directory is the simplest option.
-The three files shown above are the minimum needed during capture; the other catalogues are used later by the host analyser.
-
-Place the sample outside the repository, for example at `C:\Samples\sample.exe`.
-When omitted, the script looks for `%USERPROFILE%\Desktop\samples\test.exe`.
-
-### 3. Capture a trace in the VM
-
-Open PowerShell in the VM:
-
-```powershell
-Set-Location C:\Ransack\onVM
-powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1 C:\Samples\sample.exe -TimeoutSeconds 300
-```
-
-The launcher chooses the 32-bit or 64-bit tool automatically and follows child processes by default.
-Output is written to:
-
-```text
-C:\Ransack\onVM\traces\trace_{SAMPLE_NAME}\
-```
-
-A capture is complete when at least one `ransomflow_done.json` exists below the trace directory.
-PIN stdout and stderr are stored there as well.
-Running the same sample filename again replaces the previous `trace_{SAMPLE_NAME}` directory, so copy the result out before rerunning it.
-
-### 4. Copy the trace to the host
-
-Copy the complete `trace_{SAMPLE_NAME}` directory from the VM to the analysis host.
-Keep every `proc_<pid>` directory and its files intact.
-A convenient destination is:
-
-```text
-{RANSACK_ROOT}\onHost\traces\trace_{SAMPLE_NAME}\
-|-- ransomflow_done.json
-`-- proc_<pid>\
-    |-- proc_info.json
-    |-- crypto_events_*.jsonl
-    |-- io_events_*.jsonl
-    |-- loop_*.json
-    `-- ...
-```
-
-The paper's environment-specific VMware live-pull launcher is not included.
-A VMware Tools copy, another VM file-transfer method, or an equivalent `vmrun` pull is sufficient.
-
-### 5. Install host requirements and analyse
-
-Install Python 3.10+ on the analysis host.
-
-```powershell
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-
-# Analyse one captured trace and generate reports.
-python onHost\run.py "onHost\traces\trace_{SAMPLE_NAME}"
-
-# Optional: analyse every trace_* directory and skip completed ones.
-python onHost\run.py --all onHost\traces --skip-done
-```
-
-The analyser writes intermediate results to `trace_{SAMPLE_NAME}\_analysis\` and final reports to `trace_{SAMPLE_NAME}\_paper_report\`:
-
-```text
-_paper_report\
-|-- README.md
-|-- report.md
-|-- flow_report.md
-|-- unified_report.md
-`-- sample_view.json
-```
-
-## Repository Contents
-
-Each first-level directory carries its own README — click through for details.
-
-| Directory | Description |
-|---|---|
-| [`onVM/`](onVM/) | Intel PIN tool (`ransomflow`) — runtime instrumentation, built from source. |
-| [`onHost/`](onHost/) | Offline analyser — ~two dozen Python modules: trace ingest, cipher/loop classification, recovery-case engine, report synthesis; see the [report format](onHost/report/) and the bundled runnable [example trace](onHost/example_trace/). |
-| [`recovery_tools/`](recovery_tools/) | Family-specific recovery — 13 validated families across 4 evidence classes, each with a recovery implementation, a write-up, a complete analysis report, and a one-command `validation/` check; twelve evaluations are byte-exact and Makop is structure-validated. |
-| [`assets/`](assets/) | Six pinned JSON rule catalogues used at runtime by the VM tool and host analyser, together with per-rule provenance and source-verification evidence under [`rule_evidence/`](assets/rule_evidence/). |
-| [`data/`](data/) | The per-sample evaluation manifest (`samples.csv`) and compact `sample_view.json` records for all 6,326 samples labeled **Captured evidence**. |
-| [`verification/`](verification/) | Two consistency audits with their results: `manifest_audit` compares the manifest against the retained traces, and `rsa_verify` re-checks the asymmetric predicates outside the pipeline. Both scripts read the authors' local trace corpus by absolute path, so they are included for inspection of the method and the recorded outcome rather than for turnkey re-execution. |
-
-## Artifact scope and open science
-
-This artifact supports offline inspection and **partial reproduction** of the paper's evaluation without redistributing malware.
-The deposited manifest supports recomputation of the aggregate counts represented in its per-sample fields, the bundled example trace exercises the host-side analysis pipeline, and the validation bundles reproduce twelve byte-exact recovery evaluations plus Makop's structure-validated recovery evaluation.
-In the released manifest, the 6,818 evaluated samples comprise 6,326 labeled **Captured evidence**, 100 labeled **Environment failure**, and 392 labeled **Blocked before detonation**. Those three strings are the manifest's own `execution_outcome` values. The paper states only what the retained data establishes for the middle group — that those 100 samples produced no capture for host-side analysis — and does not attribute a cause.
-
-`verification/manifest_audit.json` records a direct comparison of the manifest
-against the retained traces over 6,284 captures. They disagree on 12 (0.19 %):
-seven in case count, three in residue class, one the manifest claims where the
-trace shows none, and one the trace shows where the manifest claims none. The
-paper does not assert that the two agree exactly, and the deposited canonical
-files remain the source for its figures.
-
-Separately, and not an instance of the above: one of the 51 canonical asymmetric
-case-matched captures retains no snapshot for the independent RSA verification
-pass, so `rsa_verification.json` reports `samples_verified = 50`. The retained data do
-not establish why that capture retains no snapshot, and its absence is not evidence
-that the match was incorrect.
-
-It does **not** ship the malware corpus, the full raw per-sample trace and memory-snapshot corpus, the environment-dependent VMware host-side puller, or a re-run of the full 6,818-sample capture. The raw-trace corpus exceeds the storage capacity of the artifact repository. The release therefore provides compact `sample_view.json` records for all 6,326 samples labeled **Captured evidence**, while complete `report.md`, `flow_report.md`, `unified_report.md`, and `sample_view.json` sets for the thirteen constructive recoveries are stored under `recovery_tools/<family>/analysis_report/`.
-Samples are identified only by SHA-256 and must be obtained separately from the public RanDS corpus.
-
-## Defensive use
-
-Ransack is for victims, incident responders, and researchers recovering *already-encrypted* files from captured traces.
-It generates no keys for offensive use, exploits nothing, and redistributes no malicious binaries — analysed samples are referenced by SHA-256 only.
-
+> Treat trace archives, extracted files and reports as sensitive. They may contain executable code fragments, memory contents, keys, plaintext and identifying file paths. Restrict access and review material before sharing it.

@@ -20,6 +20,13 @@ struct LoopHeaderEntry {
 struct StaticMeta {
   ADDRINT addr;
   ADDRINT next_address;
+  UINT64 image = 0;
+  UINT32 revision = 0;
+  bool mainImage = false;
+  unsigned char encoding[15] = {};
+  UINT32 encoded = 0;
+  std::atomic<bool> retired{false};
+  mutable std::atomic<const StaticMeta *> cachedHeader{nullptr};
   UINT32 addr32;
   string addrStr;
   string assembly;
@@ -36,6 +43,7 @@ struct StaticMeta {
 struct LoopAgg {
   UINT64 iters;
   bool captured;
+  bool retryUsed;
   bool summaryWritten;
   bool finishWritten;
   UINT32 globalSeq;
@@ -52,7 +60,7 @@ struct LoopAgg {
   string img;
   string tracePath;
 
-  LoopAgg() : iters(0), captured(false), summaryWritten(false), finishWritten(false), globalSeq(0), body_len(0), memR(0), memW(0), stackR(0), stackW(0), xorCnt(0), addsubCnt(0), shlshrCnt(0), mulCnt(0) {}
+  LoopAgg() : iters(0), captured(false), retryUsed(false), summaryWritten(false), finishWritten(false), globalSeq(0), body_len(0), memR(0), memW(0), stackR(0), stackW(0), xorCnt(0), addsubCnt(0), shlshrCnt(0), mulCnt(0) {}
 };
 
 struct CaptureState {
@@ -60,6 +68,7 @@ struct CaptureState {
   bool recording;
   LoopKey key;
   UINT32 rank_thread;
+  ADDRINT headerSp;
   UINT64 capIns;
   UINT64 capMaxIns;
   string func;
@@ -74,11 +83,12 @@ struct CaptureState {
   UINT64 shlshrCnt;
   UINT64 mulCnt;
   UINT64 reg_accum;
+  map<ADDRINT, ControlFlowObservation> targets;
   bool candValid;
   LoopKey candKey;
   UINT64 candIters;
 
-  CaptureState() : armed(false), recording(false), rank_thread(0), capIns(0), capMaxIns(0), body_len(0), memR(0), memW(0), stackR(0), stackW(0), xorCnt(0), addsubCnt(0), shlshrCnt(0), mulCnt(0), reg_accum(0), candValid(false), candIters(0) {
+  CaptureState() : armed(false), recording(false), rank_thread(0), headerSp(0), capIns(0), capMaxIns(0), body_len(0), memR(0), memW(0), stackR(0), stackW(0), xorCnt(0), addsubCnt(0), shlshrCnt(0), mulCnt(0), reg_accum(0), candValid(false), candIters(0) {
     key.header = 0; key.backedge = 0;
     candKey.header = 0; candKey.backedge = 0;
   }
@@ -89,6 +99,7 @@ struct TData {
   UINT32 os_tid;
   map<LoopKey, LoopAgg> loops;
   UINT32 capturedCount;
+  bool hasPendingLoops = false;
   CaptureState cap;
   vector<ADDRINT> loopStack;
   string loopBuf;

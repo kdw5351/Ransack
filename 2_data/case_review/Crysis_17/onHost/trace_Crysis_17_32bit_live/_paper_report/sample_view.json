@@ -1,0 +1,799 @@
+{
+  "family": "crysis",
+  "session_id": "trace_Crysis_17_32bit_live",
+  "trace_root": "trace_Crysis_17_32bit_live",
+  "report_semantics": "observations-v6",
+  "rng": {
+    "attempts": 0,
+    "failed_calls": 0,
+    "invalid_length_calls": 0,
+    "unobserved_calls": 0,
+    "output_calls": 0,
+    "confirmed": 0,
+    "status_unknown": 0,
+    "direct_calls": 0,
+    "delegated_calls": 0,
+    "direct_bytes": 0,
+    "missing_lengths": 0,
+    "keygen_paths": 0,
+    "by_api": {},
+    "output_by_api": {},
+    "failed_by_api": {},
+    "invalid_length_by_api": {},
+    "unobserved_by_api": {},
+    "links": [],
+    "legacy": false
+  },
+  "partial_inputs": [
+    {
+      "process": "proc_4572",
+      "streams": {
+        "io_events": {
+          "format": "io_summary_v1",
+          "seq": 72,
+          "partial": true,
+          "invalid_newer": 0,
+          "content_sha256": "5918cc5bf6145a6663fa58738113f9dd39dccd5f7e88af4177c0f44ec6c9b8f9",
+          "limit_reached": true,
+          "row_limit_reached": false,
+          "skipped_chunks": 0,
+          "unread_chunks": 0,
+          "rows_dropped": 0
+        }
+      }
+    }
+  ],
+  "execution_quality": "activity_observed",
+  "encryption_api_attempts": 0,
+  "unverified_hints": {
+    "structure_hint_count": 0,
+    "wrapping_hint_count": 0
+  },
+  "correlated": true,
+  "broad_correlated": true,
+  "runtime_sec": 428.0,
+  "runtime_source": "mtime",
+  "peak_wss": null,
+  "pin_attach_failed": false,
+  "cryptographic_findings": [
+    {
+      "algorithm": "AES",
+      "kind": "cipher",
+      "status": "inferred",
+      "evidence": [
+        "Four word tables with byte-lane extraction and XOR mixing"
+      ],
+      "loop_ids": [
+        93
+      ],
+      "key_refs": [],
+      "evidence_sites": {
+        "Four word tables with byte-lane extraction and XOR mixing": [
+          93
+        ]
+      },
+      "material_only": false,
+      "structural_only": false
+    },
+    {
+      "algorithm": "XOR stream",
+      "kind": "operation",
+      "status": "candidate",
+      "evidence": [
+        "Loop rule xor_stream"
+      ],
+      "loop_ids": [
+        3,
+        9,
+        13,
+        15,
+        17,
+        21,
+        55,
+        59,
+        61,
+        66,
+        82,
+        92
+      ],
+      "key_refs": [],
+      "evidence_sites": {
+        "Loop rule xor_stream": [
+          3,
+          9,
+          13,
+          15,
+          17,
+          21,
+          55,
+          59,
+          61,
+          66,
+          82,
+          92
+        ]
+      }
+    }
+  ],
+  "unassigned_key_refs": [],
+  "key_references": [],
+  "findings_version": "algorithm-inventory-v33",
+  "identified_algorithms": [
+    "AES"
+  ],
+  "identified_ciphers": [
+    "AES"
+  ],
+  "identified_hashes": [],
+  "operation_ciphers": [
+    "AES"
+  ],
+  "material_only_ciphers": [],
+  "code_only_ciphers": [],
+  "tentative_algorithms": [],
+  "key_chain_depth": 0,
+  "recovery": {
+    "passed_cases": [],
+    "process_matches": {},
+    "failed_cases": [
+      {
+        "case_id": "RC-01",
+        "name": "rsa_private_blob_exported_full",
+        "strategy": "asym_priv_universal",
+        "confidence": 0.98,
+        "blocking": [
+          {
+            "primitive": "private_blob_exported",
+            "observed": "private blobs bound to an export output=0",
+            "support": "OK"
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK"
+          }
+        ]
+      },
+      {
+        "case_id": "RC-02",
+        "name": "per_run_rsa_keypair_in_heap",
+        "strategy": "memory_residue_scan",
+        "confidence": 0.85,
+        "blocking": [
+          {
+            "primitive": "residue_class_at_least",
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK"
+          },
+          {
+            "primitive": "file_present",
+            "observed": "key_residue_map.json: absent",
+            "support": "OK"
+          }
+        ]
+      },
+      {
+        "case_id": "RC-03",
+        "name": "memory_residue_prime_scan_cryptoapi",
+        "strategy": "memory_residue_scan",
+        "confidence": 0.55,
+        "blocking": [
+          {
+            "primitive": "has_any_event",
+            "observed": "hit: none",
+            "support": "OK"
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "observed": "residue=NONE, threshold=MID, matching signatures=[]",
+            "support": "OK"
+          },
+          {
+            "primitive": "file_present",
+            "observed": "key_residue_map.json: absent",
+            "support": "OK"
+          }
+        ]
+      },
+      {
+        "case_id": "RC-04",
+        "name": "untraced_symmetric_key_root",
+        "strategy": "untraced_root_replay",
+        "confidence": 0.95,
+        "blocking": [
+          {
+            "primitive": "hardcoded_key_ratio_at_least",
+            "observed": "no usable symmetric sink tags",
+            "support": "OK"
+          },
+          {
+            "primitive": "hardcoded_key_recoverable",
+            "observed": "no captured sym key and no static-key fallback (0 unique sym keys; threshold 1; chain embedded_root_count=0; threshold=1; observed RNG calls=0, generation, derivation or import calls=0)",
+            "support": "OK"
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "observed": "no effective symmetric operation observed",
+            "support": "OK"
+          }
+        ]
+      },
+      {
+        "case_id": "RC-05",
+        "name": "observed_rng_output",
+        "strategy": "review_rng_provenance",
+        "confidence": null,
+        "blocking": [
+          {
+            "primitive": "observed_rng_output",
+            "observed": "0 RNG attempt(s), no output observed",
+            "support": "OK"
+          }
+        ]
+      },
+      {
+        "case_id": "RC-06",
+        "name": "decisive_cipher_artifact_captured",
+        "strategy": "concrete_artifact_to_cipher_id",
+        "confidence": 0.65,
+        "blocking": [
+          {
+            "primitive": "decisive_cipher_artifact",
+            "observed": "decisive artifacts=0: none",
+            "support": "OK"
+          }
+        ]
+      },
+      {
+        "case_id": "RC-07",
+        "name": "captured_symmetric_session_keys",
+        "strategy": "sym_brute_correlation",
+        "confidence": 0.95,
+        "blocking": [
+          {
+            "primitive": "captured_symmetric_keys_at_least",
+            "observed": "0 distinct captured key candidates with bytes, threshold 1",
+            "support": "OK"
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "observed": "no effective symmetric operation observed",
+            "support": "OK"
+          },
+          {
+            "primitive": "file_present",
+            "observed": "decryption_essentials.json: absent",
+            "support": "OK"
+          }
+        ]
+      }
+    ],
+    "passed_count": 0,
+    "total_cases": 7,
+    "tier": "NO_RC_MATCH",
+    "validated": false,
+    "validation_status": "unassessed"
+  },
+  "loop_by_category": {
+    "fallback": {
+      "clusters": 32,
+      "iters": 434
+    },
+    "encoding": {
+      "clusters": 5,
+      "iters": 29
+    },
+    "file_io": {
+      "clusters": 22,
+      "iters": 378
+    },
+    "crypto": {
+      "clusters": 12,
+      "iters": 219
+    }
+  },
+  "loop_by_label": {
+    "unknown.utility": {
+      "clusters": 32,
+      "iters": 434,
+      "category": "fallback"
+    },
+    "encoding.hex": {
+      "clusters": 4,
+      "iters": 19,
+      "category": "encoding"
+    },
+    "fs.read_write_pair": {
+      "clusters": 22,
+      "iters": 378,
+      "category": "file_io"
+    },
+    "crypto.xor_stream": {
+      "clusters": 11,
+      "iters": 121,
+      "category": "crypto"
+    },
+    "encoding.base64_pack": {
+      "clusters": 1,
+      "iters": 10,
+      "category": "encoding"
+    },
+    "crypto.aes_ttable": {
+      "clusters": 1,
+      "iters": 98,
+      "category": "crypto"
+    }
+  },
+  "top_scored_loops": [
+    {
+      "loop_id": "93",
+      "iteration_source": "capture",
+      "score": 4,
+      "label": "crypto.aes_ttable",
+      "iters": 98,
+      "header": "0x403b34",
+      "cluster_id": "31aee2248279",
+      "image_module": "crysis_17.exe"
+    },
+    {
+      "loop_id": "13",
+      "iteration_source": "capture",
+      "score": 3,
+      "label": "crypto.xor_stream",
+      "iters": 5,
+      "header": "0x406036",
+      "cluster_id": "b6595f9d687b",
+      "image_module": "crysis_17.exe"
+    },
+    {
+      "loop_id": "15",
+      "iteration_source": "capture",
+      "score": 3,
+      "label": "crypto.xor_stream",
+      "iters": 5,
+      "header": "0x4061d9",
+      "cluster_id": "e93c7c24a6ac",
+      "image_module": "crysis_17.exe"
+    },
+    {
+      "loop_id": "17",
+      "iteration_source": "capture",
+      "score": 3,
+      "label": "crypto.xor_stream",
+      "iters": 5,
+      "header": "0x40635f",
+      "cluster_id": "e93c7c24a6ac",
+      "image_module": "crysis_17.exe"
+    },
+    {
+      "loop_id": "21",
+      "iteration_source": "capture",
+      "score": 3,
+      "label": "crypto.xor_stream",
+      "iters": 5,
+      "header": "0x405a86",
+      "cluster_id": "9d9baa2979ea",
+      "image_module": "crysis_17.exe"
+    },
+    {
+      "loop_id": "3",
+      "iteration_source": "capture",
+      "score": 3,
+      "label": "crypto.xor_stream",
+      "iters": 5,
+      "header": "0x405999",
+      "cluster_id": "a14c362e5437",
+      "image_module": "crysis_17.exe"
+    },
+    {
+      "loop_id": "55",
+      "iteration_source": "capture",
+      "score": 3,
+      "label": "crypto.xor_stream",
+      "iters": 5,
+      "header": "0x404cbd",
+      "cluster_id": "b16f78f0c926",
+      "image_module": "crysis_17.exe"
+    },
+    {
+      "loop_id": "59",
+      "iteration_source": "capture",
+      "score": 3,
+      "label": "crypto.xor_stream",
+      "iters": 5,
+      "header": "0x404349",
+      "cluster_id": "99b457aa7d6d",
+      "image_module": "crysis_17.exe"
+    },
+    {
+      "loop_id": "61",
+      "iteration_source": "capture",
+      "score": 3,
+      "label": "crypto.xor_stream",
+      "iters": 5,
+      "header": "0x40496a",
+      "cluster_id": "618ec4e6b990",
+      "image_module": "crysis_17.exe"
+    },
+    {
+      "loop_id": "66",
+      "iteration_source": "capture",
+      "score": 3,
+      "label": "crypto.xor_stream",
+      "iters": 5,
+      "header": "0x405853",
+      "cluster_id": "71dea8ef92f0",
+      "image_module": "crysis_17.exe"
+    }
+  ],
+  "loop_iterations": {
+    "captured": 122,
+    "with_final": 0,
+    "capture_only": 122,
+    "missing": 0
+  },
+  "dll_roles": {
+    "system.api_core": 6,
+    "system.misc": 3,
+    "crypto.provider": 1,
+    "runtime.crt": 3,
+    "crypto.primitive": 1,
+    "gui": 4,
+    "runtime.cpp": 1,
+    "shell": 1,
+    "network": 10
+  },
+  "loaded_dlls": [
+    "KernelBase.dll",
+    "kernel32.dll",
+    "ntdll.dll",
+    "apphelp.dll",
+    "advapi32.dll",
+    "msvcrt.dll",
+    "sechost.dll",
+    "rpcrt4.dll",
+    "bcrypt.dll",
+    "user32.dll",
+    "win32u.dll",
+    "gdi32.dll",
+    "gdi32full.dll",
+    "msvcp_win.dll",
+    "ucrtbase.dll",
+    "shell32.dll",
+    "mpr.dll",
+    "ws2_32.dll",
+    "vmhgfs.dll",
+    "version.dll",
+    "vcruntime140.dll",
+    "drprov.dll",
+    "winsta.dll",
+    "ntlanman.dll",
+    "davclnt.dll",
+    "davhlpr.dll",
+    "wkscli.dll",
+    "cscapi.dll",
+    "netutils.dll",
+    "browcli.dll"
+  ],
+  "api_counts": {
+    "BCryptGenRandom": 0,
+    "SystemFunction036": 0,
+    "ProcessPrng": 0,
+    "CryptGenRandom": 0,
+    "RtlGenRandom": 0,
+    "CPGenRandom": 0,
+    "RAND_bytes": 0,
+    "RAND_priv_bytes": 0,
+    "RAND_pseudo_bytes": 0,
+    "RAND_bytes_ex": 0,
+    "RAND_priv_bytes_ex": 0,
+    "randombytes_buf": 0,
+    "randombytes_buf_deterministic": 0,
+    "mbedtls_entropy_func": 0,
+    "mbedtls_ctr_drbg_random": 0,
+    "mbedtls_hmac_drbg_random": 0,
+    "EVP_RAND_generate": 0,
+    "AutoSeededRandomPool": 0,
+    "BCryptGenRandom_BCRYPT_USE_SYSTEM_PREFERRED_RNG": 0,
+    "BN_priv_rand": 0,
+    "BN_priv_rand_range": 0,
+    "DES_random_key": 0,
+    "EVP_CIPHER_CTX_rand_key": 0,
+    "NonblockingRng": 0,
+    "OS_GenerateRandomBlock": 0,
+    "randombytes_random": 0,
+    "randombytes_uniform": 0,
+    "BCryptEncrypt": 0,
+    "CryptEncrypt": 0,
+    "CPEncrypt": 0,
+    "NCryptEncrypt": 0,
+    "BCryptExportKey": 0,
+    "CPExportKey": 0,
+    "CryptExportKey": 0,
+    "NCryptExportKey": 0,
+    "NtWriteFile": 17355,
+    "WriteFile": 34708,
+    "NtReadFile": 17177,
+    "ReadFile": 34352,
+    "MoveFileW": 392,
+    "MoveFileExW": 0,
+    "DeleteFile": 0,
+    "DeleteFileW": 16498,
+    "CreateFile": 0,
+    "CreateFileW": 90659,
+    "FindNextFileW": 400564,
+    "NtSetInformationFile": 76739,
+    "GetFileAttributesW": 73092,
+    "CloseHandle": 73039,
+    "NtMapViewOfSection": 70856,
+    "NtUnmapViewOfSection": 70826,
+    "NtQueryDirectoryFileEx": 55163,
+    "SetFilePointerEx": 52952,
+    "NtQueryInformationFile": 52948,
+    "NtCreateFile": 45335,
+    "GetFileSizeEx": 37964,
+    "FindFirstFileW": 35580,
+    "FindClose": 35524,
+    "NtOpenFile": 34930,
+    "SetEndOfFile": 33376,
+    "FindFirstFileExW": 17790,
+    "SetFileAttributesW": 16882,
+    "NtCreateSection": 566,
+    "NtOpenSection": 27,
+    "CreateFileMappingW": 3,
+    "MapViewOfFile": 3,
+    "CreateFileMappingNumaW": 2
+  },
+  "detail_totals": {
+    "sink_count": 0,
+    "embedded_root_count": 0,
+    "symmetric_sink_count": 0,
+    "symmetric_sinks_without_rng_ancestor": 0,
+    "sym_keys_unique": 0,
+    "asym_blobs": 0,
+    "hardcoded_key_ratio": null
+  },
+  "totals": {
+    "rng_calls": 0,
+    "sym_encrypt_calls": 0,
+    "processes_rng_observed": 0,
+    "processes_material_observed": 0,
+    "processes_key_candidate": 0,
+    "processes_key_linked_use": 0,
+    "sym_keys_unique": 0,
+    "asym_blobs": 0,
+    "sink_count": 0,
+    "embedded_root_count": 0,
+    "symmetric_sink_count": 0,
+    "symmetric_sinks_without_rng_ancestor": 0,
+    "writes": 52063,
+    "reads": 51529,
+    "deletes": 16498,
+    "moves": 392,
+    "loops_total": 122,
+    "valid_snapshots": 122,
+    "incomplete_snapshots": 0,
+    "invalid_snapshots": 0,
+    "legacy_snapshots": 0,
+    "loops_crypto_all": 13,
+    "loops_anti_all": 0,
+    "loops_cipher_all": 1,
+    "loops_crypto": 13,
+    "hardcoded_key_ratio": null
+  },
+  "residue": {
+    "class": "NONE",
+    "total_matches": 0,
+    "unique_tags_with_hit": 0,
+    "snapshots_scanned": 0
+  },
+  "cipher_constants": {
+    "status": "not_detected",
+    "hits_count": 0,
+    "scanned_loops_with_hit": 0,
+    "by_constant_count": 0,
+    "reason": "No crypto_constants.json entry matched any immediate in any loop disassembly (BE/LE + 4-byte 2's complement)."
+  },
+  "byte_signatures": {
+    "aeskeyfind_count": 0,
+    "aeskeyfind_keys": [],
+    "bcrypt_rsa_blob_count": 0,
+    "bcrypt_rsa_blob_public_count": 0,
+    "bcrypt_rsa_blob_private_count": 0,
+    "bcrypt_rsa_blob_private_exported_count": 0,
+    "cryptoapi_rsa_blob_count": 0,
+    "cryptoapi_rsa_blob_public_count": 0,
+    "cryptoapi_rsa_blob_private_count": 0,
+    "cryptoapi_rsa_blob_private_exported_count": 0,
+    "avaddon_session_count": 0,
+    "wanakiwi_prime_count": 0,
+    "rsa_moduli_in_chain": 0,
+    "snapshots_scanned": 0
+  },
+  "cross_axis": {
+    "corroborated": 0,
+    "byte_gated": 0,
+    "pattern_only": 13,
+    "downgraded": 0,
+    "not_applicable": 109
+  },
+  "behavioral": {
+    "FileRename": {
+      "total": 77131,
+      "api_count": 2,
+      "top_apis": [
+        {
+          "api": "NtSetInformationFile",
+          "count": 76739
+        },
+        {
+          "api": "MoveFileW",
+          "count": 392
+        }
+      ]
+    },
+    "FileDelete": {
+      "total": 16498,
+      "api_count": 1,
+      "top_apis": [
+        {
+          "api": "DeleteFileW",
+          "count": 16498
+        }
+      ]
+    },
+    "_pintool_gaps": [
+      "C2_Network",
+      "AntiAnalysis"
+    ]
+  },
+  "evasion": {
+    "suspected": false,
+    "flags": [
+      "no_encryption_api_observed"
+    ],
+    "encrypt_calls": 0,
+    "file_writes": 52063,
+    "rng_calls": 0,
+    "rng_ratio": 0.0,
+    "sleep_calls": 0
+  },
+  "sym_key_inference": {
+    "total_keys": 0,
+    "with_algorithm_in": 0,
+    "inferred": 0,
+    "rules_loaded": 14,
+    "by_inferred_algo": {},
+    "verified_operations": 0,
+    "by_verified_family": {},
+    "candidate_only": 0,
+    "by_candidate_family": {}
+  },
+  "chain_stats": {
+    "node_count": 0,
+    "edge_count": 0,
+    "source_count": 0,
+    "embedded_root_count": 0,
+    "sink_count": 0,
+    "symmetric_sink_count": 0,
+    "symmetric_sinks_without_rng_ancestor": 0,
+    "sinks_with_rng_ancestor": 0,
+    "sinks_without_rng_ancestor": 0,
+    "hardcoded_key_ratio": 0.0,
+    "max_chain_depth": 0,
+    "rng_to_keygen_path_count": 0,
+    "rng_to_keygen_total": 0,
+    "rng_to_keygen_truncated": false,
+    "noncrypto_keygen_sources": [],
+    "rng_to_keygen_paths_count": 0,
+    "sinks_count": 0,
+    "embedded_roots_count": 0
+  },
+  "loop_clusters_summary": {
+    "input_loops": 122,
+    "cluster_count": 71,
+    "compaction_ratio": 0.5819672131147541,
+    "largest_cluster": {
+      "cluster_id": "bd9ece66ad03",
+      "loop_count": 45,
+      "label": "unknown.utility"
+    },
+    "by_label_total_iters": {
+      "unknown.utility": 434,
+      "crypto.xor_stream": 121,
+      "fs.read_write_pair": 378,
+      "encoding.hex": 19,
+      "encoding.base64_pack": 10,
+      "crypto.aes_ttable": 98
+    },
+    "strict": false,
+    "unique_cluster_ids": 71
+  },
+  "behavior_profile_summary": {
+    "algorithms_detected_via_apis": [],
+    "stage1_dll_count": 30,
+    "stage2_rng_calls": 0,
+    "stage2_keygen_calls": 0,
+    "stage2_kdf_calls": 0,
+    "stage3_total_hot_loops": 122,
+    "stage3_crypto_label_loops": 13,
+    "stage3_crypto_call_loops": 0,
+    "stage3_io_loops": 0,
+    "stage4_sym_calls": 0,
+    "stage4_asym_calls": 0,
+    "stage4_memop_calls": 0,
+    "stage5_opens": 170924,
+    "stage5_writes": 52063,
+    "stage5_reads": 51529,
+    "stage5_deletes": 16498,
+    "stage5_moves": 392
+  },
+  "paper_metrics": {
+    "rng_observed": "no",
+    "material_observed": "no",
+    "key_candidate": "no",
+    "key_linked_use": "no",
+    "rng_linked_to_keygen": "no",
+    "key_detection": "no",
+    "target_key_match": "unassessed",
+    "file_recoverable": "unassessed",
+    "rc_with_write": "no",
+    "loop_recovery": "yes"
+  },
+  "coverage_notes": [
+    "partial_stream:io_events",
+    "no_crypto_events"
+  ],
+  "missing_inputs": [
+    "buffer_bytes",
+    "key_derivation_tags",
+    "io_file_paths"
+  ],
+  "evidence_tree": {
+    "rng_apis": {},
+    "keygen_apis": {},
+    "kdf_apis": {},
+    "hash_apis": {},
+    "key_import": {},
+    "key_export": {},
+    "sym_sinks": {},
+    "asym_sinks": {},
+    "by_kind": {},
+    "chain_src_apis": {},
+    "chain_embedded_root_apis": {},
+    "loops_categories": [
+      {
+        "cat": "fallback",
+        "clusters": 32,
+        "iters": 434,
+        "style": "other"
+      },
+      {
+        "cat": "file_io",
+        "clusters": 22,
+        "iters": 378,
+        "style": "file"
+      },
+      {
+        "cat": "crypto",
+        "clusters": 12,
+        "iters": 219,
+        "style": "cryptol"
+      },
+      {
+        "cat": "encoding",
+        "clusters": 5,
+        "iters": 29,
+        "style": "other"
+      }
+    ],
+    "files": {
+      "reads": 51529,
+      "writes": 52063,
+      "moves": 392,
+      "deletes": 16498
+    }
+  },
+  "generated_at": "2026-12-22T16:10:12+00:00",
+  "analysis_report_path": "../_analysis/proc_4572/_detail/analysis_report.json.zip"
+}

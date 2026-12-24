@@ -3,10 +3,43 @@
 All consume the dict produced by `schema.adapt(...)`. No external state."""
 from __future__ import annotations
 
+import html
 import re
 from collections import defaultdict
 
-from schema import CATEGORY_DESCRIPTIONS
+if __package__ and "." in __package__:
+    from ..analysis.common import algorithm_names
+else:
+    from analysis.common import algorithm_names
+
+if __package__:
+    from .schema import CATEGORY_DESCRIPTIONS, EXPORT_APIS
+else:
+    from schema import CATEGORY_DESCRIPTIONS, EXPORT_APIS
+
+
+def _ancestry(totals: dict) -> str:
+    count = totals.get("symmetric_sink_count")
+    if not count:
+        return "no eligible tags"
+    return f"{totals['symmetric_sinks_without_rng_ancestor']}/{count}"
+
+
+def _rsa_summary(view: dict) -> str:
+    signatures = view.get("byte_signatures") or {}
+    def count(field):
+        return sum(signatures.get(f"{kind}_rsa_blob_{field}_count", 0)
+                   for kind in ("cryptoapi", "bcrypt"))
+    return (f"public={count('public')}, private={count('private')}, "
+            f"private exports={count('private_exported')}")
+
+
+def _iteration_note(view: dict) -> str:
+    summary = view.get("loop_iterations") or {}
+    if not summary.get("captured"):
+        return "No loop counts available for the displayed process."
+    return (f"{summary['capture_only']}/{summary['captured']} loops have only a capture-time "
+            "count. These counts are lower bounds. Loop scores exclude iteration frequency.")
 
 
 def _humanize_evidence(s: str) -> str:
@@ -33,7 +66,6 @@ def _humanize_evidence(s: str) -> str:
                lambda m: _artifacts(m.group(1), ", ambiguous (needs disambiguation):"), s)
     s = re.sub(r"[Dd]ecisive artifacts=(\d+):",
                lambda m: _artifacts(m.group(1), ":"), s)
-    # collapse Python list-repr of quoted strings to a plain comma list
 
     def _delist(m):
         parts = re.findall(r"'([^']*)'", m.group(1))
@@ -68,6 +100,171 @@ def _fmt_bytes(b) -> str:
             return f"{val:.1f} {u}"
         val /= 1024
     return f"{val:.1f} GB"
+
+
+def _compact_loops(loop_ids: list[int]) -> str:
+    """Collapse repeats and runs. Keep long sparse lists in sample_view.json."""
+    ids = sorted(set(loop_ids))
+    if not ids:
+        return "—"
+    spans = []
+    start = 0
+    for end, value in enumerate(ids):
+        if end + 1 < len(ids) and ids[end + 1] == value + 1:
+            continue
+        first = ids[start]
+        spans.append(str(value) if first == value else f"{first}–{value}")
+        start = end + 1
+        if len(spans) == 6 and start < len(ids):
+            spans.append(f"+{len(ids) - start} more")
+            break
+    return ", ".join(spans)
+
+
+def _cell(text: str) -> str:
+    """Keep evidence on one row, even for labels containing Markdown delimiters."""
+    return html.escape(" ".join(text.split()), quote=False).replace("|", "&#124;")
+
+
+def _rng_count(view, field):
+    rng = view.get("rng") or {}
+    if field == "attempts":
+        value = rng.get(field, view["totals"].get("rng_calls"))
+    else:
+        value = None if rng.get("legacy") else rng.get(field)
+    return str(value) if value is not None else "unavailable"
+
+
+def _rng_rows(view: dict, *, by_api=False) -> list[str]:
+    rng = view.get("rng") or {}
+    rows = [
+        "| RNG observation | Count |",
+        "|---|---:|",
+        f"| API attempts | {_rng_count(view, 'attempts')} |",
+        f"| Failed calls / invalid lengths / remaining attempts without observed output | "
+        f"{_rng_count(view, 'failed_calls')} / {_rng_count(view, 'invalid_length_calls')} / "
+        f"{_rng_count(view, 'unobserved_calls')} |",
+        f"| Calls with observed output | {_rng_count(view, 'output_calls')} |",
+        f"| Confirmed status / unknown status | {_rng_count(view, 'confirmed')} / "
+        f"{_rng_count(view, 'status_unknown')} |",
+        f"| Direct bytes with known length | {_rng_count(view, 'direct_bytes')} |",
+        f"| Missing lengths / delegated calls | {_rng_count(view, 'missing_lengths')} / "
+        f"{_rng_count(view, 'delegated_calls')} |",
+        f"| Source pairs with key generation or derivation | {_rng_count(view, 'keygen_paths')} |",
+        "",
+    ]
+    if rng.get("legacy") or not rng:
+        rows += ["This older report lacks output measurements. API counts alone cannot establish output.", ""]
+        return rows
+    rows += ["Direct bytes exclude delegated calls. RC-05 records output for review. "
+             "It does not establish seed predictability, key use or file recovery.", ""]
+    if rng.get("unobserved_calls"):
+        rows += ["An attempt without a recorded output can reflect a capture gap or a size query.", ""]
+    if by_api and rng.get("by_api"):
+        rows += ["| RNG API | Attempts | Observed outputs | Failed | Invalid length | Other unobserved |",
+                 "|---|---:|---:|---:|---:|---:|"]
+        for api, calls in sorted(rng["by_api"].items()):
+            out = (rng.get("output_by_api") or {}).get(api, 0)
+            def value(key):
+                return rng[key].get(api, 0) if key in rng else "—"
+            rows.append(f"| `{_cell(api)}` | {calls} | {out} | {value('failed_by_api')} | "
+                        f"{value('invalid_length_by_api')} | {value('unobserved_by_api')} |")
+        rows.append("")
+    links = rng.get("links") or []
+    for link in links[:8]:
+        target = ", ".join(_cell(str(x)) for x in link["keygen_apis"]) or "key generation"
+        pid = _cell(str(link.get("process") or "displayed process"))
+        rows.append(f"- `{pid}`, session {link['session_index']} · "
+                    f"{_cell(str(link.get('rng_api') or 'RNG'))} → {target}")
+    if len(links) > 8:
+        rows.append(f"- {len(links) - 8} more links in `sample_view.json`.")
+    if links:
+        rows.append("")
+    elif rng.get("output_calls") and not rng.get("keygen_paths"):
+        rows += ["No link to key generation was observed.", ""]
+    return rows
+
+
+def _case_label(case: dict) -> str:
+    label = f"`{case['case_id']}`"
+    if case["case_id"] == "RC-05" and case.get("name") != "observed_rng_output":
+        label += " (legacy definition)"
+    if case.get("processes"):
+        label += " (" + ", ".join(_cell(str(p)) for p in case["processes"]) + ")"
+    return label
+
+
+def _encryption_note(view: dict) -> str:
+    if __package__ and "." in __package__:
+        from ..analysis.cross_axis.correlation import ENCRYPT_APIS
+    else:
+        from analysis.cross_axis.correlation import ENCRYPT_APIS
+    seen = [f"`{_cell(api)}`={n}" for api, n in sorted(view["api_counts"].items())
+            if n and api in ENCRYPT_APIS]
+    counts = " (" + ", ".join(seen) + ")" if seen else ""
+    return (f"Encryption API attempts across API layers **{view['encryption_api_attempts']}**{counts}. "
+            "One operation can trigger multiple calls. An attempt does not establish success.")
+
+
+def finding_table(view: dict) -> list[str]:
+    """Shared presentation for the report index and all three dossiers."""
+
+    rows = []
+    findings = view["cryptographic_findings"]
+    if view.get("identified_algorithms"):
+        rows += ["**Identified algorithms**  " +
+                 _cell(", ".join(view["identified_algorithms"])), ""]
+    if view.get("code_only_ciphers"):
+        rows += ["**Implementation only, execution unverified**  " +
+                 _cell(", ".join(view["code_only_ciphers"])), ""]
+    if findings:
+        rows += [
+            "| Algorithm | Kind | Status | Evidence | Loop IDs | Key IDs |",
+            "|---|---|---|---|---|---|",
+        ]
+        for item in findings:
+            evidence = "<br/>".join(_cell(s) for s in dict.fromkeys(item["evidence"]))
+            if item.get("structural_only"):
+                evidence += "<br/>Structure only. Operation unverified."
+            if item.get("parameter_note"):
+                evidence += "<br/>" + _cell(item["parameter_note"])
+            if item.get("table_basis"):
+                evidence += "<br/>Table contents unverified. Basis — " + _cell(item["table_basis"])
+            for detail in algorithm_names.describe(item):
+                evidence += "<br/>Designation — " + _cell(detail)
+            for detail in item.get("candidate_sites", {}):
+                evidence += "<br/>Candidate only — " + _cell(detail)
+            for detail in item.get("variant_hints", ()):
+                evidence += "<br/>Possible variant (candidate only) — " + _cell(detail)
+            keys = ", ".join(dict.fromkeys(item["key_refs"]))
+            title = item["algorithm"]
+            if item.get("process"):
+                title += " (" + item["process"] + ")"
+            cells = (_cell(title), _cell(item["kind"]), _cell(item["status"]),
+                     evidence or "—", _compact_loops(item["loop_ids"]), _cell(keys) or "—")
+            rows.append("| " + " | ".join(cells) + " |")
+    else:
+        rows.append("No cryptographic findings were recorded.")
+    if view.get("key_references"):
+        rows += ["", "| ID | Origin | Bytes | Relation |", "|---|---|---:|---|"]
+        for key in view["key_references"]:
+            relation = key.get("reason") or key["relation"]
+            if key.get("variant_names"):
+                relation += " · " + ", ".join(key["variant_names"])
+            if check := key.get("operation_check"):
+                relation += (f" · {check['family']} {check['pattern']}, "
+                             f"{check['matched']} matching block transitions")
+            if key.get("tagged_uses"):
+                relation += " · observed use " + ", ".join(key["tagged_uses"])
+            if key.get("family_candidates"):
+                relation += " · compatible sizes only (" + ", ".join(key["family_candidates"]) + ")"
+            rows.append(f"| {key['ref']} | {_cell(key['source'])} | {key['length']} | {_cell(relation)} |")
+    unassigned = ", ".join(dict.fromkeys(view["unassigned_key_refs"]))
+    rows += ["", f"**Unassigned key IDs**  {_cell(unassigned) or '—'}"]
+    if unassigned or any(item["key_refs"] for item in findings):
+        rows += ["", "Key IDs refer to observations in this trace. A link alone does not "
+                 "establish which files a key encrypted."]
+    return rows
 
 
 def _flatten_subgraphs(lines: list[str]) -> list[str]:
@@ -123,20 +320,16 @@ def _flatten_subgraphs(lines: list[str]) -> list[str]:
 
 def _render_stage10_defective(view: dict, eq: str, loops_total: int,
                               rng_total: int, sym_total: int,
-                              cipher: str, rec: dict, passed: list,
+                              rec: dict, passed: list,
                               total_clusters: int) -> list[str]:
-    """Compact 3-node warning diagram for defective samples (NO_PAYLOAD_RUN /
-    pin_attach_failed / sample_traced_but_did_not_encrypt). Matches the
-    legacy `_flow_reconstructor.py` format for defective traces."""
+    """Show the limited evidence for a missing or empty capture."""
     totals = view["totals"]
     return [
         "",
         "## Stage 10 — Integrated Flow Diagram (Mermaid)",
         "",
-        "> **Pin trace incomplete** — this sample is in the *defective* bucket "
-        f"(`execution_quality = {eq}`). The diagram below shows only what the "
-        "partial trace captured; API counters may underrepresent the sample's "
-        "actual behaviour. No flow reconstruction is claimed for this sample.",
+        f"> **Limited trace evidence** (`execution_quality = {eq}`). "
+        "No execution outcome can be inferred from these counts.",
         "",
         "```mermaid",
         "flowchart TB",
@@ -144,54 +337,46 @@ def _render_stage10_defective(view: dict, eq: str, loops_total: int,
         " classDef trace fill:#f5f5f5,stroke:#707070,stroke-width:1px,color:#404040",
         " classDef tier fill:#fff,stroke:#202020,stroke-width:2px,color:#000,font-weight:bold",
         "",
-        f' W1[" trace incomplete<br/>execution_quality = {eq}<br/>'
-        'Pin attach: failed / partial"]:::warn',
+        f' W1["Limited evidence<br/>execution_quality = {eq}"]:::warn',
         f' T1["Captured (best-effort):<br/>'
         f'writes={totals["writes"]:,} · reads={totals["reads"]:,}<br/>'
-        f'RNG={rng_total:,} · sym_encrypt={sym_total:,}<br/>'
+        f'RNG attempts={rng_total:,} · encryption attempts={sym_total:,}<br/>'
         f'hot loops={loops_total} · clusters={total_clusters}"]:::trace',
         f' T2["Tier: {rec["tier"]}<br/>'
-        f'primary_cipher: {cipher}<br/>'
-        f'strict cases: {len(passed)}/{rec["total_cases"]} passed<br/>'
-        f'VALIDATED: {rec["validated"]}"]:::tier',
+        f'Cryptographic findings: {len(view["cryptographic_findings"])}<br/>'
+        f'RC matches: {len(passed)}/{rec["total_cases"]}<br/>'
+        f'File validation: {rec["validation_status"]}"]:::tier',
         " W1 --> T1",
         " T1 --> T2",
         "```",
         "",
         "---",
-        "_For defective samples, see `report.md` § Recovery Verdict for the "
-        "partial trace's contents. No claim of full flow reconstruction is "
-        "made for samples flagged `pin_attach_failed` or `no_payload_run`._",
+        "_The report lists only retained observations._",
         "",
     ]
 
 
 def _sanitize_mermaid_text(s: str) -> str:
-    # extend sanitization for Mermaid label-breaking chars
-    # (brackets, parens, angle brackets, backticks) so demangled C++ symbols
-    # and decorated API names like '__chkstk@8' do not break node literals.
+    # Escape punctuation in symbols used as Mermaid labels.
     return (s.replace('"', "'")
              .replace("\n", " ")
              .replace("|", "/")
              .replace("[", "(")
              .replace("]", ")")
-             .replace("<", "<")
-             .replace(">", ">")
              .replace("`", "'"))
 
 
-def _render_stage10_graph(view: dict, dll_roles: dict, loops_total: int,
-                          loops_crypto: int, total_clusters: int,
-                          rng_total: int, sym_total: int, cipher: str,
-                          rec: dict, eq: str, passed: list) -> list[str]:
+def _render_stage10_graph(view: dict, loops_total: int, total_clusters: int,
+                          rng_total: int, sym_total: int, rec: dict,
+                          eq: str, passed: list) -> list[str]:
     """Evidence-driven Stage 10. The tree is built from what the trace actually
     captured — only fired APIs, only non-empty loop categories, only matched
     rule labels become nodes. Sample-specific by construction."""
-    totals = view["totals"]
+    totals = view.get("detail_totals", view["totals"])
 
-    if eq in ("pin_attach_failed", "no_payload_run", "sample_traced_but_did_not_encrypt"):
+    if eq in ("pin_attach_failed", "no_activity_observed"):
         return _render_stage10_defective(view, eq, loops_total, rng_total,
-                                         sym_total, cipher, rec, passed,
+                                         sym_total, rec, passed,
                                          total_clusters)
 
     ev = view.get("evidence_tree") or {}
@@ -206,7 +391,9 @@ def _render_stage10_graph(view: dict, dll_roles: dict, loops_total: int,
     chain_src = ev.get("chain_src_apis", {}) or {}
     embedded_roots = ev.get("chain_embedded_root_apis", {}) or {}
     loop_cats = ev.get("loops_categories", []) or []
-    inline_cipher_label = ev.get("inline_cipher")
+    detail = view.get("detail_process")
+    loop_findings = [item for item in view["cryptographic_findings"]
+                     if item["loop_ids"] and (not detail or item.get("process") == detail)]
     files = ev.get("files", {}) or {}
     by_kind = ev.get("by_kind", {}) or {}
 
@@ -214,10 +401,8 @@ def _render_stage10_graph(view: dict, dll_roles: dict, loops_total: int,
         "",
         "## Stage 10 — Integrated Flow Diagram (Mermaid)",
         "",
-        "Per-sample evidence tree — every node corresponds to a rule that fired "
-        "or an API that was actually called in this trace. APIs that were "
-        "hooked but never invoked are omitted; loop categories with 0 clusters "
-        "are omitted; file ops with 0 events are omitted.",
+        "Selected observations for the displayed process. Dotted lines group observations. "
+        "Solid arrows indicate recorded RNG paths to key generation.",
         "",
     ]
     out.append("```mermaid")
@@ -235,20 +420,19 @@ def _render_stage10_graph(view: dict, dll_roles: dict, loops_total: int,
         "",
     ]
 
-    rng_nodes: list[str] = []
+    rng_nodes = {}
     if rng_apis:
-        out.append(' subgraph SRC ["Key Sources (observed)"]')
+        out.append(' subgraph SRC ["RNG attempts"]')
         for i, (api, calls) in enumerate(sorted(rng_apis.items(), key=lambda x: -x[1])[:6], 1):
             nid = f"R{i}"
             tag_ct = chain_src.get(api, 0)
             tag_suffix = f"<br/>chain tags={tag_ct}" if tag_ct else ""
             out.append(f' {nid}["{_sanitize_mermaid_text(api)}<br/>'
                        f'{calls:,} calls{tag_suffix}"]:::root')
-            rng_nodes.append(nid)
+            rng_nodes[api] = nid
         out.append(" end")
         out.append("")
 
-    kdf_nodes: list[tuple[str, str]] = []
     has_keygen = bool(keygen_apis) or by_kind.get("keygen", 0) > 0
     has_kdf_kind = bool(kdf_apis) or bool(hash_apis) or by_kind.get("kdf", 0) > 0 or by_kind.get("hash", 0) > 0
     has_import = bool(key_import) or by_kind.get("key_import", 0) > 0
@@ -259,7 +443,6 @@ def _render_stage10_graph(view: dict, dll_roles: dict, loops_total: int,
             apis_str = "<br/>".join(f"{_sanitize_mermaid_text(a)} ({c:,})" for a, c in top_keygen)
             out.append(f' K1["keygen kind<br/>{by_kind.get("keygen", 0):,} events<br/>'
                        f'{apis_str or "—"}"]:::kdf')
-            kdf_nodes.append(("K1", "keygen"))
         if has_kdf_kind:
             top_kdf = sorted(list(kdf_apis.items()) + list(hash_apis.items()),
                               key=lambda x: -x[1])[:3]
@@ -267,25 +450,21 @@ def _render_stage10_graph(view: dict, dll_roles: dict, loops_total: int,
             kdf_events = by_kind.get("kdf", 0) + by_kind.get("hash", 0)
             out.append(f' K2["kdf/hash kinds<br/>{kdf_events:,} events<br/>'
                        f'{apis_str or "—"}"]:::kdf')
-            kdf_nodes.append(("K2", "kdf"))
         if has_import:
             top_imp = sorted(key_import.items(), key=lambda x: -x[1])[:2]
             apis_str = "<br/>".join(f"{_sanitize_mermaid_text(a)} ({c:,})" for a, c in top_imp)
             out.append(f' K3["key import<br/>{by_kind.get("key_import", 0):,} events<br/>'
                        f'{apis_str or "—"}"]:::kdf')
-            kdf_nodes.append(("K3", "import"))
         out.append(" end")
         out.append("")
 
     out.append(' subgraph INV ["Key Inventory (chain summary)"]')
     out.append(f' I1["depth={view["key_chain_depth"]}<br/>'
-               f'sym_keys={totals["sym_keys_unique"]} unique<br/>'
+               f'distinct buffers={totals["sym_keys_unique"]}<br/>'
                f'asym_blobs={totals["asym_blobs"]}"]:::kdf')
     if embedded_roots:
-        # Use the canonical total (matches Stage 4's embedded_root_count); the
-        # per-API dict is only the API-attributed subset, so its sum can be
-        # smaller. Showing that subset sum here read as a contradictory count.
-        ert = view["totals"].get("embedded_root_count", sum(embedded_roots.values()))
+        # The total includes roots without API attribution.
+        ert = totals.get("embedded_root_count", sum(embedded_roots.values()))
         top_er = sorted(embedded_roots.items(), key=lambda x: -x[1])[:2]
         er_str = ", ".join(f"{_sanitize_mermaid_text(a)}={c}" for a, c in top_er)
         out.append(f' I2["embedded_roots: {ert}<br/>'
@@ -293,12 +472,8 @@ def _render_stage10_graph(view: dict, dll_roles: dict, loops_total: int,
     out.append(" end")
     out.append("")
 
-    loop_node_ids: list[tuple[str, str, str]] = []
     if loop_cats:
         out.append(' subgraph LOOPS ["Hot Loop Categories (rule-matched)"]')
-        anti_node = None
-        crypto_node = None
-        fs_node = None
         for i, lc in enumerate(loop_cats[:6], 1):
             cat = lc["cat"]
             style = lc["style"]
@@ -306,32 +481,20 @@ def _render_stage10_graph(view: dict, dll_roles: dict, loops_total: int,
                      else ("LF" if style == "file" else "LO"))
             nid = f"{prefix}{i}"
             out.append(f' {nid}["{_sanitize_mermaid_text(cat)}<br/>'
-                       f'{lc["clusters"]} clusters · {lc["iters"]:,} iters"]:::{style}')
-            loop_node_ids.append((nid, cat, style))
-            if style == "cryptol" and crypto_node is None:
-                crypto_node = nid
-            if style == "antil" and anti_node is None:
-                anti_node = nid
-            if style == "file" and fs_node is None:
-                fs_node = nid
+                       f'{lc["clusters"]} clusters · {lc["iters"]:,} observed iters"]:::{style}')
         out.append(" end")
         out.append("")
-    else:
-        crypto_node = anti_node = fs_node = None
 
-    rule_nodes: list[str] = []
-    if inline_cipher_label:
-        out.append(' subgraph RULES ["Rule Matches"]')
-        out.append(f' RX1["inline cipher rule<br/>'
-                   f'{_sanitize_mermaid_text(inline_cipher_label)}<br/>'
-                   f'(loop-pattern match)"]:::rule')
-        rule_nodes.append("RX1")
+    if loop_findings:
+        out.append(' subgraph RULES ["Loop findings"]')
+        for i, item in enumerate(loop_findings, 1):
+            nid = f"RX{i}"
+            algorithm = _sanitize_mermaid_text(item["algorithm"])
+            out.append(f' {nid}["{algorithm}<br/>{item["status"]}"]:::rule')
         out.append(" end")
         out.append("")
 
     sink_nodes: list[str] = []
-    # defensive .get() on totals so a missing schema field
-    # does not KeyError; sink_count missing is treated as 0.
     have_sinks = sym_sinks or asym_sinks or key_export or (totals.get("sink_count", 0) or 0) > 0
     if have_sinks:
         out.append(' subgraph SINK ["Encryption Sinks (observed)"]')
@@ -356,93 +519,109 @@ def _render_stage10_graph(view: dict, dll_roles: dict, loops_total: int,
         out.append(" end")
         out.append("")
 
-    file_node_ids: list[tuple[str, str]] = []
     if files:
         out.append(' subgraph FILES ["File-System Effects (observed)"]')
         labels = {"reads": "Read", "writes": "Write", "moves": "Rename", "deletes": "Delete"}
-        # sort items for deterministic diagram output across runs
         for i, (op, ct) in enumerate(sorted(files.items()), 1):
             nid = f"F{i}"
             out.append(f' {nid}["{labels.get(op, op)}<br/>{ct:,} calls"]:::file')
-            file_node_ids.append((nid, op))
         out.append(" end")
         out.append("")
 
-    edges = []
-    if kdf_nodes:
-        target = kdf_nodes[0][0]
-        for rn in rng_nodes:
-            edges.append(f" {rn} -- entropy --> {target}")
-        for i in range(len(kdf_nodes) - 1):
-            edges.append(f" {kdf_nodes[i][0]} -- chains --> {kdf_nodes[i+1][0]}")
-        edges.append(f" {kdf_nodes[-1][0]} -- builds --> I1")
-    else:
-        for rn in rng_nodes:
-            edges.append(f" {rn} -.-> I1")
-    if embedded_roots:
-        edges.append(" I1 -. RC-04 .-> I2")
-
-    if crypto_node:
-        edges.append(f" I1 -- key bytes --> {crypto_node}")
-        for rid in rule_nodes:
-            edges.append(f" {crypto_node} -- matches rule --> {rid}")
-    elif rule_nodes:
-        edges.append(f" I1 -.-> {rule_nodes[0]}")
-    elif loop_node_ids:
-        edges.append(f" I1 -. no crypto loop .-> {loop_node_ids[0][0]}")
-
-    if sink_nodes:
-        for rid in rule_nodes:
-            edges.append(f" {rid} -- inline crypto --> ST")
-        if crypto_node and not rule_nodes:
-            edges.append(f" {crypto_node} -- inline crypto --> ST")
-        for sn in sink_nodes:
-            if sn != "ST":
-                edges.append(f" {sn} --> ST")
-
-    if file_node_ids:
-        write_node = next((n for n, op in file_node_ids if op == "writes"), None)
-        if write_node and sink_nodes:
-            edges.append(f" ST -- ciphertext --> {write_node}")
-        if fs_node:
-            for fnid, _op in file_node_ids:
-                edges.append(f" {fs_node} -. fs walk .-> {fnid}")
-
-    if anti_node and sink_nodes:
-        edges.append(f" {anti_node} -. defensive .-> ST")
-
-    # GitHub Mermaid (dagre) fails to place labels on cross-subgraph edges
-    # ("Could not find a suitable point for the given distance") -> emit unlabeled edges.
-    import re as _re
-    edges = [_re.sub(r' -\. .*? \.-> ', ' -.-> ', _re.sub(r' -- .*? --> ', ' --> ', e))
-             for e in edges]
-    out.extend(edges)
+    rng = view.get("rng") or {}
+    if not rng.get("legacy"):
+        edges = set()
+        for link in rng.get("links") or ():
+            node = rng_nodes.get(link["rng_api"])
+            if not node or (detail and link.get("process") != detail):
+                continue
+            targets = set(link.get("keygen_apis") or ())
+            kinds = link.get("target_kinds") or ()
+            if has_keygen and ("keygen" in kinds or not kinds and targets.intersection(keygen_apis)):
+                edges.add((node, "K1"))
+            if has_kdf_kind and ("kdf" in kinds or not kinds and targets.intersection(kdf_apis)):
+                edges.add((node, "K2"))
+        for node, target in sorted(edges):
+            out.append(f" {node} --> {target}")
     out.append("")
     out.append(
-        f' T1["Tier: {rec["tier"]}<br/>'
-        f'primary cipher: {cipher}<br/>'
-        f'strict cases: {len(passed)}/{rec["total_cases"]} passed<br/>'
-        f'VALIDATED: {rec["validated"]}"]:::tier'
+        f' T1["Trace tier: {rec["tier"]}<br/>'
+        f'Cryptographic findings: {len(view["cryptographic_findings"])}<br/>'
+        f'RC matches: {len(passed)}/{rec["total_cases"]}<br/>'
+        f'File validation: {rec["validation_status"]}"]:::tier'
     )
-    anchor = "ST" if sink_nodes else ("I1")
-    out.append(f" {anchor} --> T1")
     out.append("```")
     out.append("")
     out.append("---")
     out.append(
-        "_Tree structure is built per-sample from the observed key/data-flow "
-        "chain, the crypto API/kind tallies, the file-operation counts, and "
-        "the loop-pattern rule that matched. Nodes that do not appear here "
-        "were never observed in this trace._"
+        "_The tier summarizes the trace. The diagram does not establish which key or cipher changed a file._"
     )
     out.append("")
     return _flatten_subgraphs(out)
-    # cleanup: 190 lines of unreachable legacy
-    # fixed-template chain-graph code removed. The dynamic per-sample tree
-    # build above is the production path; the static fall-back template was
-    # never wired into any caller after the chain_graph refactor. Reference
-    # copy preserved in git history. If a static
-    # template is ever needed again, restore from there.
+
+def _process_scope(view: dict) -> list[str]:
+    rows = view.get("process_counts")
+    notes = []
+    if rows:
+        notes.append(
+            f"> Totals cover {len(rows)} processes. Each RC counts once if one process meets all conditions. "
+            f"Graph, residue and detailed loop examples refer to `{view['detail_process']}`. "
+            "Symmetric candidate values count once per trace. Sink counts sum process-local tags.")
+    totals = view["totals"]
+    incomplete, invalid = totals.get("incomplete_snapshots", 0), totals.get("invalid_snapshots", 0)
+    if incomplete or invalid:
+        notes.append(f"> **Excluded snapshots** {incomplete} failed or partial writes and {invalid} invalid records.")
+    for item in view.get("partial_inputs") or ():
+        streams = []
+        for stream, status in item["streams"].items():
+            issues = [f"{k}={status[k]}" for k in ("malformed_rows", "non_object_rows",
+                      "invalid_utf8_rows", "truncated_rows", "unread_chunks", "rows_dropped")
+                      if status.get(k)]
+            streams.append(_cell(stream) + (" (" + ", ".join(issues) + ")" if issues else ""))
+        label = "Partial input" if any(s.get("partial") for s in item["streams"].values()) else "Input limit reached"
+        pid = _cell(str(item.get("process") or "displayed process"))
+        notes.append(f"> **{label}** `{pid}` · {', '.join(streams)}. Observed counts may be incomplete.")
+    rec = view["recovery"]
+    if any(c.get("case_id") == "RC-05" and c.get("name") != "observed_rng_output"
+           for c in rec["passed_cases"] + rec.get("failed_cases", [])):
+        notes.append("> **Legacy RC-05** This saved result uses an older predicate. "
+                     "Its outcome cannot be compared directly with the RNG output criterion.")
+    hints = view.get("unverified_hints", {})
+    if any(hints.values()):
+        notes.append(
+            f"> Unverified structures ({hints['structure_hint_count']}) and possible wrapping inputs "
+            f"({hints['wrapping_hint_count']}) do not qualify as key evidence on their own.")
+    return ["", *notes, ""] if notes else []
+
+
+def _key_metrics_table(view: dict) -> list[str]:
+    pm = view["paper_metrics"]
+    return [
+        "| Observation | Result |",
+        "|---|---|",
+        f"| RNG calls with observed output | {_rng_count(view, 'output_calls')} |",
+        f"| Cipher operation evidence | {', '.join(view.get('operation_ciphers', [])) or '—'} |",
+        f"| Key material or setup only | {', '.join(view.get('material_only_ciphers', [])) or '—'} |",
+        f"| Buffer material observed | {pm['material_observed']} |",
+        f"| Symmetric key candidate | {pm['key_candidate']} |",
+        f"| Candidate linked to cipher use by tag | {pm['key_linked_use']} |",
+        f"| Target key match | {pm['target_key_match']} |",
+        "",
+        "A complete candidate may serve an auxiliary operation. A target match requires "
+        "an independent reference key for the evaluated path.",
+        "",
+    ]
+
+
+def _scored_loops_table(loops) -> list[str]:
+    rows = ["| score | label | observed iters | header IP | cluster id |",
+            "|---:|---|---:|---|---|"]
+    for loop in loops:
+        header = loop.get("header") or ""
+        cluster = loop.get("cluster_id") or ""
+        rows.append(f"| {loop['score']} | `{loop['label']}` | {loop['iters']} | `{header}` | `{cluster}` |")
+    return rows
+
 
 def write_flow_report(view: dict) -> str:
     """Stage 1..10 narrative — matches `_flow_reconstructor.py` format."""
@@ -451,14 +630,12 @@ def write_flow_report(view: dict) -> str:
     sid = view["session_id"]
     eq = view["execution_quality"]
     rec = view["recovery"]
-    cipher = view["primary_cipher"]
-    cipher_conf = view["primary_cipher_confidence"]
 
     out += [
         f"# Ransomware Flow Reconstruction — `{sid}`",
+        *_process_scope(view),
         f"> Generated by the Ransack report generator on {view['generated_at']}. "
-        "Single-page integrated view of the ransomware's full encryption flow, "
-        "reconstructed from Ransack pipeline outputs.",
+        "The report summarizes retained observations.",
         f"> **session**: `{sid}` • **family tag**: `{fam}`",
         "",
         "---",
@@ -470,15 +647,17 @@ def write_flow_report(view: dict) -> str:
         f"| execution_quality | **{eq}** |",
         f"| recovery tier | **{rec['tier']}** "
         f"({rec['passed_count']}/{rec['total_cases']} RC cases matched) |",
-        f"| `NO_PAYLOAD_RUN` flag | `{rec['tier'] == 'NO_PAYLOAD_RUN'}` |",
-        f"| `VALIDATED` flag | `{rec['validated']}` "
-        "_(only engaged after offline ≥50% byte-level round-trip — paper §III)_ |",
-        f"| primary cipher | **{cipher}** (confidence {cipher_conf}) |",
-        f"| key_chain_depth | {view['key_chain_depth']} |",
+        f"| Encryption API attempts | {view['encryption_api_attempts']} |",
+        f"| File validation | {rec['validation_status']} |",
+        f"| Maximum key graph depth | {view['key_chain_depth']} |",
         f"| runtime (s) | {_fmt_num(view.get('runtime_sec'))} "
         f"_({_RUNTIME_SRC.get(view.get('runtime_source') or 'none', view.get('runtime_source'))})_ |",
         f"| peak working set | {_fmt_bytes(view.get('peak_wss'))} |",
         f"| PIN attach failed | `{view.get('pin_attach_failed', False)}` |",
+        "",
+        "### Cryptographic findings",
+        "",
+        *finding_table(view),
         "",
         "## Stage 2 — Initialization",
         "DLL category breakdown:",
@@ -492,58 +671,47 @@ def write_flow_report(view: dict) -> str:
         out.append("- *(no DLLs categorised)*")
 
     api = view["api_counts"]
+    graph = view.get("detail_totals", view["totals"])
     rng_total = view["totals"]["rng_calls"]
-    sym_total = view["totals"]["sym_encrypt_calls"]
-    out += [
-        "",
-        "## Stage 3 — Key Root: RNG Sources",
-        f"Total RNG calls: **{rng_total}**. Hooked APIs observed:",
-        "",
-        "| RNG API | count |",
-        "|---|---:|",
-    ]
-    for k in ("BCryptGenRandom", "SystemFunction036", "ProcessPrng",
-              "CryptGenRandom", "RtlGenRandom"):
-        if api.get(k, 0) > 0:
-            out.append(f"| `{k}` | {api[k]} |")
-    if rng_total == 0:
-        out.append("| *(none observed)* | 0 |")
+    sym_total = view["encryption_api_attempts"]
+    out += ["", "## Stage 3 — RNG observations", "", *_rng_rows(view, by_api=True)]
 
     out += [
         "",
-        "## Stage 4 — Key Derivation Chain",
-        # defensive .get() guards so partial/deprecated schemas
-        # (e.g. NO_PAYLOAD_RUN where ratio is undefined) do not raise KeyError/TypeError.
-        f"Embedded roots + sinks: **{view['totals'].get('embedded_root_count', 0) + view['totals'].get('sink_count', 0)}** "
-        f"(embedded_roots={view['totals'].get('embedded_root_count', 0)}, "
-        f"sinks={view['totals'].get('sink_count', 0)}). "
-        f"`key_chain_depth = {view['key_chain_depth']}` (max nested KDF chain seen). "
-        f"`hardcoded_key_ratio = {(view['totals'].get('hardcoded_key_ratio') or 0.0):.2f}` "
-        "(fraction of sinks without an RNG ancestor — RC-04 indicator).",
+        "## Stage 4 — Key graph",
+        f"Maximum graph depth **{view['key_chain_depth']}** across all edge types. "
+        f"The graph has {graph.get('embedded_root_count', 0)} embedded roots "
+        f"and {graph.get('sink_count', 0)} sinks. "
+        f"Symmetric sinks without observed RNG ancestry "
+        f"{_ancestry(graph)} (RC-04).",
         "",
         "## Stage 5 — Symmetric Key Inventory",
-        f"Unique symmetric keys: **{view['totals']['sym_keys_unique']}**. "
+        "",
+        *_key_metrics_table(view),
+        f"Distinct buffers in the symmetric inventory: **{view['totals']['sym_keys_unique']}**. "
         f"Asymmetric key blobs: **{view['totals']['asym_blobs']}**.",
         "",
     ]
 
     loops_total = view["totals"]["loops_total"]
-    loops_crypto = view["totals"]["loops_crypto"]
+    loops_crypto = view["totals"]["loops_crypto_all"]
     by_cat = view["loop_by_category"]
     by_label = view["loop_by_label"]
     total_clusters = sum(c["clusters"] for c in by_cat.values())
     distinct_labels = len(by_label)
     out += [
         "## Stage 6 — Loop Inventory (full ransomware behavior flow)",
+        _iteration_note(view),
+        "",
         f"Total hot loops: **{loops_total}**, crypto-classified: **{loops_crypto}**.",
         f"Loop compaction: **{total_clusters} clusters** across **{distinct_labels} distinct behavior labels**.",
         "",
         "### 6.1 Behavior distribution by category (full-flow reconstruction)",
         "",
-        "| Category | Clusters | Iter weight | Meaning |",
+        "| Category | Clusters | Observed iterations | Meaning |",
         "|---|---:|---:|---|",
     ]
-    cats_sorted = sorted(by_cat.items(), key=lambda x: -x[1]["iters"])
+    cats_sorted = sorted(by_cat.items(), key=lambda x: (-x[1]["clusters"], x[0]))
     for cat, info in cats_sorted:
         meaning = CATEGORY_DESCRIPTIONS.get(cat, "—")
         out.append(f"| `{cat}` | {info['clusters']} | {info['iters']} | {meaning} |")
@@ -554,55 +722,42 @@ def write_flow_report(view: dict) -> str:
         cat_to_labels[info["category"]].append((lab, info))
     for cat, _ in cats_sorted:
         meaning = CATEGORY_DESCRIPTIONS.get(cat, "—")
-        labels = sorted(cat_to_labels.get(cat, []), key=lambda x: -x[1]["iters"])
+        labels = sorted(cat_to_labels.get(cat, []), key=lambda x: (-x[1]["clusters"], x[0]))
         out += [
             f"#### `{cat}` — {meaning}",
             "",
-            "| label | clusters | iters |",
+            "| label | clusters | observed iters |",
             "|---|---:|---:|",
         ]
         for lab, info in labels[:10]:
             out.append(f"| `{lab}` | {info['clusters']} | {info['iters']} |")
         out.append("")
 
-    out += ["### 6.3 Top 10 scored loops (algorithm identification candidates)", "",
-            "| score | label | iters | header IP | cluster id |",
-            "|---:|---|---:|---|---|"]
-    for lp in view["top_scored_loops"]:
-        hdr = lp.get("header") or ""
-        cid = lp.get("cluster_id") or ""
-        out.append(f"| {lp['score']} | `{lp['label']}` | {lp['iters']} | `{hdr}` | `{cid}` |")
+    out += ["### 6.3 Top 10 scored loops (algorithm identification candidates)", ""]
+    out += _scored_loops_table(view["top_scored_loops"])
 
     out += [
         "",
         "## Stage 7 — Encryption Sink Events",
-        f"The key/data-flow chain records **{view['totals']['sink_count']}** sink events. "
-        f"Direct API calls hooked: `BCryptEncrypt`={api.get('BCryptEncrypt', 0)}, "
-        f"`CryptEncrypt`={api.get('CryptEncrypt', 0)}, "
-        f"`BCryptExportKey`={api.get('BCryptExportKey', 0)}, "
-        f"`CryptExportKey`={api.get('CryptExportKey', 0)}.",
+        _encryption_note(view),
         "",
-        "## Stage 8 — File-System Operations",
-        "| operation | count |",
+        "Key export API attempts · " + ", ".join(f"`{name}`={api.get(name, 0)}" for name in EXPORT_APIS),
+        "",
+        "## Stage 8 — File API observations",
+        "| API category | observed calls |",
         "|---|---:|",
         f"| writes | {view['totals']['writes']} |",
         f"| reads | {view['totals']['reads']} |",
         f"| renames | {view['totals']['moves']} |",
         f"| deletes | {view['totals']['deletes']} |",
         "",
-        "## Stage 9 — Recovery Feasibility (paper §III)",
+        "## Stage 9 — Recovery evidence",
         f"- **Tier**: `{rec['tier']}` · "
-        f"`NO_PAYLOAD_RUN`={rec['tier'] == 'NO_PAYLOAD_RUN'} · "
-        f"`VALIDATED`={rec['validated']}",
-        f"- **Strict cases passed**: {rec['passed_count']}/{rec['total_cases']}",
+        f"File validation `{rec['validation_status']}`",
+        f"- **RC matches** {rec['passed_count']}/{rec['total_cases']}",
     ]
-    # defensive .get() to survive NO_PAYLOAD_RUN short-circuit
-    # where schema.adapt may omit passed_cases.
     passed = rec.get("passed_cases") or []
-    if passed:
-        out.append(f"- **Strict cases fired**: {', '.join('`'+(c['case_id'] or '')+'`' for c in passed)}")
-    else:
-        out.append("- **Strict cases fired**: (none)")
+    out.append("- **Matched cases** " + (", ".join(map(_case_label, passed)) or "(none)"))
     out.append(
         f"- **Memory residue**: class={view['residue']['class']}, "
         f"matches={view['residue']['total_matches']}, "
@@ -610,9 +765,8 @@ def write_flow_report(view: dict) -> str:
         f"snapshots_scanned={view['residue']['snapshots_scanned']}"
     )
 
-    out += _render_stage10_graph(view, dll_roles, loops_total, loops_crypto,
-                                 total_clusters, rng_total, sym_total,
-                                 cipher, rec, eq, passed)
+    out += _render_stage10_graph(view, loops_total, total_clusters, rng_total,
+                                 sym_total, rec, eq, passed)
     return "\n".join(out)
 
 
@@ -625,8 +779,7 @@ RC_LITERATURE = {
               "Suiche, M. — WannaCry: Decrypting files (2017); Guinet, A. — wannakey (2017)"),
     "RC-04": ("untraced_symmetric_key_root", 0.95, "untraced_root_replay",
               "Bajpai & Enbody — Empirical Study of Key (2020); Securelist — CryptoLocker (2014)"),
-    "RC-05": ("weak_predictable_rng_seed", 0.70, "rng_seed_replay",
-              "AVAST Decoded — Bart ransomware decryptor (2016); Hasherezade — Petya v1 Salsa20 (2016)"),
+    "RC-05": ("observed_rng_output", "—", "Review RNG output", "Recorded RNG output events"),
     "RC-06": ("decisive_cipher_artifact_captured", 0.65, "concrete_artifact_to_cipher_id",
               "Wheeler & Needham — TEA (1994); Halderman et al. — Lest We Remember (2008)"),
     "RC-07": ("captured_symmetric_session_keys", 0.95, "sym_brute_correlation",
@@ -647,12 +800,10 @@ def write_paper_report(view: dict) -> str:
 
     out += [
         f"# Paper Evidence: `{fam}` / `{sid}`",
+        *_process_scope(view),
         "",
         f"> Generated by the Ransack report generator on {view['generated_at']}. "
-        "Built on top of Intel Pin DBI [Luk et al. 2005, ACM PLDI]. "
-        "All technical claims (algorithm names, API references, blob formats, recovery cases) are "
-        "backed by an inline spec/literature citation. "
-        "See **§ References** at the bottom.",
+        "The observations come from an Intel Pin trace.",
         "",
         "## 1. Identity",
         "",
@@ -663,49 +814,47 @@ def write_paper_report(view: dict) -> str:
         f"| execution_quality | `{eq}` |",
         f"| runtime_sec | `{_fmt_num(view.get('runtime_sec'))}` "
         f"_({_RUNTIME_SRC.get(view.get('runtime_source') or 'none', view.get('runtime_source'))})_ |",
-        f"| crypto_executed | `{eq in ('encrypted_complete', 'encrypted_partial')}` |",
+        f"| Encryption API attempts | {view['encryption_api_attempts']} |",
         f"| coverage notes | `{', '.join(view.get('coverage_notes') or []) or '(none)'}` |",
         "",
-        "## 2. Per-Sample Verdict (three paper metrics)",
+        "## 2. Per-Sample Observations",
         "",
+        *_key_metrics_table(view),
         "| metric | result |",
         "|---|---|",
-        f"| Key Detection | {pm['key_detection']} |",
-        f"| File Recoverability | {pm['file_recoverable']} |",
-        f"| Loop-Based Behavior Recovery | {pm['loop_recovery']} |",
+        f"| RC and write API observed in one process | {pm['rc_with_write']} |",
+        f"| File recovery validation | {rec['validation_status']} |",
+        f"| Cipher loop label observed | {pm['loop_recovery']} |",
+        f"| File and cipher observations in one process | {view.get('correlated')} |",
+        f"| Broad file screen including rule-only leads | {view.get('broad_correlated')} |",
         "",
-        "## 3. Recovery Assessment (paper §III)",
+        "## 3. Recovery evidence",
         "",
         f"- **Tier**: `{rec['tier']}` "
-        f"({rec['passed_count']}/{rec['total_cases']} strict cases passed)",
-        f"- **`NO_PAYLOAD_RUN`** flag: `{rec['tier'] == 'NO_PAYLOAD_RUN'}` "
-        "_(paper §III: sample never executed an encryption pass — re-run rather than read a vacuous decision)_",
-        f"- **`VALIDATED`** flag: `{rec['validated']}` "
-        "_(paper §III: only engaged after offline byte-level round-trip recovers ≥50% of captured "
-        "ciphertexts — never set by this pipeline)_",
+        f"({rec['passed_count']}/{rec['total_cases']} cases matched)",
+        "RC matches indicate retained evidence. API calls alone do not establish that a "
+        "file was encrypted. Validating recovery requires a separate test.",
         "",
-        "**Evidence-axis breakdown** (paper §III — each row is a primitive an RC case keys on; "
-        "the values here are what an RC conjunction would have seen).",
+        "**Evidence summary**. Section 9 lists the predicates and evidence for each case.",
         "",
         "| evidence primitive | observation | which RC keys on it |",
         "|---|---|---|",
-        f"| `asym_priv_capture` | asym_blobs={totals.get('asym_blobs', 0)}; "
-        # api dict may not contain every hooked export
-        # API (schema.adapt does not strictly guarantee all keys); use
-        # .get(..., 0) to avoid KeyError.
-        f"export_apis={api.get('BCryptExportKey', 0) + api.get('CryptExportKey', 0)} | RC-01, RC-02 |",
+        f"| Validated RSA structures | {_rsa_summary(view)} | RC-01, RC-02 |",
         f"| `memory_residue` | class={view['residue']['class']}, "
         f"matches={view['residue']['total_matches']}, "
         f"snapshots={view['residue']['snapshots_scanned']} | RC-02, RC-03, RC-06 |",
         f"| `sym_keys_inline` | unique={totals['sym_keys_unique']} | RC-04, RC-07 |",
-        f"| `hardcoded_keys` | hardcoded_key_ratio={totals['hardcoded_key_ratio']:.2f} "
+        f"| Symmetric sinks without observed RNG ancestry | "
+        f"{_ancestry(totals)} "
         f"| RC-04 |",
-        f"| `weak_rng` | rng_calls={totals['rng_calls']}; "
-        f"chain_depth={view['key_chain_depth']} | RC-05 |",
-        f"| `key_infra_no_sink` | sinks={totals['sink_count']}, "
-        f"embedded_roots={totals['embedded_root_count']} | RC-07 |",
+        f"| RNG calls with output | {_rng_count(view, 'output_calls')} | Current RC-05 |",
+        f"| Symmetric-key candidate in the trace | {pm['key_candidate']} "
+        f"| RC-07 also requires a cipher operation and retained metadata |",
         "",
-        "## 4. Behaviour Signature (hooked API counts)",
+        "## 4. API observations",
+        "",
+        *_rng_rows(view),
+        _encryption_note(view),
         "",
         "| API | count |",
         "|---|---:|",
@@ -732,6 +881,7 @@ def write_paper_report(view: dict) -> str:
         "| metric | value |",
         "|---|---|",
         f"| total hot loops | {totals['loops_total']} |",
+        f"| crypto-labelled loops (all) | {totals.get('loops_crypto_all', 'unavailable')} |",
         f"| crypto-labelled loops (among top-10 scored) | {totals['loops_crypto']} |",
         f"| loop clusters (distinct labels) | {len(view['loop_by_label'])} |",
         f"| corroborated verdicts | {view['cross_axis'].get('corroborated', 0)} |",
@@ -741,24 +891,17 @@ def write_paper_report(view: dict) -> str:
         "",
         "### 6.1 Cluster compaction by behaviour label",
         "",
-        "| behaviour label | clusters | iter weight | category |",
+        _iteration_note(view),
+        "",
+        "| behaviour label | clusters | observed iterations | category |",
         "|---|---:|---:|---|",
     ]
-    labels_sorted = sorted(view["loop_by_label"].items(), key=lambda x: -x[1]["iters"])
+    labels_sorted = sorted(view["loop_by_label"].items(), key=lambda x: (-x[1]["clusters"], x[0]))
     for lab, info in labels_sorted[:25]:
         out.append(f"| `{lab}` | {info['clusters']} | {info['iters']} | {info['category']} |")
 
-    out += [
-        "",
-        "### 6.2 Top 10 scored loops",
-        "",
-        "| score | label | iters | header IP | cluster id |",
-        "|---:|---|---:|---|---|",
-    ]
-    for lp in view["top_scored_loops"]:
-        hdr = lp.get("header") or ""
-        cid = lp.get("cluster_id") or ""
-        out.append(f"| {lp['score']} | `{lp['label']}` | {lp['iters']} | `{hdr}` | `{cid}` |")
+    out += ["", "### 6.2 Top 10 scored loops", ""]
+    out += _scored_loops_table(view["top_scored_loops"])
 
     out += [
         "",
@@ -766,80 +909,59 @@ def write_paper_report(view: dict) -> str:
         "",
         "| metric | value |",
         "|---|---|",
-        f"| RSA blobs captured | {totals['asym_blobs']} |",
-        f"| Sym keys captured (unique hex) | {totals['sym_keys_unique']} |",
-        f"| RNG sources | {totals['rng_calls']} |",
+        f"| Validated RSA structures | {_rsa_summary(view)} |",
+        f"| Distinct buffers in the symmetric inventory | {totals['sym_keys_unique']} |",
         f"| sinks (chain) | {totals['sink_count']} |",
         f"| residue class | {view['residue']['class']} |",
         f"| residue matches | {view['residue']['total_matches']} |",
         f"| snapshots scanned | {view['residue']['snapshots_scanned']} |",
         "",
-        "## 8. Detection Gaps (paper §V-A)",
+        "## 8. Capture limitations",
         "",
-        "Each row records a limitation that, when it fires, explains why evidence may be "
-        "missing for this sample. Codes follow the paper §V-A "
-        "limitations taxonomy.",
+        "These observations alone cannot establish why evidence is missing.",
         "",
         "| code | triggered | note |",
         "|---|:---:|---|",
     ]
     gap_rows = []
-    pin_failed = eq in ("no_payload_run", "pin_attach_failed") or view.get("pin_attach_failed")
+    pin_failed = eq == "pin_attach_failed" or view.get("pin_attach_failed")
     gap_rows.append((
-        "EXEC_QUALITY_NO_PAYLOAD",
+        "PIN_ATTACH_FAILED",
         pin_failed,
-        "Increase the execution-time budget; confirm the tracer attached to the correct process; check for anti-debug bailout.",
+        "The tracer did not attach. Evidence may be missing.",
     ))
-    # Strict `anti.` / `anti-` / `anti_` prefix match (rather than substring on
-    # "anti") so a catalog label such as `crypto.antiparser_loop` does not
-    # falsely trigger the anti-analysis row. The live catalog dot-namespaces
-    # these labels (e.g. `anti.short_loop`, `anti.spinlock_pause`).
-    has_anti = any(
-        (lbl := (l.get("label") or "")).startswith(("anti.", "anti-", "anti_"))
-        for l in view["top_scored_loops"]
-    )
+    has_anti = bool(view["totals"]["loops_anti_all"])
     gap_rows.append((
         "ANTI_ANALYSIS_LOOPS_DETECTED",
         has_anti,
-        "Run with anti-instrumentation countermeasures; intercept anti-debug probes "
-        "(IsDebuggerPresent, NtQueryInformationProcess) and return benign values.",
+        "A loop label alone cannot establish whether execution changed.",
     ))
     gap_rows.append((
-        "SAMPLE_IMG_NOT_INSTRUMENTED",
-        eq == "pin_attach_failed",
-        "Add Windows late-load image hooks (NtMapViewOfSection, LdrLoadDll) so image-mapping "
-        "patterns get instrumented.",
+        "PARTIAL_INPUT",
+        any(s.get("partial") for p in view.get("partial_inputs") or () for s in p["streams"].values()),
+        "Incomplete input can reduce observed counts.",
     ))
-    # defensive .get() so partial traces missing sink_count
-    # or rng_calls do not KeyError on gap-row construction.
-    sink_no_rng = totals.get("sink_count", 0) > 0 and totals.get("rng_calls", 0) == 0
+    rng = view.get("rng") or {}
+    local_output = rng.get("output_calls") if not (rng.get("legacy") or view.get("process_counts")) else None
     gap_rows.append((
-        "KEY_CHAIN_DEPTH_ZERO_WITH_SIGNALS",
-        sink_no_rng,
-        "A memory-copy/key-duplication primitive "
-        "(memcpy, RtlMoveMemory, BCryptDuplicateKey) was not followed in the "
-        "key-derivation chain, which can over-credit RC-04.",
+        "SINK_WITHOUT_OBSERVED_RNG_OUTPUT",
+        totals.get("sink_count", 0) > 0 and local_output == 0,
+        "A sink without observed RNG output does not establish a fixed key.",
     ))
-    # combine dll_role tags with loop labels.
-    # Prior bug: coverage_notes is a list of tag strings (e.g. "anti_dbg"),
-    # not a list of file paths, so the membership test was always False.
-    # the pipeline already applies the fix: it combines dll_roles keys
-    # with loaded_dlls to obtain the actual loaded-DLL set.
+    # Check loaded DLL names against the role catalog.
     _dll_basenames = list((view.get("dll_roles") or {}).keys()) \
                      + list(view.get("loaded_dlls") or [])
     pyd_loaded = any(str(d).lower().endswith(".pyd") for d in _dll_basenames)
     gap_rows.append((
-        "PYD_NOT_REGISTERED",
+        "PYD_PRESENT",
         pyd_loaded,
-        "PyCryptodome's compiled crypto extensions (.pyd) were not registered as "
-        "crypto sinks, so the module surfaced no key sink.",
+        "A Python extension alone does not identify a cryptographic operation.",
     ))
-    residue_dry = view["residue"]["class"] == "NONE" and totals["rng_calls"] > 0
+    residue_dry = view["residue"]["class"] == "NONE" and bool(local_output)
     gap_rows.append((
         "RESIDUE_DRY_WITH_RNG",
         residue_dry,
-        "RNG fired but no residue snapshot matched — the key was likely zeroed "
-        "mid-encryption.",
+        "Output alone does not establish that a key was present or erased.",
     ))
 
     fired_any = False
@@ -853,39 +975,39 @@ def write_paper_report(view: dict) -> str:
 
     out += [
         "",
-        "## 9. Strict Recovery Cases (RC-01..RC-07)",
+        "## 9. Recovery cases (RC-01..RC-07)",
         "",
-        f"- **Passed**: {rec['passed_count']} / {rec['total_cases']}",
-        f"- **Recoverable (strict)**: {'Yes' if rec['passed_count'] > 0 else 'No'}",
+        f"- **Matched** {rec['passed_count']} / {rec['total_cases']}",
+        f"- **RC evidence** `{rec['tier']}`",
+        f"- **File validation** `{rec['validation_status']}`",
         "",
-        "| case | name | passed | confidence | strategy | key literature |",
+        "| case | name | matched | rule weight | follow-up | background |",
         "|---|---|:---:|---:|---|---|",
     ]
-    passed_ids = {(c["case_id"] or "") for c in rec["passed_cases"]}
+    passed = {c["case_id"]: c for c in rec["passed_cases"]}
+    failed = {c["case_id"]: c for c in rec.get("failed_cases", [])}
     for rid in sorted(RC_LITERATURE):
         name, conf, strategy, lit = RC_LITERATURE[rid]
-        mark = "✓" if rid in passed_ids else "—"
-        out.append(f"| `{rid}` | {name} | {mark} | {conf} | `{strategy}` | {lit} |")
+        case = passed.get(rid) or failed.get(rid)
+        mark = "✓" if rid in passed else ("—" if case else "unavailable")
+        if rid == "RC-05" and case and case.get("name") != name:
+            name, strategy, lit = "Legacy RC-05", "Review saved observations", "Older predicate"
+        out.append(f"| {_case_label(case) if case else rid} | {name} | {mark} | "
+                   f"{conf} | {strategy} | {lit} |")
 
-    # Recovery values for passed RCs — concrete value an operator would
-    # feed into the matching decryption strategy. §9 subsections are
-    # numbered dynamically so there is no gap when the 9.1/9.2 passed-RC
-    # blocks are absent for a 0-pass sample.
+    # Number the recovery sections that have evidence.
     sub9 = 0
     if rec["passed_cases"]:
         sub9 += 1
         out += [
             "",
-            f"### 9.{sub9} Recovery values for passed RCs",
+            f"### 9.{sub9} Observations for matched cases",
             "",
-            "For each RC that fired, the block below lists the concrete "
-            "value an operator would feed into the matching decryption "
-            "strategy. Values are extracted from the captured "
-            "cryptographic-state and memory-residue records.",
+            "Each case summarizes retained evidence. File recovery requires separate validation.",
             "",
         ]
         for c in rec["passed_cases"]:
-            out.append(f"#### `{c['case_id']}` — `{c['strategy']}`")
+            out.append(f"#### {_case_label(c)}")
             details = c.get("recovery_details") or []
             if not details:
                 out.append(f"- {_humanize_evidence(c.get('recovery_value')) or '—'}")
@@ -896,7 +1018,6 @@ def write_paper_report(view: dict) -> str:
                     out.append(f"- **{label}**: {value or '(none)'}")
             out.append("")
 
-        # Matched evidence per passed RC — primitive-level proof
         sub9 += 1
         out += [
             "",
@@ -907,16 +1028,16 @@ def write_paper_report(view: dict) -> str:
         ]
         for c in rec["passed_cases"]:
             ev_list = c.get("evidence_matched") or []
-            out.append(f"**`{c['case_id']}` — {c['name']}**")
+            out.append(f"**{_case_label(c)}**")
             if not ev_list:
                 out.append("- (no evidence detail)")
             else:
                 for e in ev_list:
                     obs = _humanize_evidence(str(e.get("observed") or "")).replace("|", "\\|")
-                    out.append(f"- `{e.get('primitive')}` → {obs}")
+                    pid = f"`{_cell(str(e['process']))}` / " if e.get("process") else ""
+                    out.append(f"- {pid}`{e.get('primitive')}` → {obs}")
             out.append("")
 
-    # Behavioral evidence — process / network / anti-debug.
     behav = view.get("behavioral") or {}
     if behav:
         sub9 += 1
@@ -964,33 +1085,28 @@ def write_paper_report(view: dict) -> str:
                 "API was never called *or* was called but not captured.",
             ]
 
-    # Evasion-suspected detector
     evasion = view.get("evasion") or {}
     if evasion:
         sub9 += 1
-        out += ["", f"### 9.{sub9} Anti-analysis evasion risk", ""]
+        out += ["", f"### 9.{sub9} API activity observations", ""]
         if evasion.get("suspected"):
             out += [
-                "**EVASION SUSPECTED** — this sample exhibits no "
-                "(or near-zero) actual encryption activity despite running "
-                "to completion under PinTool. Likely cause: anti-DBI / "
-                "anti-VM bailout (sample detects instrumentation and "
-                "silently exits or sleeps to time out the harness).",
+                "The heuristic flagged limited API activity. These counts alone cannot "
+                "determine why activity was sparse or whether execution completed.",
                 "",
                 f"- **Trigger flags**: {', '.join(f'`{f}`' for f in evasion.get('flags', []))}",
-                f"- Encryption calls observed: `{evasion.get('encrypt_calls', 0)}`",
+                f"- Encryption API attempts `{evasion.get('encrypt_calls', 0)}`",
                 f"- File writes observed: `{evasion.get('file_writes', 0)}`",
-                f"- RNG calls: `{evasion.get('rng_calls', 0)}` "
+                f"- RNG API attempts `{evasion.get('rng_calls', 0)}` "
                   f"(ratio {evasion.get('rng_ratio', 0.0):.2f})",
                 f"- Sleep / delay calls: `{evasion.get('sleep_calls', 0)}`",
             ]
         else:
             out += [
-                "**Status: not evasion-suspected.** The sample ran to "
-                "completion with encryption activity in this trace "
-                "(via hot loops and/or CryptoAPI).",
+                "The recorded events did not trigger this heuristic. "
+                "Execution completion remains unverified.",
                 "",
-                f"- CryptoAPI encryption calls: `{evasion.get('encrypt_calls', 0)}` (0 = custom in-code cipher)",
+                f"- Encryption API attempts `{view['encryption_api_attempts']}`",
                 f"- File writes: `{evasion.get('file_writes', 0)}`",
             ]
 
@@ -998,23 +1114,19 @@ def write_paper_report(view: dict) -> str:
         "",
         "## 10. Decryption Tool Synthesis Evidence",
         "",
-        "Pipeline signals that inform decryptor synthesis: the detected cipher, its round count, and the I/O chunk size.",
+        "This section lists cryptographic findings, observed loop iterations and file I/O.",
         "",
-        "### 10.1 Cipher detection (from crypto-labelled loops)",
+        "### 10.1 Cryptographic findings",
         "",
-        f"- **Status**: `{'detected' if any((l.get('label') or '').startswith('crypto.') for l in view['top_scored_loops']) else 'not_detected'}`",
-        f"- **Primary cipher**: `{view['primary_cipher']}` (confidence {view['primary_cipher_confidence']})",
+        *finding_table(view),
         "",
-        "### 10.2 Round count observation",
+        "### 10.2 Observed loop iterations",
         "",
     ]
-    # .get('label') or '' so a None label (some PinTool
-    # outputs leave it null for unclassified loops) doesn't crash report
-    # generation with AttributeError.
     crypto_loops = [l for l in view["top_scored_loops"] if (l.get("label") or "").startswith("crypto.")]
+    out.append(f"Crypto-labelled loops across all processes: {view['totals']['loops_crypto_all']}.")
     if crypto_loops:
         out += [
-            f"- **Status**: `detected` ({len(crypto_loops)} crypto-labeled loops in top 10)",
             "",
             "| cluster | label | observed iters | header IP |",
             "|---|---|---:|---|",
@@ -1022,7 +1134,7 @@ def write_paper_report(view: dict) -> str:
         for l in crypto_loops:
             out.append(f"| `{l.get('cluster_id') or ''}` | `{l['label']}` | {l['iters']} | `{l.get('header') or ''}` |")
     else:
-        out.append("- **Status**: `not_detected` (no crypto-labeled loops in scored set)")
+        out.append("No crypto-labelled loops appear in the ten displayed rows.")
 
     out += [
         "",
@@ -1059,16 +1171,13 @@ def write_unified_report(view: dict) -> str:
     eq = view["execution_quality"]
     rec = view["recovery"]
     totals = view["totals"]
-    api = view["api_counts"]
     pm = view["paper_metrics"]
 
     out += [
         f"# Sample Report — `{sid}`",
+        *_process_scope(view),
         "",
-        "> Unified per-sample evidence report. Consolidates paper-grade citation-backed "
-        "evidence with execution-order timeline and per-loop behavior categorization. "
-        "All numerical claims here align with the **RANSACK per-sample metrics** "
-        "(Key Detection / File Recoverability / Loop-Based Behavior Recovery).",
+        "> The report summarizes API observations, key evidence, recovery leads and loop labels.",
         "",
         "## 1. Identity",
         "",
@@ -1079,43 +1188,47 @@ def write_unified_report(view: dict) -> str:
         f"| execution_quality | **{eq}** |",
         f"| recovery tier | **{rec['tier']}** "
         f"({rec['passed_count']}/{rec['total_cases']} RC cases matched) |",
-        f"| `NO_PAYLOAD_RUN` flag | `{rec['tier'] == 'NO_PAYLOAD_RUN'}` |",
-        f"| `VALIDATED` flag | `{rec['validated']}` |",
-        f"| primary cipher | **{view['primary_cipher']}** |",
-        f"| key_chain_depth | {view['key_chain_depth']} |",
+        f"| Encryption API attempts | {view['encryption_api_attempts']} |",
+        f"| File validation | {rec['validation_status']} |",
+        f"| Maximum key graph depth | {view['key_chain_depth']} |",
         f"| runtime_sec | {_fmt_num(view.get('runtime_sec'))} |",
         "",
-        "## 2. Recovery Verdict (paper PRIMARY metric)",
+        "### Cryptographic findings",
+        "",
+        *finding_table(view),
+        "",
+        "## 2. Recovery evidence",
         "",
     ]
     if rec["passed_cases"]:
-        case_ids = ", ".join(f"`{c['case_id']}`" for c in rec["passed_cases"])
-        out.append(f"- **strict RC checklist (RC-01..RC-07)**: {case_ids}")
+        case_ids = ", ".join(map(_case_label, rec["passed_cases"]))
+        out.append(f"- **Matched cases** {case_ids}")
+    elif rec.get("tier") == "UNASSESSED":
+        out.append("- **RC checklist** Unassessed because the trace or checklist was unavailable.")
     else:
-        out.append("- **strict RC checklist (RC-01..RC-07)**: `(none fired)` — falls into the confident no-match bucket")
+        out.append("- **RC checklist** No predicate matched the available evidence.")
 
     out += [
-        f"- **Loop-Based Crypto Behavior Identification**: {pm['loop_recovery']} "
-        f"(primary cipher = `{view['primary_cipher']}`)",
-        f"- **Key Detection** (any of: captured asymmetric private key, memory-residue key, inline symmetric key, hardcoded key, or RNG output): "
-        f"{pm['key_detection']}",
-        f"- **File Recoverability**: {pm['file_recoverable']}",
+        f"- **Cipher loop label observed** {pm['loop_recovery']}",
+        f"- **RC and write API observed in one process** {pm['rc_with_write']}",
+        f"- **File recovery validation** {rec['validation_status']}",
         "",
+        *_key_metrics_table(view),
         "## 3. Cryptographic Behavior (API trace)",
         "",
-        "| metric | count | spec/source |",
+        *_rng_rows(view),
+        _encryption_note(view),
+        "",
+        "| metric | count | source |",
         "|---|---:|---|",
-        f"| RNG calls | {totals['rng_calls']} | "
-        "FIPS-140-2 §4.6 (NIST SP 800-90A); MS Learn CNG/CryptoAPI |",
-        f"| Sym encrypt calls | {totals['sym_encrypt_calls']} | "
-        "MS Learn BCryptEncrypt; FIPS-197 (AES) |",
+        f"| Encryption API attempts | {view['encryption_api_attempts']} | Observed calls across layers |",
         f"| Asym blobs captured | {totals['asym_blobs']} | "
         "MS Learn BCryptExportKey; PKCS#1 |",
-        f"| Unique sym keys (chain) | {totals['sym_keys_unique']} | "
+        f"| Distinct buffers in the symmetric inventory | {totals['sym_keys_unique']} | "
         "RFC 5246 / FIPS-197 |",
-        f"| KDF chain depth | {view['key_chain_depth']} | "
-        "RFC 2104 (HMAC) / RFC 5869 (HKDF) |",
-        f"| Hardcoded-key ratio | {totals['hardcoded_key_ratio']:.2f} | "
+        f"| Maximum key graph depth | {view['key_chain_depth']} | All edge types |",
+        f"| Symmetric sinks without observed RNG ancestry | "
+        f"{_ancestry(totals)} | "
         "RC-04 indicator (Bajpai & Enbody 2020) |",
         "",
         "## 4. File Operations",
@@ -1132,21 +1245,21 @@ def write_unified_report(view: dict) -> str:
         "> 14-category classification from Ransack loop classifier, spec-grounded via "
         "the loop-pattern and cipher-constant catalogs.",
         "",
-        "| Category | Clusters | Iter weight | Meaning |",
+        "| Category | Clusters | Observed iterations | Meaning |",
         "|---|---:|---:|---|",
     ]
-    cats_sorted = sorted(view["loop_by_category"].items(), key=lambda x: -x[1]["iters"])
+    cats_sorted = sorted(view["loop_by_category"].items(), key=lambda x: (-x[1]["clusters"], x[0]))
     for cat, info in cats_sorted:
         meaning = CATEGORY_DESCRIPTIONS.get(cat, "—")
         out.append(f"| `{cat}` | {info['clusters']} | {info['iters']} | {meaning} |")
 
     out += [
         "",
-        "## 6. Execution-Order Timeline (top 10 scored loops)",
+        "## 6. Top 10 scored loops",
         "",
-        "> Per-loop scoring weights iteration count, crypto-call density, and classifier confidence.",
+        _iteration_note(view),
         "",
-        "| rank | score | label | iters | header IP | cluster id | module |",
+        "| rank | score | label | observed iters | header IP | cluster id | module |",
         "|---:|---:|---|---:|---|---|---|",
     ]
     for i, lp in enumerate(view["top_scored_loops"], 1):

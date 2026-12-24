@@ -1,0 +1,6004 @@
+{
+  "_meta": {
+    "generated_at": "2026-12-17T11:01:28+00:00",
+    "trace_dir": "ransack_ground_truth/traces/trace_upx_PyCryptodome_Salsa20/proc_4060",
+    "main_exe": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe"
+  },
+  "runtime": {
+    "seconds": 25.391,
+    "peak_working_set_bytes": 87785472
+  },
+  "loaded_dlls": {
+    "count": 7,
+    "source": "images",
+    "list": [
+      "kernel32.dll",
+      "KernelBase.dll",
+      "ntdll.dll",
+      "apphelp.dll",
+      "kernel.appcore.dll",
+      "msvcrt.dll",
+      "rpcrt4.dll"
+    ]
+  },
+  "behavior_profile": {
+    "stage1_init": {
+      "crypto_dlls_loaded": [],
+      "dll_count": 7,
+      "dll_source": "images"
+    },
+    "stage2_keygen": {
+      "rng_apis": [],
+      "keygen_apis": [],
+      "kdf_apis": [],
+      "hash_apis": [],
+      "key_import_apis": [],
+      "hash_calls": 0,
+      "key_import_calls": 0,
+      "rng_calls": 0,
+      "rng_output_calls": 0,
+      "rng_failed_calls": 0,
+      "rng_unobserved_calls": 0,
+      "rng_invalid_length_calls": 0,
+      "keygen_calls": 0,
+      "kdf_calls": 0
+    },
+    "stage3_loops": {
+      "total_hot_loops": 48,
+      "excluded_snapshots": 0,
+      "crypto_label_loops": [
+        14,
+        38,
+        39
+      ],
+      "io_loops": [],
+      "crypto_call_loops": []
+    },
+    "stage4_encrypt": {
+      "sym_apis": [],
+      "asym_apis": [],
+      "sym_calls": 0,
+      "asym_calls": 0,
+      "key_export_calls": 0,
+      "normal_op_calls": 0,
+      "memop_calls": 0,
+      "encrypt_calls": 0,
+      "sym_encrypt_calls": 0,
+      "decrypt_calls": 0,
+      "unknown_direction_calls": 0,
+      "succeeded_calls": 0,
+      "failed_calls": 0,
+      "size_queries": 0,
+      "invalid_lengths": 0,
+      "no_data_outputs": 0,
+      "unknown_success_calls": 0
+    },
+    "stage5_fileops": {
+      "opens": 12,
+      "reads": 0,
+      "writes": 12,
+      "deletes": 0,
+      "moves": 0,
+      "groups": {
+        "file_io": 26,
+        "mmap_io": 13,
+        "handle_io": 2
+      }
+    },
+    "algorithms_detected_via_apis": [],
+    "coverage": {
+      "notes": [
+        "no_crypto_events"
+      ],
+      "missing_for_full_analysis": [
+        "buffer_bytes",
+        "key_derivation_tags",
+        "io_file_paths"
+      ]
+    },
+    "api_catalog_observations": []
+  },
+  "correlated": true,
+  "broad_correlated": true,
+  "correlation_evidence": {
+    "has_file_activity": true,
+    "cipher_families": [
+      "Salsa20"
+    ],
+    "api_attempts": [],
+    "material_only_families": [],
+    "loop_hits": [
+      {
+        "loop_id": 3,
+        "rank": 2,
+        "rule": "crypto.xor_stream"
+      },
+      {
+        "loop_id": 7,
+        "rank": 2,
+        "rule": "crypto.xor_stream"
+      },
+      {
+        "loop_id": 14,
+        "rank": 1,
+        "rule": "crypto.xor_rotate"
+      },
+      {
+        "loop_id": 38,
+        "rank": 1,
+        "rule": "crypto.salsa20_quarter"
+      },
+      {
+        "loop_id": 39,
+        "rank": 1,
+        "rule": "crypto.xor_stream"
+      }
+    ],
+    "loop_rule_only": false,
+    "broad_matched": true,
+    "matched": true
+  },
+  "recovery_cases": {
+    "passed": [],
+    "failed": [
+      {
+        "case_id": "RC-01",
+        "name": "rsa_private_blob_exported_full",
+        "strategy": "asym_priv_universal",
+        "confidence_when_met": 0.98,
+        "lead_only": false,
+        "description": "A complete, consistent private RSA blob was observed at the output of an export call. File attribution requires separate validation.",
+        "real_samples": [
+          "AKO/MedusaLocker (export-to-disk variant)"
+        ],
+        "evidence": [
+          {
+            "primitive": "private_blob_exported",
+            "kwargs": {},
+            "observed": "private blobs bound to an export output=0",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "private_blob_exported",
+            "kwargs": {},
+            "observed": "private blobs bound to an export output=0",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-02",
+        "name": "per_run_rsa_keypair_in_heap",
+        "strategy": "memory_residue_scan",
+        "confidence_when_met": 0.85,
+        "lead_only": false,
+        "description": "A validated private RSA structure or factor was observed. The origin and use of this material remain unverified.",
+        "real_samples": [
+          "early CryptoLocker (server-keygen variants)",
+          "TorrentLocker"
+        ],
+        "evidence": [
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob",
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob",
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-03",
+        "name": "memory_residue_prime_scan_cryptoapi",
+        "strategy": "memory_residue_scan",
+        "confidence_when_met": 0.55,
+        "lead_only": false,
+        "description": "wanakiwi/wannakey technique: CryptoAPI heap retains 128-byte RSA primes p, q after CryptReleaseContext on pre-Win10 systems. Found by sliding 128-byte window at 4-byte stride; accepted via N % candidate == 0 divisibility against on-disk public modulus.",
+        "real_samples": [
+          "WannaCry (XP/Win7, via wanakiwi/wannakey)"
+        ],
+        "evidence": [
+          {
+            "primitive": "has_any_event",
+            "kwargs": {
+              "apis": [
+                "CryptGenKey",
+                "CryptAcquireContextW",
+                "CryptAcquireContextA"
+              ]
+            },
+            "observed": "hit: none",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "MID",
+              "allowed_byte_sigs": [
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=MID, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "has_any_event",
+            "kwargs": {
+              "apis": [
+                "CryptGenKey",
+                "CryptAcquireContextW",
+                "CryptAcquireContextA"
+              ]
+            },
+            "observed": "hit: none",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "MID",
+              "allowed_byte_sigs": [
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=MID, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-04",
+        "name": "untraced_symmetric_key_root",
+        "strategy": "untraced_root_replay",
+        "confidence_when_met": 0.95,
+        "lead_only": false,
+        "description": "A symmetric-encryption sink whose observed key-flow path has no RNG ancestor (at least 80% of distinct symmetric sink tags). The root may be build-fixed (embedded in .rdata/.data) OR a derivation below the capture boundary; RC-04 flags the untraced root as a lead, and the key origin requires analyst verification (replay the captured/root key, then confirm whether it is build-fixed).",
+        "real_samples": [
+          "JigSaw (.NET, 16-byte AES hardcoded in string table)",
+          "DirCrypt",
+          "Locky static fallback path",
+          "AIDS Trojan (1989)"
+        ],
+        "evidence": [
+          {
+            "primitive": "hardcoded_key_ratio_at_least",
+            "kwargs": {
+              "ratio": 0.8
+            },
+            "observed": "no usable symmetric sink tags",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "hardcoded_key_recoverable",
+            "kwargs": {
+              "min_sym": 1,
+              "min_embedded": 1
+            },
+            "observed": "no captured sym key and no static-key fallback (0 unique sym keys; threshold 1; chain embedded_root_count=0; threshold=1; observed RNG calls=0, generation, derivation or import calls=0)",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "no effective symmetric operation observed",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "hardcoded_key_ratio_at_least",
+            "kwargs": {
+              "ratio": 0.8
+            },
+            "observed": "no usable symmetric sink tags",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "hardcoded_key_recoverable",
+            "kwargs": {
+              "min_sym": 1,
+              "min_embedded": 1
+            },
+            "observed": "no captured sym key and no static-key fallback (0 unique sym keys; threshold 1; chain embedded_root_count=0; threshold=1; observed RNG calls=0, generation, derivation or import calls=0)",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "no effective symmetric operation observed",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-05",
+        "name": "observed_rng_output",
+        "strategy": "review_rng_provenance",
+        "confidence_when_met": null,
+        "lead_only": true,
+        "description": "Review observed random output and any link to key generation. Predictability, key use and file recovery require independent verification.",
+        "real_samples": [],
+        "evidence": [
+          {
+            "primitive": "observed_rng_output",
+            "kwargs": {},
+            "observed": "0 RNG attempt(s), no output observed",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "observed_rng_output",
+            "kwargs": {},
+            "observed": "0 RNG attempt(s), no output observed",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-06",
+        "name": "decisive_cipher_artifact_captured",
+        "strategy": "concrete_artifact_to_cipher_id",
+        "confidence_when_met": 0.65,
+        "lead_only": false,
+        "description": "A decisive cryptographic artifact -- a non-ambiguous cipher magic constant, a heap key-residue byte signature, or an ambiguous constant that an in-loop round pattern corroborates -- was captured in the trace. Unlike a vague AES/XOR library-API presence (which carries no recoverable value), or a pattern-only round structure with no backing constant, this concrete artifact pins the cipher/family and opens a partial-recovery path even when the full key is not dumped.",
+        "real_samples": [
+          "HDLocker (TEA-16 delta constant captured in a loop immediate; binary-embedded keyspace bruteforce, own paper §IV-B)"
+        ],
+        "evidence": [
+          {
+            "primitive": "decisive_cipher_artifact",
+            "kwargs": {},
+            "observed": "decisive artifacts=0: none",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "decisive_cipher_artifact",
+            "kwargs": {},
+            "observed": "decisive artifacts=0: none",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-07",
+        "name": "captured_symmetric_session_keys",
+        "strategy": "sym_brute_correlation",
+        "confidence_when_met": 0.95,
+        "lead_only": false,
+        "description": "Captured symmetric key candidate bytes co-occur with a cipher operation and key-related metadata. File attribution and recovery require separate validation.",
+        "real_samples": [
+          "12 of 20 active families in PayBreak Table 1: Almalocker, Cerber, Chimera, CryptoFortress, CryptoLocker, CryptoWall, CrypWall, GPcode, Locky, SamSam, Thor Locky, Tox"
+        ],
+        "evidence": [
+          {
+            "primitive": "captured_symmetric_keys_at_least",
+            "kwargs": {
+              "n": 1
+            },
+            "observed": "0 distinct captured key candidates with bytes, threshold 1",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "no effective symmetric operation observed",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "decryption_essentials.json"
+            },
+            "observed": "decryption_essentials.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "captured_symmetric_keys_at_least",
+            "kwargs": {
+              "n": 1
+            },
+            "observed": "0 distinct captured key candidates with bytes, threshold 1",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "no effective symmetric operation observed",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "decryption_essentials.json"
+            },
+            "observed": "decryption_essentials.json: absent",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      }
+    ],
+    "feasible_strategies": [],
+    "passed_count": 0,
+    "total_cases": 7,
+    "support_status": "OK"
+  },
+  "residue": {
+    "residue_class": "NONE",
+    "total_matches": 0,
+    "unique_tags_with_hit": 0,
+    "total_captured_keys": 0,
+    "snapshots_scanned": 0,
+    "matches_per_snapshot": {},
+    "matches_per_tag": {},
+    "first_hit_per_tag": {},
+    "note": "no captured keys or no snapshots"
+  },
+  "cipher_constants": {
+    "status": "not_detected",
+    "hits": [],
+    "by_loop": {},
+    "by_constant": {},
+    "reason": "No crypto_constants.json entry matched any immediate in any loop disassembly (BE/LE + 4-byte 2's complement)."
+  },
+  "sym_key_inference": {
+    "total_keys": 0,
+    "with_algorithm_in": 0,
+    "verified_operations": 0,
+    "by_verified_family": {},
+    "inferred": 0,
+    "by_inferred_algo": {},
+    "candidate_only": 0,
+    "by_candidate_family": {},
+    "rules_loaded": 14
+  },
+  "wrapped_key_inference": {
+    "total_keys": 0,
+    "with_algorithm_in": 0,
+    "verified_operations": 0,
+    "by_verified_family": {},
+    "inferred": 0,
+    "by_inferred_algo": {},
+    "candidate_only": 0,
+    "by_candidate_family": {},
+    "rules_loaded": 14
+  },
+  "cross_axis": {
+    "verdict_counts": {
+      "corroborated": 0,
+      "byte_gated": 0,
+      "pattern_only": 3,
+      "downgraded": 0,
+      "not_applicable": 45
+    },
+    "downgrades": [],
+    "unlabelled_evidence": []
+  },
+  "chain": {
+    "nodes": [],
+    "edges": [],
+    "stats": {
+      "node_count": 0,
+      "edge_count": 0,
+      "source_count": 0,
+      "embedded_root_count": 0,
+      "sink_count": 0,
+      "symmetric_sink_count": 0,
+      "symmetric_sinks_without_rng_ancestor": 0,
+      "sinks_with_rng_ancestor": 0,
+      "sinks_without_rng_ancestor": 0,
+      "hardcoded_key_ratio": 0.0,
+      "max_chain_depth": 0,
+      "rng_to_keygen_path_count": 0,
+      "rng_to_keygen_total": 0,
+      "rng_to_keygen_truncated": false,
+      "noncrypto_keygen_sources": []
+    },
+    "rng_to_keygen_paths": [],
+    "src_tags": [],
+    "sinks": [],
+    "embedded_roots": []
+  },
+  "loop_clusters": {
+    "clusters": {
+      "67a52333bd90": {
+        "cluster_id": "67a52333bd90",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,inc,mov,inc,add,jne,mov,sub,adc,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          1
+        ],
+        "loop_count": 1,
+        "total_iters": 27038,
+        "iterations_complete": true,
+        "representative_loop_id": 1,
+        "header": "455d98",
+        "backedge": "455da9",
+        "range_size": 19,
+        "mnemonic_head": "mov,inc,mov,inc,add,jne,mov,sub,adc,jb",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "1df5a08762f8": {
+        "cluster_id": "1df5a08762f8",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,inc,mov,inc,dec,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          2
+        ],
+        "loop_count": 1,
+        "total_iters": 4416,
+        "iterations_complete": true,
+        "representative_loop_id": 2,
+        "header": "455e2d",
+        "backedge": "455e34",
+        "range_size": 9,
+        "mnemonic_head": "mov,inc,mov,inc,dec,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "49a1561643a6": {
+        "cluster_id": "49a1561643a6",
+        "fingerprint": [
+          "counter.cmp_jb_walk",
+          "pycryptodome_salsa20.exe",
+          "add,jne,mov,sub,adc,jb,mov,add,jne,mov,sub,adc"
+        ],
+        "label": "counter.cmp_jb_walk",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.5,
+        "category": "control_flow",
+        "loop_ids": [
+          3,
+          7
+        ],
+        "loop_count": 2,
+        "total_iters": 18323,
+        "iterations_complete": true,
+        "representative_loop_id": 3,
+        "header": "455d9e",
+        "backedge": "455e4d",
+        "range_size": 180,
+        "mnemonic_head": "add,jne,mov,sub,adc,jb,mov,add,jne,mov,sub,adc",
+        "activity": {
+          "mem_r": 10,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 29,
+          "xor": 2
+        },
+        "activity_saturated": false
+      },
+      "27ac86df14ab": {
+        "cluster_id": "27ac86df14ab",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,add,mov,add,sub,ja"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          4
+        ],
+        "loop_count": 1,
+        "total_iters": 17151,
+        "iterations_complete": true,
+        "representative_loop_id": 4,
+        "header": "455e3c",
+        "backedge": "455e49",
+        "range_size": 15,
+        "mnemonic_head": "mov,add,mov,add,sub,ja",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "9756d6940859": {
+        "cluster_id": "9756d6940859",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "add,jne,mov,sub,adc,adc,add,jae"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          5,
+          6
+        ],
+        "loop_count": 2,
+        "total_iters": 25553,
+        "iterations_complete": true,
+        "representative_loop_id": 5,
+        "header": "455dfd",
+        "backedge": "455e0c",
+        "range_size": 17,
+        "mnemonic_head": "add,jne,mov,sub,adc,adc,add,jae",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "2ab7af6dcfb6": {
+        "cluster_id": "2ab7af6dcfb6",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "add,jne,mov,sub,adc,adc,add,jae,jne,mov,sub,adc"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          8,
+          9
+        ],
+        "loop_count": 2,
+        "total_iters": 825,
+        "iterations_complete": true,
+        "representative_loop_id": 8,
+        "header": "455db0",
+        "backedge": "455dca",
+        "range_size": 28,
+        "mnemonic_head": "add,jne,mov,sub,adc,adc,add,jae,jne,mov,sub,adc",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "a3d82d449c58": {
+        "cluster_id": "a3d82d449c58",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,inc,sub,cmp,ja"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          10
+        ],
+        "loop_count": 1,
+        "total_iters": 74051,
+        "iterations_complete": true,
+        "representative_loop_id": 10,
+        "header": "455e5a",
+        "backedge": "455e61",
+        "range_size": 9,
+        "mnemonic_head": "mov,inc,sub,cmp,ja",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "d44ec14e413a": {
+        "cluster_id": "d44ec14e413a",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "cmp,ja,cmp,jne,mov,mov,shr,rol,xchg,sub,sub,add"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          11
+        ],
+        "loop_count": 1,
+        "total_iters": 1705,
+        "iterations_complete": true,
+        "representative_loop_id": 11,
+        "header": "455e5f",
+        "backedge": "455e84",
+        "range_size": 39,
+        "mnemonic_head": "cmp,ja,cmp,jne,mov,mov,shr,rol,xchg,sub,sub,add",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "c41f31a4a637": {
+        "cluster_id": "c41f31a4a637",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,inc,sub,cmp,ja,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          12
+        ],
+        "loop_count": 1,
+        "total_iters": 457,
+        "iterations_complete": true,
+        "representative_loop_id": 12,
+        "header": "455e5a",
+        "backedge": "455e66",
+        "range_size": 14,
+        "mnemonic_head": "mov,inc,sub,cmp,ja,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "03fff7ccee0c": {
+        "cluster_id": "03fff7ccee0c",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,inc,or,je,mov,push,dec,repne scasb,push,call,or,je"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          13
+        ],
+        "loop_count": 1,
+        "total_iters": 73,
+        "iterations_complete": true,
+        "representative_loop_id": 13,
+        "header": "455ea9",
+        "backedge": "455ec6",
+        "range_size": 31,
+        "mnemonic_head": "mov,inc,or,je,mov,push,dec,repne scasb,push,call,or,je",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "ec71e9c95b78": {
+        "cluster_id": "ec71e9c95b78",
+        "fingerprint": [
+          "crypto.xor_rotate",
+          "pycryptodome_salsa20.exe",
+          "xor,mov,inc,or,je,cmp,ja,add,mov,xchg,rol,xchg"
+        ],
+        "label": "crypto.xor_rotate",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.5,
+        "category": "crypto",
+        "loop_ids": [
+          14
+        ],
+        "loop_count": 1,
+        "total_iters": 2017,
+        "iterations_complete": true,
+        "representative_loop_id": 14,
+        "header": "455ed4",
+        "backedge": "455ef0",
+        "range_size": 30,
+        "mnemonic_head": "xor,mov,inc,or,je,cmp,ja,add,mov,xchg,rol,xchg",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 8,
+          "xor": 1
+        },
+        "activity_saturated": false
+      },
+      "ed520bee3b16": {
+        "cluster_id": "ed520bee3b16",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "add,mov,xchg,rol,xchg,add,mov,jmp,and,shl,mov,add"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          15
+        ],
+        "loop_count": 1,
+        "total_iters": 91,
+        "iterations_complete": true,
+        "representative_loop_id": 15,
+        "header": "455ee1",
+        "backedge": "455efd",
+        "range_size": 30,
+        "mnemonic_head": "add,mov,xchg,rol,xchg,add,mov,jmp,and,shl,mov,add",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "4c8fd50d2722": {
+        "cluster_id": "4c8fd50d2722",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "push,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          16
+        ],
+        "loop_count": 1,
+        "total_iters": 31,
+        "iterations_complete": true,
+        "representative_loop_id": 16,
+        "header": "455f33",
+        "backedge": "455f37",
+        "range_size": 6,
+        "mnemonic_head": "push,cmp,jne",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 1,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "6092816d2546": {
+        "cluster_id": "6092816d2546",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,test,je,mov,call,call,test,je,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          17
+        ],
+        "loop_count": 1,
+        "total_iters": 15,
+        "iterations_complete": true,
+        "representative_loop_id": 17,
+        "header": "43e0e8",
+        "backedge": "43e102",
+        "range_size": 28,
+        "mnemonic_head": "mov,test,je,mov,call,call,test,je,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "9d0089ec398f": {
+        "cluster_id": "9d0089ec398f",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "cmp,je,mov,test,je,lock inc,cmp,je,mov,test,je,lock inc"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          18
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 18,
+        "header": "43dca7",
+        "backedge": "43dccf",
+        "range_size": 42,
+        "mnemonic_head": "cmp,je,mov,test,je,lock inc,cmp,je,mov,test,je,lock inc",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "552d7250fbf6": {
+        "cluster_id": "552d7250fbf6",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "push,push,lea,push,call,or,and,mov,lea,mov,lea,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          19
+        ],
+        "loop_count": 1,
+        "total_iters": 63,
+        "iterations_complete": true,
+        "representative_loop_id": 19,
+        "header": "43bce0",
+        "backedge": "43bd15",
+        "range_size": 55,
+        "mnemonic_head": "push,push,lea,push,call,or,and,mov,lea,mov,lea,mov",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 8,
+          "calls": 1,
+          "calc": 6,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "4ebe2b2eb665": {
+        "cluster_id": "4ebe2b2eb665",
+        "fingerprint": [
+          "memory.byte_or_scan",
+          "pycryptodome_salsa20.exe",
+          "cmp,jae,mov,or,inc,movzx,inc,cmp,jbe"
+        ],
+        "label": "memory.byte_or_scan",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.5,
+        "category": "memory_scan",
+        "loop_ids": [
+          20
+        ],
+        "loop_count": 1,
+        "total_iters": 314,
+        "iterations_complete": true,
+        "representative_loop_id": 20,
+        "header": "43d0f8",
+        "backedge": "43d110",
+        "range_size": 26,
+        "mnemonic_head": "cmp,jae,mov,or,inc,movzx,inc,cmp,jbe",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "07921be8d898": {
+        "cluster_id": "07921be8d898",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,lea,mov,lea,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          21
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 21,
+        "header": "43d154",
+        "backedge": "43d163",
+        "range_size": 17,
+        "mnemonic_head": "mov,lea,mov,lea,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "891e7fc4230a": {
+        "cluster_id": "891e7fc4230a",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,inc,cmp,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          22
+        ],
+        "loop_count": 1,
+        "total_iters": 255,
+        "iterations_complete": true,
+        "representative_loop_id": 22,
+        "header": "43cbd4",
+        "backedge": "43cbde",
+        "range_size": 12,
+        "mnemonic_head": "mov,inc,cmp,jb",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "2907763652af": {
+        "cluster_id": "2907763652af",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "cmp,jae,mov,inc,cmp,jbe"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          23
+        ],
+        "loop_count": 1,
+        "total_iters": 126,
+        "iterations_complete": true,
+        "representative_loop_id": 23,
+        "header": "43cbfe",
+        "backedge": "43cc0d",
+        "range_size": 17,
+        "mnemonic_head": "cmp,jae,mov,inc,cmp,jbe",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "d920566949f5": {
+        "cluster_id": "d920566949f5",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "cmp,je,inc,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          24
+        ],
+        "loop_count": 1,
+        "total_iters": 512,
+        "iterations_complete": true,
+        "representative_loop_id": 24,
+        "header": "442811",
+        "backedge": "44281a",
+        "range_size": 11,
+        "mnemonic_head": "cmp,je,inc,cmp,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "82b220206e1b": {
+        "cluster_id": "82b220206e1b",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "movzx,test,je,or,mov,jmp,test,je,or,mov,jmp,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          25
+        ],
+        "loop_count": 1,
+        "total_iters": 255,
+        "iterations_complete": true,
+        "representative_loop_id": 25,
+        "header": "43cc84",
+        "backedge": "43ccbb",
+        "range_size": 57,
+        "mnemonic_head": "movzx,test,je,or,mov,jmp,test,je,or,mov,jmp,mov",
+        "activity": {
+          "mem_r": 5,
+          "mem_w": 3,
+          "calls": 0,
+          "calc": 7,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "dbda29ef4ab8": {
+        "cluster_id": "dbda29ef4ab8",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "cmp,jne,test,mov,sete,inc,mov,jmp,inc,test,je,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          26
+        ],
+        "loop_count": 1,
+        "total_iters": 238,
+        "iterations_complete": true,
+        "representative_loop_id": 26,
+        "header": "4374e5",
+        "backedge": "43752e",
+        "range_size": 75,
+        "mnemonic_head": "cmp,jne,test,mov,sete,inc,mov,jmp,inc,test,je,mov",
+        "activity": {
+          "mem_r": 8,
+          "mem_w": 6,
+          "calls": 1,
+          "calc": 14,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "3d5545ced134": {
+        "cluster_id": "3d5545ced134",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          27
+        ],
+        "loop_count": 1,
+        "total_iters": 1521,
+        "iterations_complete": true,
+        "representative_loop_id": 27,
+        "header": "43d440",
+        "backedge": "43d449",
+        "range_size": 11,
+        "mnemonic_head": "mov,add,cmp,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "1e91002860e8": {
+        "cluster_id": "1e91002860e8",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,lea,mov,add,cmp,jne,sub,sar,lea,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          28
+        ],
+        "loop_count": 1,
+        "total_iters": 37,
+        "iterations_complete": true,
+        "representative_loop_id": 28,
+        "header": "43d43b",
+        "backedge": "43d458",
+        "range_size": 31,
+        "mnemonic_head": "mov,lea,mov,add,cmp,jne,sub,sar,lea,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "8c9d8307604f": {
+        "cluster_id": "8c9d8307604f",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,inc,test,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          29,
+          31
+        ],
+        "loop_count": 2,
+        "total_iters": 3042,
+        "iterations_complete": true,
+        "representative_loop_id": 29,
+        "header": "437727",
+        "backedge": "43772c",
+        "range_size": 7,
+        "mnemonic_head": "mov,inc,test,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "6bcfa1722cf6": {
+        "cluster_id": "6bcfa1722cf6",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "cmp,mov,cmove,mov,lea,mov,inc,test,jne,sub,inc,add"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          30
+        ],
+        "loop_count": 1,
+        "total_iters": 38,
+        "iterations_complete": true,
+        "representative_loop_id": 30,
+        "header": "43771a",
+        "backedge": "43773a",
+        "range_size": 34,
+        "mnemonic_head": "cmp,mov,cmove,mov,lea,mov,inc,test,jne,sub,inc,add",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "d57f76832ae9": {
+        "cluster_id": "d57f76832ae9",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,lea,mov,test,je,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          32
+        ],
+        "loop_count": 1,
+        "total_iters": 1521,
+        "iterations_complete": true,
+        "representative_loop_id": 32,
+        "header": "438400",
+        "backedge": "438410",
+        "range_size": 18,
+        "mnemonic_head": "mov,lea,mov,test,je,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "1171cab74884": {
+        "cluster_id": "1171cab74884",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "pycryptodome_salsa20.exe",
+          "mov,lea,mov,inc,test,jne,sub,lea,mov,cmp,je,push"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          33
+        ],
+        "loop_count": 1,
+        "total_iters": 38,
+        "iterations_complete": true,
+        "representative_loop_id": 33,
+        "header": "43775b",
+        "backedge": "4377b1",
+        "range_size": 88,
+        "mnemonic_head": "mov,lea,mov,inc,test,jne,sub,lea,mov,cmp,je,push",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 3,
+          "calls": 3,
+          "calc": 12,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "a623f60d369c": {
+        "cluster_id": "a623f60d369c",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,test,je,mov,call,call,test,jne,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          34
+        ],
+        "loop_count": 1,
+        "total_iters": 7,
+        "iterations_complete": true,
+        "representative_loop_id": 34,
+        "header": "437978",
+        "backedge": "437992",
+        "range_size": 28,
+        "mnemonic_head": "mov,test,je,mov,call,call,test,jne,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "e307d4ecb2eb": {
+        "cluster_id": "e307d4ecb2eb",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "cmp,jb,mov,pop,xchg,mov,mov,ret,sub,test,jmp"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          35
+        ],
+        "loop_count": 1,
+        "total_iters": 9,
+        "iterations_complete": true,
+        "representative_loop_id": 35,
+        "header": "431934",
+        "backedge": "431949",
+        "range_size": 23,
+        "mnemonic_head": "cmp,jb,mov,pop,xchg,mov,mov,ret,sub,test,jmp",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "9b041862db33": {
+        "cluster_id": "9b041862db33",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "pycryptodome_salsa20.exe",
+          "cmp,jl,movzx,mov,push,push,call,mov,cmp,jae,movzx,cmp"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          36
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 36,
+        "header": "436007",
+        "backedge": "436199",
+        "range_size": 408,
+        "mnemonic_head": "cmp,jl,movzx,mov,push,push,call,mov,cmp,jae,movzx,cmp",
+        "activity": {
+          "mem_r": 25,
+          "mem_w": 30,
+          "calls": 8,
+          "calc": 38,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "613df4ad616c": {
+        "cluster_id": "613df4ad616c",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "cmp,jae,mov,inc,cmp,jne,inc,mov,inc,mov,inc,lea"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          37
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 37,
+        "header": "439786",
+        "backedge": "4397a0",
+        "range_size": 28,
+        "mnemonic_head": "cmp,jae,mov,inc,cmp,jne,inc,mov,inc,mov,inc,lea",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 3,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "c25e8bdf93b8": {
+        "cluster_id": "c25e8bdf93b8",
+        "fingerprint": [
+          "crypto.salsa20_quarter",
+          "pycryptodome_salsa20.exe",
+          "mov,lea,mov,shr,shl,or,mov,xor,mov,add,mov,shr"
+        ],
+        "label": "crypto.salsa20_quarter",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.65,
+        "category": "crypto",
+        "loop_ids": [
+          38
+        ],
+        "loop_count": 1,
+        "total_iters": 576,
+        "iterations_complete": true,
+        "representative_loop_id": 38,
+        "header": "431450",
+        "backedge": "431704",
+        "range_size": 698,
+        "mnemonic_head": "mov,lea,mov,shr,shl,or,mov,xor,mov,add,mov,shr",
+        "activity": {
+          "mem_r": 54,
+          "mem_w": 24,
+          "calls": 0,
+          "calc": 129,
+          "xor": 32
+        },
+        "activity_saturated": false
+      },
+      "4e74fc68fd4f": {
+        "cluster_id": "4e74fc68fd4f",
+        "fingerprint": [
+          "crypto.xor_stream",
+          "pycryptodome_salsa20.exe",
+          "cmp,jne,lea,mov,push,push,push,call,add,movzx,mov,xor"
+        ],
+        "label": "crypto.xor_stream",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.45,
+        "category": "crypto",
+        "loop_ids": [
+          39
+        ],
+        "loop_count": 1,
+        "total_iters": 4095,
+        "iterations_complete": true,
+        "representative_loop_id": 39,
+        "header": "4318c3",
+        "backedge": "4318fc",
+        "range_size": 59,
+        "mnemonic_head": "cmp,jne,lea,mov,push,push,push,call,add,movzx,mov,xor",
+        "activity": {
+          "mem_r": 5,
+          "mem_w": 3,
+          "calls": 1,
+          "calc": 6,
+          "xor": 1
+        },
+        "activity_saturated": false
+      },
+      "b0951dff5fd2": {
+        "cluster_id": "b0951dff5fd2",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,mov,add,add,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          40
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 40,
+        "header": "433937",
+        "backedge": "433944",
+        "range_size": 15,
+        "mnemonic_head": "mov,mov,add,add,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "189c7334b963": {
+        "cluster_id": "189c7334b963",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,test,je,mov,call,call,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          41
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 41,
+        "header": "437950",
+        "backedge": "437966",
+        "range_size": 24,
+        "mnemonic_head": "mov,test,je,mov,call,call,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "524d82de3797": {
+        "cluster_id": "524d82de3797",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          42
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 42,
+        "header": "438a92",
+        "backedge": "438acc",
+        "range_size": 60,
+        "mnemonic_head": "mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call,mov",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "5165a31a9b98": {
+        "cluster_id": "5165a31a9b98",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "cmp,je,mov,test,je,lock dec,cmp,je,mov,test,je,lock dec"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          43
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 43,
+        "header": "43def3",
+        "backedge": "43df1b",
+        "range_size": 42,
+        "mnemonic_head": "cmp,je,mov,test,je,lock dec,cmp,je,mov,test,je,lock dec",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "56e4207255e0": {
+        "cluster_id": "56e4207255e0",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "mov,mov,inc,inc,dec,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          44
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 44,
+        "header": "43394d",
+        "backedge": "433954",
+        "range_size": 9,
+        "mnemonic_head": "mov,mov,inc,inc,dec,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "dbe75fa1f12f": {
+        "cluster_id": "dbe75fa1f12f",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "pycryptodome_salsa20.exe",
+          "mov,cmp,je,mov,mov,push,push,call,pop,pop,test,je"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          45
+        ],
+        "loop_count": 1,
+        "total_iters": 512,
+        "iterations_complete": true,
+        "representative_loop_id": 45,
+        "header": "434b04",
+        "backedge": "434b58",
+        "range_size": 86,
+        "mnemonic_head": "mov,cmp,je,mov,mov,push,push,call,pop,pop,test,je",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 8,
+          "calls": 2,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "ecf8e9f8f695": {
+        "cluster_id": "ecf8e9f8f695",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "pycryptodome_salsa20.exe",
+          "push,call,pop,lea,mov,push,push,push,mov,push,call,test"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          46
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 46,
+        "header": "438ad0",
+        "backedge": "438b46",
+        "range_size": 120,
+        "mnemonic_head": "push,call,pop,lea,mov,push,push,push,mov,push,call,test",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 2,
+          "calls": 6,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "238d6587c929": {
+        "cluster_id": "238d6587c929",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "pycryptodome_salsa20.exe",
+          "mov,cmp,je,mov,mov,test,je,mov,nop,shr,test,je"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          47
+        ],
+        "loop_count": 1,
+        "total_iters": 509,
+        "iterations_complete": true,
+        "representative_loop_id": 47,
+        "header": "438dfc",
+        "backedge": "438e5e",
+        "range_size": 100,
+        "mnemonic_head": "mov,cmp,je,mov,mov,test,je,mov,nop,shr,test,je",
+        "activity": {
+          "mem_r": 11,
+          "mem_w": 3,
+          "calls": 3,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "abf2686c43f4": {
+        "cluster_id": "abf2686c43f4",
+        "fingerprint": [
+          "unknown.utility",
+          "pycryptodome_salsa20.exe",
+          "push,push,push,call,test,je,inc,add,add,cmp,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "pycryptodome_salsa20.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          48
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 48,
+        "header": "4390bf",
+        "backedge": "4390e2",
+        "range_size": 37,
+        "mnemonic_head": "push,push,push,call,test,je,inc,add,add,cmp,jb",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      }
+    },
+    "loop_to_cluster": {
+      "1": "67a52333bd90",
+      "2": "1df5a08762f8",
+      "3": "49a1561643a6",
+      "7": "49a1561643a6",
+      "4": "27ac86df14ab",
+      "5": "9756d6940859",
+      "6": "9756d6940859",
+      "8": "2ab7af6dcfb6",
+      "9": "2ab7af6dcfb6",
+      "10": "a3d82d449c58",
+      "11": "d44ec14e413a",
+      "12": "c41f31a4a637",
+      "13": "03fff7ccee0c",
+      "14": "ec71e9c95b78",
+      "15": "ed520bee3b16",
+      "16": "4c8fd50d2722",
+      "17": "6092816d2546",
+      "18": "9d0089ec398f",
+      "19": "552d7250fbf6",
+      "20": "4ebe2b2eb665",
+      "21": "07921be8d898",
+      "22": "891e7fc4230a",
+      "23": "2907763652af",
+      "24": "d920566949f5",
+      "25": "82b220206e1b",
+      "26": "dbda29ef4ab8",
+      "27": "3d5545ced134",
+      "28": "1e91002860e8",
+      "29": "8c9d8307604f",
+      "31": "8c9d8307604f",
+      "30": "6bcfa1722cf6",
+      "32": "d57f76832ae9",
+      "33": "1171cab74884",
+      "34": "a623f60d369c",
+      "35": "e307d4ecb2eb",
+      "36": "9b041862db33",
+      "37": "613df4ad616c",
+      "38": "c25e8bdf93b8",
+      "39": "4e74fc68fd4f",
+      "40": "b0951dff5fd2",
+      "41": "189c7334b963",
+      "42": "524d82de3797",
+      "43": "5165a31a9b98",
+      "44": "56e4207255e0",
+      "45": "dbe75fa1f12f",
+      "46": "ecf8e9f8f695",
+      "47": "238d6587c929",
+      "48": "abf2686c43f4"
+    },
+    "stats": {
+      "input_loops": 48,
+      "cluster_count": 44,
+      "compaction_ratio": 0.9166666666666666,
+      "largest_cluster": {
+        "cluster_id": "49a1561643a6",
+        "loop_count": 2,
+        "label": "counter.cmp_jb_walk"
+      },
+      "by_label_total_iters": {
+        "unknown.utility": 159089,
+        "counter.cmp_jb_walk": 18323,
+        "crypto.xor_rotate": 2017,
+        "memory.byte_or_scan": 314,
+        "fs.read_write_pair": 1077,
+        "crypto.salsa20_quarter": 576,
+        "crypto.xor_stream": 4095
+      },
+      "strict": false
+    },
+    "dependencies": []
+  },
+  "byte_signatures": {
+    "structure_hints": [],
+    "aeskeyfind_hits": [],
+    "bcrypt_rsa_blob_hits": [],
+    "cryptoapi_rsa_blob_hits": [],
+    "avaddon_session_hits": [],
+    "plaintext_key_blob_hits": [],
+    "chacha_state_hits": [],
+    "wanakiwi_prime_hits": [],
+    "rsa_moduli_in_chain": 0,
+    "snapshots_scanned": 0,
+    "structure_hint_count": 0,
+    "aeskeyfind_count": 0,
+    "bcrypt_rsa_blob_count": 0,
+    "bcrypt_rsa_blob_public_count": 0,
+    "bcrypt_rsa_blob_private_count": 0,
+    "bcrypt_rsa_blob_private_exported_count": 0,
+    "cryptoapi_rsa_blob_count": 0,
+    "cryptoapi_rsa_blob_public_count": 0,
+    "cryptoapi_rsa_blob_private_count": 0,
+    "cryptoapi_rsa_blob_private_exported_count": 0,
+    "avaddon_session_count": 0,
+    "plaintext_key_blob_count": 0,
+    "chacha_state_count": 0,
+    "wanakiwi_prime_count": 0
+  },
+  "stream_limits": {
+    "loop_events": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "io_events": {
+      "format": "io_summary_v1",
+      "seq": 1,
+      "partial": false,
+      "invalid_newer": 0,
+      "content_sha256": "88a8f1c683ecbca3444098e92e1df02c72c456eefcbfb984a5ef7aa6fa088ba1",
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0
+    },
+    "crypto_events": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "key_residue_snapshots": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "images": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    }
+  },
+  "io_global": {
+    "total_events": 41,
+    "by_group": {
+      "file_io": 26,
+      "mmap_io": 13,
+      "handle_io": 2
+    },
+    "by_kind": {
+      "out": 34,
+      "in": 7
+    },
+    "by_api": {
+      "NtOpenFile": 9,
+      "WriteFile": 8,
+      "NtMapViewOfSection": 5,
+      "NtOpenSection": 4,
+      "NtWriteFile": 4,
+      "NtCreateFile": 3,
+      "NtCreateSection": 3,
+      "CloseHandle": 2,
+      "NtQueryInformationFile": 2,
+      "NtUnmapViewOfSection": 1
+    },
+    "by_dll": {
+      "?": 41
+    },
+    "orphan_count": 41,
+    "orphan_breakdown": {
+      "by_group": {
+        "file_io": 26,
+        "mmap_io": 13,
+        "handle_io": 2
+      },
+      "by_kind": {
+        "out": 34,
+        "in": 7
+      },
+      "by_api": {
+        "NtOpenFile": 9,
+        "WriteFile": 8,
+        "NtMapViewOfSection": 5,
+        "NtOpenSection": 4,
+        "NtWriteFile": 4,
+        "NtCreateFile": 3,
+        "NtCreateSection": 3,
+        "CloseHandle": 2,
+        "NtQueryInformationFile": 2,
+        "NtUnmapViewOfSection": 1
+      },
+      "by_dll": {
+        "?": 41
+      }
+    }
+  },
+  "crypto_global": {
+    "total_events": 3,
+    "merged_call_count": 0,
+    "cipher_api_calls": {},
+    "symmetric_api_calls": {},
+    "rng_activity": {
+      "attempts": 0,
+      "by_api": {},
+      "failed_calls": 0,
+      "failed_by_api": {},
+      "invalid_length_calls": 0,
+      "invalid_length_by_api": {},
+      "unobserved_calls": 0,
+      "unobserved_by_api": {},
+      "output_calls": 0,
+      "output_by_api": {},
+      "confirmed": 0,
+      "status_unknown": 0,
+      "direct_calls": 0,
+      "delegated_calls": 0,
+      "direct_bytes": 0,
+      "missing_lengths": 0
+    },
+    "cipher_return_status": {},
+    "cipher_failed_by_api": {},
+    "captured_only_total": 0,
+    "by_kind": {},
+    "by_api": {},
+    "evidence_by_api": {},
+    "evidence_by_kind": {},
+    "cipher_evidence_by_api": {},
+    "verified_digests": {},
+    "verified_digest_calls": 0,
+    "by_dll": {},
+    "by_bucket": {},
+    "orphan_count": 0,
+    "orphan_recovered_by_ip": 0,
+    "orphan_raw": 0,
+    "asym_blobs": [],
+    "sym_keys": [],
+    "sym_keys_count": 0,
+    "cipher_params": [],
+    "cipher_modes": [],
+    "cipher_mode": null,
+    "iv_candidates": [],
+    "iv_total": 0
+  },
+  "loops": {
+    "1": {
+      "loop_id": 1,
+      "header": "455d98",
+      "backedge": "455da9",
+      "loop_end": "455dab",
+      "range_size": 19,
+      "snapshot_actual_bytes": 19,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 27038,
+      "final_iterations": 27038,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25d98",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 10,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 19,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "67a52333bd90",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "10": {
+      "loop_id": 10,
+      "header": "455e5a",
+      "backedge": "455e61",
+      "loop_end": "455e63",
+      "range_size": 9,
+      "snapshot_actual_bytes": 9,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 74051,
+      "final_iterations": 74051,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25e5a",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 5,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 9,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "a3d82d449c58",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "11": {
+      "loop_id": 11,
+      "header": "455e5f",
+      "backedge": "455e84",
+      "loop_end": "455e86",
+      "range_size": 39,
+      "snapshot_actual_bytes": 39,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1705,
+      "final_iterations": 1705,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25e5f",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 16,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 39,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "d44ec14e413a",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "12": {
+      "loop_id": 12,
+      "header": "455e5a",
+      "backedge": "455e66",
+      "loop_end": "455e68",
+      "range_size": 14,
+      "snapshot_actual_bytes": 14,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 457,
+      "final_iterations": 457,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25e5a",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 7,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 14,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "c41f31a4a637",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "13": {
+      "loop_id": 13,
+      "header": "455ea9",
+      "backedge": "455ec6",
+      "loop_end": "455ec8",
+      "range_size": 31,
+      "snapshot_actual_bytes": 31,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 73,
+      "final_iterations": 73,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25ea9",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 31,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "03fff7ccee0c",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "GetProcAddress"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "14": {
+      "loop_id": 14,
+      "header": "455ed4",
+      "backedge": "455ef0",
+      "loop_end": "455ef2",
+      "range_size": 30,
+      "snapshot_actual_bytes": 30,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 2017,
+      "final_iterations": 2017,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25ed4",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 30,
+      "label": "crypto.xor_rotate",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "crypto",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "pattern_only",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "s2_source": null,
+        "process_context": [],
+        "note": "S2=- S3=- families=[]"
+      },
+      "cluster_id": "ec71e9c95b78",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 8,
+        "xor": 1
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "crypto.xor_rotate",
+          "category": "crypto",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "15": {
+      "loop_id": 15,
+      "header": "455ee1",
+      "backedge": "455efd",
+      "loop_end": "455eff",
+      "range_size": 30,
+      "snapshot_actual_bytes": 30,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 91,
+      "final_iterations": 91,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25ee1",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 13,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 30,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "ed520bee3b16",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "16": {
+      "loop_id": 16,
+      "header": "455f33",
+      "backedge": "455f37",
+      "loop_end": "455f39",
+      "range_size": 6,
+      "snapshot_actual_bytes": 6,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 31,
+      "final_iterations": 31,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25f33",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 3,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 6,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "4c8fd50d2722",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 1,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "17": {
+      "loop_id": 17,
+      "header": "43e0e8",
+      "backedge": "43e102",
+      "loop_end": "43e104",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 15,
+      "final_iterations": 15,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0xe0e8",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "6092816d2546",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "18": {
+      "loop_id": 18,
+      "header": "43dca7",
+      "backedge": "43dccf",
+      "loop_end": "43dcd1",
+      "range_size": 42,
+      "snapshot_actual_bytes": 42,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0xdca7",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 42,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "9d0089ec398f",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "19": {
+      "loop_id": 19,
+      "header": "43bce0",
+      "backedge": "43bd15",
+      "loop_end": "43bd17",
+      "range_size": 55,
+      "snapshot_actual_bytes": 55,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 63,
+      "final_iterations": 63,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0xbce0",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 55,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "552d7250fbf6",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 8,
+        "calls": 1,
+        "calc": 6,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "2": {
+      "loop_id": 2,
+      "header": "455e2d",
+      "backedge": "455e34",
+      "loop_end": "455e36",
+      "range_size": 9,
+      "snapshot_actual_bytes": 9,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 4416,
+      "final_iterations": 4416,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25e2d",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 9,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "1df5a08762f8",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "20": {
+      "loop_id": 20,
+      "header": "43d0f8",
+      "backedge": "43d110",
+      "loop_end": "43d112",
+      "range_size": 26,
+      "snapshot_actual_bytes": 26,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 314,
+      "final_iterations": 314,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0xd0f8",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 9,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 26,
+      "label": "memory.byte_or_scan",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "memory_scan",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "4ebe2b2eb665",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "memory.byte_or_scan",
+          "category": "memory_scan",
+          "confidence": 0.5
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "21": {
+      "loop_id": 21,
+      "header": "43d154",
+      "backedge": "43d163",
+      "loop_end": "43d165",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0xd154",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "07921be8d898",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "22": {
+      "loop_id": 22,
+      "header": "43cbd4",
+      "backedge": "43cbde",
+      "loop_end": "43cbe0",
+      "range_size": 12,
+      "snapshot_actual_bytes": 12,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 255,
+      "final_iterations": 255,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0xcbd4",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 12,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "891e7fc4230a",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "23": {
+      "loop_id": 23,
+      "header": "43cbfe",
+      "backedge": "43cc0d",
+      "loop_end": "43cc0f",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 126,
+      "final_iterations": 126,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0xcbfe",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "2907763652af",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "24": {
+      "loop_id": 24,
+      "header": "442811",
+      "backedge": "44281a",
+      "loop_end": "44281c",
+      "range_size": 11,
+      "snapshot_actual_bytes": 11,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 512,
+      "final_iterations": 512,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x12811",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 5,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 11,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "d920566949f5",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "25": {
+      "loop_id": 25,
+      "header": "43cc84",
+      "backedge": "43ccbb",
+      "loop_end": "43ccbd",
+      "range_size": 57,
+      "snapshot_actual_bytes": 57,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 255,
+      "final_iterations": 255,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0xcc84",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 57,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "82b220206e1b",
+      "activity": {
+        "mem_r": 5,
+        "mem_w": 3,
+        "calls": 0,
+        "calc": 7,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "26": {
+      "loop_id": 26,
+      "header": "4374e5",
+      "backedge": "43752e",
+      "loop_end": "437530",
+      "range_size": 75,
+      "snapshot_actual_bytes": 75,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 238,
+      "final_iterations": 238,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x74e5",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 36,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 75,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "dbda29ef4ab8",
+      "activity": {
+        "mem_r": 8,
+        "mem_w": 6,
+        "calls": 1,
+        "calc": 14,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "27": {
+      "loop_id": 27,
+      "header": "43d440",
+      "backedge": "43d449",
+      "loop_end": "43d44b",
+      "range_size": 11,
+      "snapshot_actual_bytes": 11,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0xd440",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 11,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "3d5545ced134",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "28": {
+      "loop_id": 28,
+      "header": "43d43b",
+      "backedge": "43d458",
+      "loop_end": "43d45a",
+      "range_size": 31,
+      "snapshot_actual_bytes": 31,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 37,
+      "final_iterations": 37,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0xd43b",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 12,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 31,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "1e91002860e8",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "29": {
+      "loop_id": 29,
+      "header": "437727",
+      "backedge": "43772c",
+      "loop_end": "43772e",
+      "range_size": 7,
+      "snapshot_actual_bytes": 7,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x7727",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 7,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "8c9d8307604f",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "3": {
+      "loop_id": 3,
+      "header": "455d9e",
+      "backedge": "455e4d",
+      "loop_end": "455e52",
+      "range_size": 180,
+      "snapshot_actual_bytes": 180,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 18148,
+      "final_iterations": 18148,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25d9e",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 78,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 180,
+      "label": "counter.cmp_jb_walk",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "control_flow",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "49a1561643a6",
+      "activity": {
+        "mem_r": 10,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 29,
+        "xor": 2
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "counter.cmp_jb_walk",
+          "category": "control_flow",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "crypto.xor_chain_double",
+          "category": "crypto_or_mask_mix",
+          "confidence": 0.4
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "30": {
+      "loop_id": 30,
+      "header": "43771a",
+      "backedge": "43773a",
+      "loop_end": "43773c",
+      "range_size": 34,
+      "snapshot_actual_bytes": 34,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 38,
+      "final_iterations": 38,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x771a",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 16,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 34,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "6bcfa1722cf6",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "31": {
+      "loop_id": 31,
+      "header": "437760",
+      "backedge": "437765",
+      "loop_end": "437767",
+      "range_size": 7,
+      "snapshot_actual_bytes": 7,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x7760",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 7,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "8c9d8307604f",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "32": {
+      "loop_id": 32,
+      "header": "438400",
+      "backedge": "438410",
+      "loop_end": "438412",
+      "range_size": 18,
+      "snapshot_actual_bytes": 18,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x8400",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 7,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 18,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "d57f76832ae9",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "33": {
+      "loop_id": 33,
+      "header": "43775b",
+      "backedge": "4377b1",
+      "loop_end": "4377b3",
+      "range_size": 88,
+      "snapshot_actual_bytes": 88,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 38,
+      "final_iterations": 38,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x775b",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 38,
+      "control_transfer_count": 3,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 88,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "1171cab74884",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 3,
+        "calls": 3,
+        "calc": 12,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "34": {
+      "loop_id": 34,
+      "header": "437978",
+      "backedge": "437992",
+      "loop_end": "437994",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 7,
+      "final_iterations": 7,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x7978",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "a623f60d369c",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "35": {
+      "loop_id": 35,
+      "header": "431934",
+      "backedge": "431949",
+      "loop_end": "43194b",
+      "range_size": 23,
+      "snapshot_actual_bytes": 23,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 9,
+      "final_iterations": 9,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x1934",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 23,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "e307d4ecb2eb",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "36": {
+      "loop_id": 36,
+      "header": "436007",
+      "backedge": "436199",
+      "loop_end": "43619f",
+      "range_size": 408,
+      "snapshot_actual_bytes": 408,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x6007",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 132,
+      "control_transfer_count": 5,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 408,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "9b041862db33",
+      "activity": {
+        "mem_r": 25,
+        "mem_w": 30,
+        "calls": 8,
+        "calc": 38,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "37": {
+      "loop_id": 37,
+      "header": "439786",
+      "backedge": "4397a0",
+      "loop_end": "4397a2",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x9786",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 14,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "613df4ad616c",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 3,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "38": {
+      "loop_id": 38,
+      "header": "431450",
+      "backedge": "431704",
+      "loop_end": "43170a",
+      "range_size": 698,
+      "snapshot_actual_bytes": 698,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 576,
+      "final_iterations": 576,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x1450",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 240,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 698,
+      "label": "crypto.salsa20_quarter",
+      "verified_rules": [
+        {
+          "label": "crypto.salsa20_quarter",
+          "word_region": {
+            "rule": "crypto.salsa20_quarter",
+            "pcs": [
+              4396112,
+              4396801
+            ],
+            "basis": "equivalent shifts and OR"
+          },
+          "corroboration": {
+            "verdict": "pattern_only",
+            "s2_hits": [],
+            "s3_hits": [],
+            "s2_other": [],
+            "s3_other": [],
+            "s2_source": null,
+            "process_context": [],
+            "note": "S2=- S3=- families=['salsa']"
+          }
+        }
+      ],
+      "family_candidates": [],
+      "category": "crypto",
+      "confidence": 0.65,
+      "corroboration": {
+        "verdict": "pattern_only",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "s2_source": null,
+        "process_context": [],
+        "note": "S2=- S3=- families=['salsa']"
+      },
+      "cluster_id": "c25e8bdf93b8",
+      "activity": {
+        "mem_r": 54,
+        "mem_w": 24,
+        "calls": 0,
+        "calc": 129,
+        "xor": 32
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "crypto.salsa20_quarter",
+          "category": "crypto",
+          "confidence": 0.65,
+          "word_region": {
+            "rule": "crypto.salsa20_quarter",
+            "pcs": [
+              4396112,
+              4396801
+            ],
+            "basis": "equivalent shifts and OR"
+          }
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "crypto.xor_chain_double",
+          "category": "crypto_or_mask_mix",
+          "confidence": 0.4
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "39": {
+      "loop_id": 39,
+      "header": "4318c3",
+      "backedge": "4318fc",
+      "loop_end": "4318fe",
+      "range_size": 59,
+      "snapshot_actual_bytes": 59,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 4095,
+      "final_iterations": 4095,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x18c3",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 59,
+      "label": "crypto.xor_stream",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "crypto",
+      "confidence": 0.45,
+      "corroboration": {
+        "verdict": "pattern_only",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "s2_source": null,
+        "process_context": [],
+        "note": "S2=- S3=- families=[]"
+      },
+      "cluster_id": "4e74fc68fd4f",
+      "activity": {
+        "mem_r": 5,
+        "mem_w": 3,
+        "calls": 1,
+        "calc": 6,
+        "xor": 1
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "4": {
+      "loop_id": 4,
+      "header": "455e3c",
+      "backedge": "455e49",
+      "loop_end": "455e4b",
+      "range_size": 15,
+      "snapshot_actual_bytes": 15,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 17151,
+      "final_iterations": 17151,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25e3c",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 15,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "27ac86df14ab",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "40": {
+      "loop_id": 40,
+      "header": "433937",
+      "backedge": "433944",
+      "loop_end": "433946",
+      "range_size": 15,
+      "snapshot_actual_bytes": 15,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x3937",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 15,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "b0951dff5fd2",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "41": {
+      "loop_id": 41,
+      "header": "437950",
+      "backedge": "437966",
+      "loop_end": "437968",
+      "range_size": 24,
+      "snapshot_actual_bytes": 24,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x7950",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 9,
+      "control_transfer_count": 2,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 24,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "189c7334b963",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "42": {
+      "loop_id": 42,
+      "header": "438a92",
+      "backedge": "438acc",
+      "loop_end": "438ace",
+      "range_size": 60,
+      "snapshot_actual_bytes": 60,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x8a92",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 21,
+      "control_transfer_count": 1,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 60,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "524d82de3797",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "43": {
+      "loop_id": 43,
+      "header": "43def3",
+      "backedge": "43df1b",
+      "loop_end": "43df1d",
+      "range_size": 42,
+      "snapshot_actual_bytes": 42,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0xdef3",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 42,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "5165a31a9b98",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "44": {
+      "loop_id": 44,
+      "header": "43394d",
+      "backedge": "433954",
+      "loop_end": "433956",
+      "range_size": 9,
+      "snapshot_actual_bytes": 9,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x394d",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 9,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "56e4207255e0",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "45": {
+      "loop_id": 45,
+      "header": "434b04",
+      "backedge": "434b58",
+      "loop_end": "434b5a",
+      "range_size": 86,
+      "snapshot_actual_bytes": 86,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 512,
+      "final_iterations": 512,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x4b04",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 34,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 86,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "dbe75fa1f12f",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 8,
+        "calls": 2,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "46": {
+      "loop_id": 46,
+      "header": "438ad0",
+      "backedge": "438b46",
+      "loop_end": "438b48",
+      "range_size": 120,
+      "snapshot_actual_bytes": 120,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x8ad0",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 49,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 120,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "ecf8e9f8f695",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 2,
+        "calls": 6,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "47": {
+      "loop_id": 47,
+      "header": "438dfc",
+      "backedge": "438e5e",
+      "loop_end": "438e60",
+      "range_size": 100,
+      "snapshot_actual_bytes": 100,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 509,
+      "final_iterations": 509,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x8dfc",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 32,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 100,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "238d6587c929",
+      "activity": {
+        "mem_r": 11,
+        "mem_w": 3,
+        "calls": 3,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "48": {
+      "loop_id": 48,
+      "header": "4390bf",
+      "backedge": "4390e2",
+      "loop_end": "4390e4",
+      "range_size": 37,
+      "snapshot_actual_bytes": 37,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x90bf",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 37,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "abf2686c43f4",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "5": {
+      "loop_id": 5,
+      "header": "455dfd",
+      "backedge": "455e0c",
+      "loop_end": "455e0e",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 4424,
+      "final_iterations": 4424,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25dfd",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 8,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "9756d6940859",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "6": {
+      "loop_id": 6,
+      "header": "455db0",
+      "backedge": "455dbf",
+      "loop_end": "455dc1",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 21129,
+      "final_iterations": 21129,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25db0",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 8,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "9756d6940859",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "7": {
+      "loop_id": 7,
+      "header": "455d9e",
+      "backedge": "455e36",
+      "loop_end": "455e3b",
+      "range_size": 157,
+      "snapshot_actual_bytes": 157,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 175,
+      "final_iterations": 175,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25d9e",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 69,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 157,
+      "label": "counter.cmp_jb_walk",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "control_flow",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "49a1561643a6",
+      "activity": {
+        "mem_r": 9,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 25,
+        "xor": 2
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "counter.cmp_jb_walk",
+          "category": "control_flow",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "crypto.xor_chain_double",
+          "category": "crypto_or_mask_mix",
+          "confidence": 0.4
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "8": {
+      "loop_id": 8,
+      "header": "455db0",
+      "backedge": "455dca",
+      "loop_end": "455dcc",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 683,
+      "final_iterations": 683,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25db0",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 13,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "2ab7af6dcfb6",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "9": {
+      "loop_id": 9,
+      "header": "455dfd",
+      "backedge": "455e17",
+      "loop_end": "455e19",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 142,
+      "final_iterations": 142,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe",
+      "image_module": "pycryptodome_salsa20.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/PyCryptodome_Salsa20.exe+0x25dfd",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 13,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "2ab7af6dcfb6",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    }
+  },
+  "repeated_blocks": {
+    "status": "ok",
+    "content_sha256": "88976005c746757b0f494973814b55e490d86e283fe385ec9844b1f7fc2a6590",
+    "blocks": 364,
+    "version": 4,
+    "regions": 145,
+    "logical_bytes": 5608,
+    "minimum": 4,
+    "code_bytes": 4751,
+    "rejected": 0,
+    "skipped": 1,
+    "sites": [],
+    "bitness": 32,
+    "omitted": 0,
+    "rules": [
+      "crypto.xor_stream",
+      "crypto.xor_rotate",
+      "crypto.aes_ni",
+      "crypto.aes_software_sbox",
+      "crypto.aes_mixcolumns",
+      "crypto.aes_ttable",
+      "crypto.sha1_round",
+      "crypto.sha2_round",
+      "crypto.md5_round",
+      "crypto.chacha_quarter",
+      "crypto.bignum_modexp",
+      "crypto.bignum_montgomery",
+      "crypto.crc32_table",
+      "crypto.xor_pointer_walk_double",
+      "crypto.xor_chain_double",
+      "crypto.des_feistel_round",
+      "crypto.salsa20_quarter",
+      "crypto.hmac_ipad_opad",
+      "crypto.tea_round"
+    ],
+    "scanned": 363,
+    "rule_matches": [
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 5200,
+        "size": 203,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 5200,
+        "size": 203,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.salsa20_quarter",
+        "rva": 5200,
+        "size": 203,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target",
+        "word_region": {
+          "rule": "crypto.salsa20_quarter",
+          "pcs": [
+            4396112,
+            4396311
+          ],
+          "basis": "equivalent shifts and OR"
+        }
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 5204,
+        "size": 203,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 5204,
+        "size": 203,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.salsa20_quarter",
+        "rva": 5204,
+        "size": 203,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target",
+        "word_region": {
+          "rule": "crypto.salsa20_quarter",
+          "pcs": [
+            4396116,
+            4396315
+          ],
+          "basis": "equivalent shifts and OR"
+        }
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 5403,
+        "size": 192,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 5403,
+        "size": 192,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.salsa20_quarter",
+        "rva": 5403,
+        "size": 192,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target",
+        "word_region": {
+          "rule": "crypto.salsa20_quarter",
+          "pcs": [
+            4396315,
+            4396504
+          ],
+          "basis": "equivalent shifts and OR"
+        }
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 5407,
+        "size": 190,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 5407,
+        "size": 190,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.salsa20_quarter",
+        "rva": 5407,
+        "size": 190,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target",
+        "word_region": {
+          "rule": "crypto.salsa20_quarter",
+          "pcs": [
+            4396319,
+            4396507
+          ],
+          "basis": "equivalent shifts and OR"
+        }
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 5595,
+        "size": 210,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 5595,
+        "size": 210,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.salsa20_quarter",
+        "rva": 5595,
+        "size": 210,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target",
+        "word_region": {
+          "rule": "crypto.salsa20_quarter",
+          "pcs": [
+            4396507,
+            4396715
+          ],
+          "basis": "equivalent shifts and OR"
+        }
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 5597,
+        "size": 211,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 5597,
+        "size": 211,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.salsa20_quarter",
+        "rva": 5597,
+        "size": 211,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target",
+        "word_region": {
+          "rule": "crypto.salsa20_quarter",
+          "pcs": [
+            4396509,
+            4396717
+          ],
+          "basis": "equivalent shifts and OR"
+        }
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 5805,
+        "size": 93,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 5805,
+        "size": 93,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 5808,
+        "size": 90,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 5808,
+        "size": 90,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 6367,
+        "size": 31,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 6370,
+        "size": 28,
+        "entries": 4032,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 8784,
+        "size": 69,
+        "entries": 27,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 19428,
+        "size": 30,
+        "entries": 7,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 31234,
+        "size": 31,
+        "entries": 4,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 54251,
+        "size": 29,
+        "entries": 6,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 84840,
+        "size": 51,
+        "entries": 4,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target"
+      }
+    ],
+    "rule_sites": [
+      {
+        "family": "Salsa20",
+        "status": "inferred",
+        "evidence": "Connected round via equivalent shifts and OR in repeated block",
+        "rule": "crypto.salsa20_quarter",
+        "rva": 5200,
+        "size": 203,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target",
+        "word_region": {
+          "rule": "crypto.salsa20_quarter",
+          "pcs": [
+            4396112,
+            4396311
+          ],
+          "basis": "equivalent shifts and OR"
+        }
+      },
+      {
+        "family": "Salsa20",
+        "status": "inferred",
+        "evidence": "Connected round via equivalent shifts and OR in repeated block",
+        "rule": "crypto.salsa20_quarter",
+        "rva": 5204,
+        "size": 203,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target",
+        "word_region": {
+          "rule": "crypto.salsa20_quarter",
+          "pcs": [
+            4396116,
+            4396315
+          ],
+          "basis": "equivalent shifts and OR"
+        }
+      },
+      {
+        "family": "Salsa20",
+        "status": "inferred",
+        "evidence": "Connected round via equivalent shifts and OR in repeated block",
+        "rule": "crypto.salsa20_quarter",
+        "rva": 5595,
+        "size": 210,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target",
+        "word_region": {
+          "rule": "crypto.salsa20_quarter",
+          "pcs": [
+            4396507,
+            4396715
+          ],
+          "basis": "equivalent shifts and OR"
+        }
+      },
+      {
+        "family": "Salsa20",
+        "status": "inferred",
+        "evidence": "Connected round via equivalent shifts and OR in repeated block",
+        "rule": "crypto.salsa20_quarter",
+        "rva": 5597,
+        "size": 211,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target",
+        "word_region": {
+          "rule": "crypto.salsa20_quarter",
+          "pcs": [
+            4396509,
+            4396717
+          ],
+          "basis": "equivalent shifts and OR"
+        }
+      }
+    ],
+    "variant_sites": [],
+    "family_candidates": [
+      {
+        "family": "Salsa20",
+        "status": "candidate",
+        "evidence": "Quarter-round arithmetic without four retained outputs",
+        "rule": "crypto.salsa20_quarter",
+        "rva": 5403,
+        "size": 192,
+        "entries": 576,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target",
+        "word_region": {
+          "rule": "crypto.salsa20_quarter",
+          "pcs": [
+            4396315,
+            4396504
+          ],
+          "basis": "equivalent shifts and OR"
+        }
+      },
+      {
+        "family": "Salsa20",
+        "status": "candidate",
+        "evidence": "Quarter-round arithmetic without four retained outputs",
+        "rule": "crypto.salsa20_quarter",
+        "rva": 5407,
+        "size": 190,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 4390912,
+        "main": true,
+        "image_role": "executable.target",
+        "word_region": {
+          "rule": "crypto.salsa20_quarter",
+          "pcs": [
+            4396319,
+            4396507
+          ],
+          "basis": "equivalent shifts and OR"
+        }
+      }
+    ]
+  },
+  "snapshot_issues": {},
+  "decode_modes": {
+    "32": 48
+  },
+  "cryptographic_findings": [
+    {
+      "algorithm": "Salsa20",
+      "kind": "cipher",
+      "status": "inferred",
+      "evidence": [
+        "Connected round via equivalent shifts and OR on cycle",
+        "Repeated main-image block (crypto.salsa20_quarter): Connected round via equivalent shifts and OR in repeated block"
+      ],
+      "loop_ids": [
+        38
+      ],
+      "key_refs": [],
+      "evidence_sites": {
+        "Connected round via equivalent shifts and OR on cycle": [
+          38
+        ]
+      },
+      "material_only": false,
+      "structural_only": false,
+      "family_candidates": [
+        {
+          "family": "Salsa20",
+          "status": "candidate",
+          "evidence": "Quarter-round arithmetic without four retained outputs",
+          "rule": "crypto.salsa20_quarter",
+          "rva": 5403,
+          "size": 192,
+          "entries": 576,
+          "image_id": 2,
+          "image_base": 4390912,
+          "main": true,
+          "image_role": "executable.target",
+          "word_region": {
+            "rule": "crypto.salsa20_quarter",
+            "pcs": [
+              4396315,
+              4396504
+            ],
+            "basis": "equivalent shifts and OR"
+          },
+          "loop_id": null
+        },
+        {
+          "family": "Salsa20",
+          "status": "candidate",
+          "evidence": "Quarter-round arithmetic without four retained outputs",
+          "rule": "crypto.salsa20_quarter",
+          "rva": 5407,
+          "size": 190,
+          "entries": 64,
+          "image_id": 2,
+          "image_base": 4390912,
+          "main": true,
+          "image_role": "executable.target",
+          "word_region": {
+            "rule": "crypto.salsa20_quarter",
+            "pcs": [
+              4396319,
+              4396507
+            ],
+            "basis": "equivalent shifts and OR"
+          },
+          "loop_id": null
+        }
+      ],
+      "repeated_block_sites": [
+        {
+          "family": "Salsa20",
+          "status": "inferred",
+          "evidence": "Connected round via equivalent shifts and OR in repeated block",
+          "rule": "crypto.salsa20_quarter",
+          "rva": 5200,
+          "size": 203,
+          "entries": 576,
+          "image_id": 2,
+          "image_base": 4390912,
+          "main": true,
+          "image_role": "executable.target",
+          "word_region": {
+            "rule": "crypto.salsa20_quarter",
+            "pcs": [
+              4396112,
+              4396311
+            ],
+            "basis": "equivalent shifts and OR"
+          }
+        },
+        {
+          "family": "Salsa20",
+          "status": "inferred",
+          "evidence": "Connected round via equivalent shifts and OR in repeated block",
+          "rule": "crypto.salsa20_quarter",
+          "rva": 5204,
+          "size": 203,
+          "entries": 64,
+          "image_id": 2,
+          "image_base": 4390912,
+          "main": true,
+          "image_role": "executable.target",
+          "word_region": {
+            "rule": "crypto.salsa20_quarter",
+            "pcs": [
+              4396116,
+              4396315
+            ],
+            "basis": "equivalent shifts and OR"
+          }
+        },
+        {
+          "family": "Salsa20",
+          "status": "inferred",
+          "evidence": "Connected round via equivalent shifts and OR in repeated block",
+          "rule": "crypto.salsa20_quarter",
+          "rva": 5595,
+          "size": 210,
+          "entries": 576,
+          "image_id": 2,
+          "image_base": 4390912,
+          "main": true,
+          "image_role": "executable.target",
+          "word_region": {
+            "rule": "crypto.salsa20_quarter",
+            "pcs": [
+              4396507,
+              4396715
+            ],
+            "basis": "equivalent shifts and OR"
+          }
+        },
+        {
+          "family": "Salsa20",
+          "status": "inferred",
+          "evidence": "Connected round via equivalent shifts and OR in repeated block",
+          "rule": "crypto.salsa20_quarter",
+          "rva": 5597,
+          "size": 211,
+          "entries": 64,
+          "image_id": 2,
+          "image_base": 4390912,
+          "main": true,
+          "image_role": "executable.target",
+          "word_region": {
+            "rule": "crypto.salsa20_quarter",
+            "pcs": [
+              4396509,
+              4396717
+            ],
+            "basis": "equivalent shifts and OR"
+          }
+        }
+      ],
+      "parameter_note": "Round count unverified.",
+      "candidate_sites": {
+        "Quarter-round arithmetic without four retained outputs": []
+      }
+    },
+    {
+      "algorithm": "XOR rotate",
+      "kind": "operation",
+      "status": "candidate",
+      "evidence": [
+        "Loop rule xor_rotate"
+      ],
+      "loop_ids": [
+        14
+      ],
+      "key_refs": [],
+      "evidence_sites": {
+        "Loop rule xor_rotate": [
+          14
+        ]
+      }
+    },
+    {
+      "algorithm": "XOR stream",
+      "kind": "operation",
+      "status": "candidate",
+      "evidence": [
+        "Loop rule xor_stream"
+      ],
+      "loop_ids": [
+        39
+      ],
+      "key_refs": [],
+      "evidence_sites": {
+        "Loop rule xor_stream": [
+          39
+        ]
+      }
+    }
+  ],
+  "unassigned_key_refs": [],
+  "key_references": [],
+  "findings_version": "algorithm-inventory-v27",
+  "identified_algorithms": [
+    "Salsa20"
+  ],
+  "identified_ciphers": [
+    "Salsa20"
+  ],
+  "identified_hashes": [],
+  "operation_ciphers": [
+    "Salsa20"
+  ],
+  "material_only_ciphers": [],
+  "code_only_ciphers": [],
+  "tentative_algorithms": []
+}

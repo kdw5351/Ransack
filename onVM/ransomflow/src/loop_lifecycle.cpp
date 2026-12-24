@@ -3,11 +3,7 @@ namespace {
 static void FillLoopNamesFromHeader(const LoopKey &key, LoopAgg *agg) {
   if (!agg || (!agg->func.empty() && !agg->img.empty())) return;
 
-  PIN_GetLock(&gMetaLock, 1);
-  map<ADDRINT, StaticMeta *>::iterator it = gMeta->find(key.header);
-  StaticMeta *meta = (it != gMeta->end()) ? it->second : NULL;
-  PIN_ReleaseLock(&gMetaLock);
-
+  const StaticMeta *meta = CurrentLoopHeader(key);
   if (agg->func.empty()) agg->func = meta ? meta->funcName : "?";
   if (agg->img.empty())  agg->img  = meta ? meta->imgName  : "?";
 }
@@ -27,6 +23,7 @@ static void FlushPendingLoopSummaries(TData *td) {
 
 static VOID OnThreadStart(THREADID tid, CONTEXT *, INT32, VOID *) {
   TData *td = new TData();
+  ++gActiveLoopThreads;
   td->tid = tid;
   td->os_tid = PIN_GetTid();
   PIN_SetThreadData(gTlsKey, td, tid);
@@ -39,6 +36,16 @@ static VOID OnThreadFini(THREADID tid, const CONTEXT *, INT32, VOID *) {
   if (!td) return;
 
   if (td->cap.recording) StopAndCommitCapture(td, "thread_fini");
+  // Count every thread once, even if another thread captures the loop later.
+  PIN_GetLock(&gFirstSeenLock, 1);
+  for (const auto &row : td->loops) {
+    if (!row.second.iters) continue;
+    LoopTotals &totals = (*gLoopFirstSeen)[row.first];
+    totals.taken += row.second.iters;
+    ++totals.threads;
+  }
+  PIN_ReleaseLock(&gFirstSeenLock);
+  AccountForOverlaps(td);
   FlushPendingLoopSummaries(td);
   FlushBuffer(td);
 
@@ -46,18 +53,24 @@ static VOID OnThreadFini(THREADID tid, const CONTEXT *, INT32, VOID *) {
 
   delete td;
   PIN_SetThreadData(gTlsKey, 0, tid);
+  --gActiveLoopThreads;
 }
 
-// Render gLoopCaptureSummaries to loop_events.jsonl once per run.
+// Write process-wide loop totals after the final thread merge.
 static void RenderLoopCaptureSummaries() {
   if (!gLoopCaptureSummaries || gLoopLogPath.empty()) return;
 
   std::ostringstream out;
   const UINT32 pid = (UINT32)PIN_GetPid();
+  const bool finalized = !gInterrupted.load() && !gActiveLoopThreads.load();
   PIN_GetLock(&gCaptureLock, 1);
+  PIN_GetLock(&gFirstSeenLock, 1);
   for (map<UINT32, LoopCaptureSummary>::const_iterator it = gLoopCaptureSummaries->begin(); it != gLoopCaptureSummaries->end(); ++it) {
     const UINT32 captureId = it->first;
     const LoopCaptureSummary &s = it->second;
+    auto pos = gLoopFirstSeen->find(s.key);
+    const bool exact = finalized && pos != gLoopFirstSeen->end()
+                       && pos->second.taken >= s.capture_iteration;
     out << "{"
         << "\"pid\":" << pid
         << ",\"loop_id\":" << captureId
@@ -67,14 +80,18 @@ static void RenderLoopCaptureSummaries() {
         << ",\"backedge\":\"" << HexAddr(s.key.backedge) << "\""
         << ",\"loop_end\":\"" << HexAddr(s.key.loop_end) << "\""
         << ",\"capture_iteration\":" << s.capture_iteration
-        << ",\"total_iterations\":" << s.total_iterations
-        << "}\n";
+        << ",\"total_iterations\":" << (exact ? pos->second.taken : s.capture_iteration)
+        << ",\"iterations_final\":" << (exact ? "true" : "false")
+        << ",\"iteration_unit\":\"taken_backedges\"";
+    if (exact) out << ",\"thread_count\":" << pos->second.threads;
+    out << "}\n";
   }
+  PIN_ReleaseLock(&gFirstSeenLock);
   PIN_ReleaseLock(&gCaptureLock);
   WriteWholeTextFile(gLoopLogPath, out.str());
 }
 
-// Drop ransomflow_done.json in both per-proc and top-level out_dir.
+// Publish the per-process completion marker before the top-level copy.
 static void WriteDoneSignalFile() {
   MaybeSampleProcessMemory();
 
@@ -88,10 +105,13 @@ static void WriteDoneSignalFile() {
           << ",\"image\":\"" << JsonEscape(gMainImagePath) << "\""
           << ",\"runtime_seconds\":" << std::fixed << std::setprecision(3) << runtimeSeconds
           << ",\"peak_working_set_bytes\":" << (UINT64)GetPeakWorkingSetBytes()
+          << ",\"io_summary_version\":1,\"io_summary_final\":" << (io_counts::finalized ? "true" : "false")
           << ",\"end_tick_ms\":" << endTick
           << "}\n";
   string body = payload.str();
-  if (!gDoneSignalPath.empty()) WriteWholeTextFile(gDoneSignalPath, body);
+  const string pending = gDoneSignalPath + ".tmp";
+  if (gDoneSignalPath.empty() || !WriteWholeTextFile(pending, body) ||
+      !MoveFileA(pending.c_str(), gDoneSignalPath.c_str())) return;
   if (!gTopOutputDirectory.empty()) WriteWholeTextFile(JoinPath(gTopOutputDirectory, "ransomflow_done.json"), body);
 }
 
@@ -113,11 +133,11 @@ static void WriteProcInfo() {
 static VOID OnFini(INT32, VOID *) {
   if (KnobDebug.Value()) LogDebug("shutdown", "shutdown sequence entered");
 
-  extern volatile int gAutoFlushStop;
-  gAutoFlushStop = 1;
+  gAutoFlushStop.store(true);
+  if (gInterrupted.load()) return;
 
-  ShutdownKeyTracking();
-  // Flush every ChunkedLog before dropping locks; short runs that never crossed the chunk threshold would otherwise lose in-memory buffers.
+  io_counts::Save(true);
+  // Flush partial chunks before publishing completion.
   FlushCurrentOutputs();
 
   PIN_GetLock(&gTraceLock, 1);
@@ -129,8 +149,11 @@ static VOID OnFini(INT32, VOID *) {
   }
   PIN_ReleaseLock(&gTraceLock);
 
+  PublishOverlaps();
   RenderLoopCaptureSummaries();
-  WriteDoneSignalFile();
+  repeat_code::Finish();
+  if (!gInterrupted.load() && !gOutputFailed.load() && io_counts::finalized &&
+      !gActiveLoopThreads.load()) WriteDoneSignalFile();
 
   if (KnobDebug.Value()) LogDebug("shutdown", "shutdown sequence complete");
 }

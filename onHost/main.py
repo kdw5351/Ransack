@@ -23,7 +23,8 @@ Outputs per proc:
 from __future__ import annotations
 
 import sys
-try:  # keep stdout/stderr UTF-8 so status prints do not crash on cp949/cp1252 consoles
+import tempfile
+try:  # Keep console output portable across Windows code pages.
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 except Exception:
@@ -33,15 +34,17 @@ import argparse
 import json
 import os
 import re
-import sys
 from datetime import datetime, timezone
 
-# Make `from analysis import ...` work when main.py is run as a script.
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
 from analysis import analyze_trace as at  # noqa: E402
+from analysis.findings import algorithm_findings  # noqa: E402
+from analysis.profiles import add_ablation_options, output_name
+from analysis.loaders import snapshot_status  # noqa: E402
+from analysis.loop.repeated_blocks import is_block_file  # noqa: E402
 
 
 _PROC_DIR = re.compile(r"^proc_(\d+)$")
@@ -59,9 +62,11 @@ def _looks_like_proc_dir(path: str) -> bool:
     if not os.path.isdir(path):
         return False
     for name in os.listdir(path):
+        if is_block_file(name):
+            return True
         if name.startswith("loop_") and name.endswith(".json"):
             return True
-        if name.startswith(("io_events_", "crypto_events_",
+        if name.startswith(("io_events_", "io_summary_", "crypto_events_",
                             "key_residue_snapshots_", "images_")):
             return True
     return os.path.isfile(os.path.join(path, "loaded_dlls.json"))
@@ -91,12 +96,14 @@ def _proc_summary(result: dict) -> dict:
     res = result.get("residue") or {}
     ckh = result.get("cipher_constants") or {}
     ski = result.get("sym_key_inference") or {}
-    return {
+    loops = bundle.get("loops") or {}
+    summary = {
         "main_exe":            bundle.get("main_exe"),
         "runtime_seconds":     bundle.get("runtime_seconds"),
         "peak_working_set":    bundle.get("peak_working_set_bytes"),
         "dll_count":           bundle.get("dll_count"),
-        "loop_count":          len(bundle.get("loops") or {}),
+        "loop_count":          sum(snapshot_status(lp) == "valid" for lp in loops.values()),
+        "loop_attempts":       len(loops),
         "recovery_status":     rc.get("support_status"),
         "recovery_passed":     rc.get("passed_count"),
         "recovery_total":      rc.get("total_cases"),
@@ -107,22 +114,39 @@ def _proc_summary(result: dict) -> dict:
         "cipher_const_hits":   sum((ckh.get("by_constant") or {}).values()),
         "sym_keys_total":      ski.get("total_keys"),
         "sym_keys_inferred":   ski.get("inferred"),
+        "sym_keys_verified":   ski.get("verified_operations", 0),
         "out_dir":             result.get("out_dir"),
     }
+    io = bundle.get("stream_limits", {}).get("io_events", {})
+    if io.get("format") == "io_summary_v1":
+        summary["io_checkpoint"] = io
+    repeated = bundle.get("repeated_blocks")
+    if repeated is not None:
+        summary["repeated_blocks"] = {k: repeated.get(k) for k in ("status", "blocks", "content_sha256")}
+    return summary
 
 
-def _write_summary(summary_path: str, per_proc: dict[int, dict], trace_root: str) -> None:
+def _write_summary(summary_path: str, per_proc: dict[int, dict], trace_root: str, profile=None) -> None:
     payload = {
         "_meta": {
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "trace_root":   trace_root,
             "proc_count":   len(per_proc),
+            "findings_version": algorithm_findings.VERSION,
         },
         "procs": {str(pid): info for pid, info in sorted(per_proc.items())},
     }
+    if profile:
+        payload["_meta"]["ablation_profile"] = profile
     os.makedirs(os.path.dirname(summary_path), exist_ok=True)
-    with open(summary_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2, ensure_ascii=False)
+    fd, temp = tempfile.mkstemp(dir=os.path.dirname(summary_path), suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2, ensure_ascii=False)
+        os.replace(temp, summary_path)
+    finally:
+        if os.path.exists(temp):
+            os.unlink(temp)
 
 
 def _print_proc_banner(pid: int, total: int, idx: int, proc_dir: str) -> None:
@@ -137,8 +161,8 @@ def main() -> int:
         "PinTool out-dir OR a trace root containing proc_<PID> subdirs"))
     ap.add_argument("--out-dir", default=None, help=(
         "where to write per-proc reports (default: "
-        "<trace_dir>/_analysis/proc_<PID> for multi-proc, or <trace_dir> "
-        "itself for single-proc)"))
+        "<trace_dir>/_analysis with a profile suffix "
+        "when using an ablation)"))
     ap.add_argument("--bitness", type=int, choices=(32, 64), default=None,
                      help="force x86 mode for capstone (default: auto-detect)")
     ap.add_argument("--patterns", default=None,
@@ -148,36 +172,35 @@ def main() -> int:
     ap.add_argument("--assets-dir", default=None,
                      help="override directory for crypto_constants/sym_key_inference rules")
     ap.add_argument("-v", "--verbose", action="store_true")
+    add_ablation_options(ap)
     args = ap.parse_args()
+    profile = args.ablation_profile
 
     trace_dir = os.path.abspath(args.trace_dir)
     if not os.path.isdir(trace_dir):
         print(f"[!] not a directory: {trace_dir}", file=sys.stderr)
         return 2
 
-    # Single-proc dir → analyze in place.
     if _looks_like_proc_dir(trace_dir):
-        # default to <trace_dir>/_analysis so reports don't mix with raw trace artifacts (idempotent re-runs, consistent with multi-proc branch)
-        out_dir = args.out_dir or os.path.join(trace_dir, "_analysis")
+        out_dir = args.out_dir or os.path.join(trace_dir, output_name("_analysis", profile))
         try:
             at.run(trace_dir, out_dir=out_dir, bitness=args.bitness,
                     patterns_path=args.patterns, roles_path=args.roles,
                     assets_dir=args.assets_dir,
-                    verbose=args.verbose)
+                    verbose=args.verbose, ablation_profile=profile)
         except FileNotFoundError as e:
             print(f"[!] {e}", file=sys.stderr)
             return 2
         print(f"\n[+] done -- outputs in {out_dir}")
         return 0
 
-    # Otherwise look for proc_<PID> subdirs.
     procs = _find_proc_dirs(trace_dir)
     if not procs:
         print(f"[!] no PinTool artifacts in {trace_dir!r} and no proc_<PID>/ "
               f"subdirs found", file=sys.stderr)
         return 2
 
-    out_root = args.out_dir or os.path.join(trace_dir, "_analysis")
+    out_root = args.out_dir or os.path.join(trace_dir, output_name("_analysis", profile))
     per_proc: dict[int, dict] = {}
     failures: list[tuple[int, str]] = []
 
@@ -188,8 +211,8 @@ def main() -> int:
             result = at.run(pdir, out_dir=proc_out, bitness=args.bitness,
                              patterns_path=args.patterns, roles_path=args.roles,
                              assets_dir=args.assets_dir,
-                             verbose=args.verbose)
-        # broaden exception handling so one bad proc doesn't poison the whole batch
+                             verbose=args.verbose, ablation_profile=profile)
+        # Continue with the remaining processes.
         except FileNotFoundError as e:
             print(f"[!] proc {pid}: missing artifact — {e}", file=sys.stderr)
             failures.append((pid, f"FileNotFoundError: {e}"))
@@ -210,18 +233,22 @@ def main() -> int:
             continue
         per_proc[pid] = _proc_summary(result)
 
-    # avoid clobbering a prior good summary.json with an empty one when every proc failed
+    # Keep the last successful summary if every process fails.
     summary_path = os.path.join(out_root, "summary.json")
     if not per_proc:
         failed_summary_path = os.path.join(out_root, "summary.failed.json")
-        _write_summary(failed_summary_path, per_proc, trace_dir)
+        _write_summary(failed_summary_path, per_proc, trace_dir, profile)
         print(f"[!] all {len(procs)} procs failed; wrote {failed_summary_path} "
               f"(prior summary.json preserved)", file=sys.stderr)
         summary_path = failed_summary_path
     else:
-        _write_summary(summary_path, per_proc, trace_dir)
+        _write_summary(summary_path, per_proc, trace_dir, profile)
+        if not failures:
+            try:
+                os.unlink(os.path.join(out_root, "summary.failed.json"))
+            except FileNotFoundError:
+                pass
 
-    # ── concise stdout roll-up
     print(f"\n=== summary ({len(per_proc)} procs analysed, "
           f"{len(failures)} failed) ===")
     for pid, info in sorted(per_proc.items()):

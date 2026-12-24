@@ -1,0 +1,5278 @@
+{
+  "_meta": {
+    "generated_at": "2026-12-17T11:01:27+00:00",
+    "trace_dir": "ransack_ground_truth/traces/trace_upx_CNG_3DES/proc_944",
+    "main_exe": "ground_truth/binaries/upx/CNG_3DES.exe"
+  },
+  "runtime": {
+    "seconds": 24.297,
+    "peak_working_set_bytes": 93229056
+  },
+  "loaded_dlls": {
+    "count": 9,
+    "source": "images",
+    "list": [
+      "kernel32.dll",
+      "KernelBase.dll",
+      "ntdll.dll",
+      "apphelp.dll",
+      "bcrypt.dll",
+      "bcryptprimitives.dll",
+      "kernel.appcore.dll",
+      "msvcrt.dll",
+      "rpcrt4.dll"
+    ]
+  },
+  "behavior_profile": {
+    "stage1_init": {
+      "crypto_dlls_loaded": [
+        "bcrypt.dll",
+        "bcryptprimitives.dll"
+      ],
+      "dll_count": 9,
+      "dll_source": "images"
+    },
+    "stage2_keygen": {
+      "rng_apis": [],
+      "keygen_apis": [
+        "BCryptGenerateSymmetricKey"
+      ],
+      "kdf_apis": [],
+      "hash_apis": [],
+      "key_import_apis": [],
+      "hash_calls": 0,
+      "key_import_calls": 0,
+      "rng_calls": 0,
+      "rng_output_calls": 0,
+      "rng_failed_calls": 0,
+      "rng_unobserved_calls": 0,
+      "rng_invalid_length_calls": 0,
+      "keygen_calls": 1,
+      "kdf_calls": 0
+    },
+    "stage3_loops": {
+      "total_hot_loops": 46,
+      "excluded_snapshots": 0,
+      "crypto_label_loops": [
+        14
+      ],
+      "io_loops": [],
+      "crypto_call_loops": []
+    },
+    "stage4_encrypt": {
+      "sym_apis": [
+        "BCryptEncrypt"
+      ],
+      "asym_apis": [],
+      "sym_calls": 1,
+      "asym_calls": 0,
+      "key_export_calls": 0,
+      "normal_op_calls": 4,
+      "memop_calls": 0,
+      "encrypt_calls": 1,
+      "sym_encrypt_calls": 1,
+      "decrypt_calls": 0,
+      "unknown_direction_calls": 0,
+      "succeeded_calls": 1,
+      "failed_calls": 0,
+      "size_queries": 0,
+      "invalid_lengths": 0,
+      "no_data_outputs": 0,
+      "unknown_success_calls": 0
+    },
+    "stage5_fileops": {
+      "opens": 16,
+      "reads": 0,
+      "writes": 12,
+      "deletes": 0,
+      "moves": 0,
+      "groups": {
+        "file_io": 30,
+        "mmap_io": 17,
+        "handle_io": 3
+      }
+    },
+    "algorithms_detected_via_apis": [],
+    "coverage": {
+      "notes": [],
+      "missing_for_full_analysis": [
+        "buffer_bytes",
+        "io_file_paths"
+      ]
+    },
+    "api_catalog_observations": []
+  },
+  "correlated": true,
+  "broad_correlated": true,
+  "correlation_evidence": {
+    "has_file_activity": true,
+    "cipher_families": [
+      "3DES"
+    ],
+    "api_attempts": [
+      "BCryptEncrypt"
+    ],
+    "material_only_families": [],
+    "loop_hits": [
+      {
+        "loop_id": 3,
+        "rank": 2,
+        "rule": "crypto.xor_stream"
+      },
+      {
+        "loop_id": 4,
+        "rank": 2,
+        "rule": "crypto.xor_stream"
+      },
+      {
+        "loop_id": 14,
+        "rank": 1,
+        "rule": "crypto.xor_rotate"
+      }
+    ],
+    "loop_rule_only": false,
+    "broad_matched": true,
+    "matched": true
+  },
+  "recovery_cases": {
+    "passed": [
+      {
+        "case_id": "RC-04",
+        "name": "untraced_symmetric_key_root",
+        "strategy": "untraced_root_replay",
+        "confidence_when_met": 0.95,
+        "lead_only": false,
+        "description": "A symmetric-encryption sink whose observed key-flow path has no RNG ancestor (at least 80% of distinct symmetric sink tags). The root may be build-fixed (embedded in .rdata/.data) OR a derivation below the capture boundary; RC-04 flags the untraced root as a lead, and the key origin requires analyst verification (replay the captured/root key, then confirm whether it is build-fixed).",
+        "real_samples": [
+          "JigSaw (.NET, 16-byte AES hardcoded in string table)",
+          "DirCrypt",
+          "Locky static fallback path",
+          "AIDS Trojan (1989)"
+        ],
+        "evidence": [
+          {
+            "primitive": "hardcoded_key_ratio_at_least",
+            "kwargs": {
+              "ratio": 0.8
+            },
+            "observed": "1/1 symmetric sink tags without an RNG ancestor, threshold=0.80",
+            "support": "OK",
+            "ok": true
+          },
+          {
+            "primitive": "hardcoded_key_recoverable",
+            "kwargs": {
+              "min_sym": 1,
+              "min_embedded": 1
+            },
+            "observed": "direct captured key: 1 unique sym keys; threshold 1",
+            "support": "OK",
+            "ok": true
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "symmetric operation: BCryptEncrypt",
+            "support": "OK",
+            "ok": true
+          }
+        ]
+      },
+      {
+        "case_id": "RC-07",
+        "name": "captured_symmetric_session_keys",
+        "strategy": "sym_brute_correlation",
+        "confidence_when_met": 0.95,
+        "lead_only": false,
+        "description": "Captured symmetric key candidate bytes co-occur with a cipher operation and key-related metadata. File attribution and recovery require separate validation.",
+        "real_samples": [
+          "12 of 20 active families in PayBreak Table 1: Almalocker, Cerber, Chimera, CryptoFortress, CryptoLocker, CryptoWall, CrypWall, GPcode, Locky, SamSam, Thor Locky, Tox"
+        ],
+        "evidence": [
+          {
+            "primitive": "captured_symmetric_keys_at_least",
+            "kwargs": {
+              "n": 1
+            },
+            "observed": "1 distinct captured key candidates with bytes, threshold 1",
+            "support": "OK",
+            "ok": true
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "symmetric operation: BCryptEncrypt",
+            "support": "OK",
+            "ok": true
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "decryption_essentials.json"
+            },
+            "observed": "decryption_essentials.json: present via crypto_events_N.jsonl (kinds=keygen)",
+            "support": "OK",
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "failed": [
+      {
+        "case_id": "RC-01",
+        "name": "rsa_private_blob_exported_full",
+        "strategy": "asym_priv_universal",
+        "confidence_when_met": 0.98,
+        "lead_only": false,
+        "description": "A complete, consistent private RSA blob was observed at the output of an export call. File attribution requires separate validation.",
+        "real_samples": [
+          "AKO/MedusaLocker (export-to-disk variant)"
+        ],
+        "evidence": [
+          {
+            "primitive": "private_blob_exported",
+            "kwargs": {},
+            "observed": "private blobs bound to an export output=0",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "private_blob_exported",
+            "kwargs": {},
+            "observed": "private blobs bound to an export output=0",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-02",
+        "name": "per_run_rsa_keypair_in_heap",
+        "strategy": "memory_residue_scan",
+        "confidence_when_met": 0.85,
+        "lead_only": false,
+        "description": "A validated private RSA structure or factor was observed. The origin and use of this material remain unverified.",
+        "real_samples": [
+          "early CryptoLocker (server-keygen variants)",
+          "TorrentLocker"
+        ],
+        "evidence": [
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob",
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: present via chunked key_residue_snapshots_N.jsonl",
+            "support": "OK",
+            "ok": true
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob",
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-03",
+        "name": "memory_residue_prime_scan_cryptoapi",
+        "strategy": "memory_residue_scan",
+        "confidence_when_met": 0.55,
+        "lead_only": false,
+        "description": "wanakiwi/wannakey technique: CryptoAPI heap retains 128-byte RSA primes p, q after CryptReleaseContext on pre-Win10 systems. Found by sliding 128-byte window at 4-byte stride; accepted via N % candidate == 0 divisibility against on-disk public modulus.",
+        "real_samples": [
+          "WannaCry (XP/Win7, via wanakiwi/wannakey)"
+        ],
+        "evidence": [
+          {
+            "primitive": "has_any_event",
+            "kwargs": {
+              "apis": [
+                "CryptGenKey",
+                "CryptAcquireContextW",
+                "CryptAcquireContextA"
+              ]
+            },
+            "observed": "hit: none",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "MID",
+              "allowed_byte_sigs": [
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=MID, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: present via chunked key_residue_snapshots_N.jsonl",
+            "support": "OK",
+            "ok": true
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "has_any_event",
+            "kwargs": {
+              "apis": [
+                "CryptGenKey",
+                "CryptAcquireContextW",
+                "CryptAcquireContextA"
+              ]
+            },
+            "observed": "hit: none",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "MID",
+              "allowed_byte_sigs": [
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=MID, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-05",
+        "name": "observed_rng_output",
+        "strategy": "review_rng_provenance",
+        "confidence_when_met": null,
+        "lead_only": true,
+        "description": "Review observed random output and any link to key generation. Predictability, key use and file recovery require independent verification.",
+        "real_samples": [],
+        "evidence": [
+          {
+            "primitive": "observed_rng_output",
+            "kwargs": {},
+            "observed": "0 RNG attempt(s), no output observed",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "observed_rng_output",
+            "kwargs": {},
+            "observed": "0 RNG attempt(s), no output observed",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-06",
+        "name": "decisive_cipher_artifact_captured",
+        "strategy": "concrete_artifact_to_cipher_id",
+        "confidence_when_met": 0.65,
+        "lead_only": false,
+        "description": "A decisive cryptographic artifact -- a non-ambiguous cipher magic constant, a heap key-residue byte signature, or an ambiguous constant that an in-loop round pattern corroborates -- was captured in the trace. Unlike a vague AES/XOR library-API presence (which carries no recoverable value), or a pattern-only round structure with no backing constant, this concrete artifact pins the cipher/family and opens a partial-recovery path even when the full key is not dumped.",
+        "real_samples": [
+          "HDLocker (TEA-16 delta constant captured in a loop immediate; binary-embedded keyspace bruteforce, own paper §IV-B)"
+        ],
+        "evidence": [
+          {
+            "primitive": "decisive_cipher_artifact",
+            "kwargs": {},
+            "observed": "decisive artifacts=0: none",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "decisive_cipher_artifact",
+            "kwargs": {},
+            "observed": "decisive artifacts=0: none",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      }
+    ],
+    "feasible_strategies": [
+      "sym_brute_correlation",
+      "untraced_root_replay"
+    ],
+    "passed_count": 2,
+    "total_cases": 7,
+    "support_status": "OK"
+  },
+  "residue": {
+    "residue_class": "NONE",
+    "total_matches": 0,
+    "unique_tags_with_hit": 0,
+    "total_captured_keys": 0,
+    "snapshots_scanned": 0,
+    "matches_per_snapshot": {},
+    "matches_per_tag": {},
+    "first_hit_per_tag": {},
+    "note": "no captured keys or no snapshots"
+  },
+  "cipher_constants": {
+    "status": "not_detected",
+    "hits": [],
+    "by_loop": {},
+    "by_constant": {},
+    "reason": "No crypto_constants.json entry matched any immediate in any loop disassembly (BE/LE + 4-byte 2's complement)."
+  },
+  "sym_key_inference": {
+    "total_keys": 1,
+    "with_algorithm_in": 0,
+    "verified_operations": 1,
+    "by_verified_family": {
+      "3DES": 1
+    },
+    "inferred": 0,
+    "by_inferred_algo": {},
+    "candidate_only": 0,
+    "by_candidate_family": {},
+    "rules_loaded": 14
+  },
+  "wrapped_key_inference": {
+    "total_keys": 0,
+    "with_algorithm_in": 0,
+    "verified_operations": 0,
+    "by_verified_family": {},
+    "inferred": 0,
+    "by_inferred_algo": {},
+    "candidate_only": 0,
+    "by_candidate_family": {},
+    "rules_loaded": 14
+  },
+  "cross_axis": {
+    "verdict_counts": {
+      "corroborated": 0,
+      "byte_gated": 0,
+      "pattern_only": 1,
+      "downgraded": 0,
+      "not_applicable": 45
+    },
+    "downgrades": [],
+    "unlabelled_evidence": []
+  },
+  "chain": {
+    "nodes": [
+      {
+        "tag": 1,
+        "born_by": [
+          "BCryptGenerateSymmetricKey",
+          "keygen",
+          "76074f40"
+        ],
+        "parents": [],
+        "children": [
+          2
+        ],
+        "is_src": false,
+        "is_sink": true,
+        "is_embedded_root": true,
+        "sink_apis": [
+          "BCryptEncrypt"
+        ],
+        "derived_via": [
+          [
+            "BCryptGenerateSymmetricKey",
+            "keygen"
+          ]
+        ],
+        "first_bytes_hex": null
+      },
+      {
+        "tag": 2,
+        "born_by": [
+          "BCryptEncrypt",
+          "sym_enc",
+          "76075300"
+        ],
+        "parents": [
+          1
+        ],
+        "children": [],
+        "is_src": false,
+        "is_sink": false,
+        "is_embedded_root": false,
+        "sink_apis": [],
+        "derived_via": [
+          [
+            "BCryptEncrypt",
+            "sym_enc"
+          ]
+        ],
+        "first_bytes_hex": null
+      }
+    ],
+    "edges": [
+      {
+        "parent": 0,
+        "child": 1,
+        "api": "BCryptGenerateSymmetricKey",
+        "kind": "keygen",
+        "ip": "76074f40",
+        "count": 1,
+        "in_len_total": 24,
+        "out_len_total": 0
+      },
+      {
+        "parent": 1,
+        "child": 2,
+        "api": "BCryptEncrypt",
+        "kind": "sym_enc",
+        "ip": "76075300",
+        "count": 1,
+        "in_len_total": 4096,
+        "out_len_total": 4096
+      }
+    ],
+    "stats": {
+      "node_count": 2,
+      "edge_count": 2,
+      "source_count": 0,
+      "embedded_root_count": 1,
+      "sink_count": 1,
+      "symmetric_sink_count": 1,
+      "symmetric_sinks_without_rng_ancestor": 1,
+      "sinks_with_rng_ancestor": 0,
+      "sinks_without_rng_ancestor": 1,
+      "hardcoded_key_ratio": 1.0,
+      "max_chain_depth": 1,
+      "rng_to_keygen_path_count": 0,
+      "rng_to_keygen_total": 0,
+      "rng_to_keygen_truncated": false,
+      "noncrypto_keygen_sources": []
+    },
+    "rng_to_keygen_paths": [],
+    "src_tags": [],
+    "sinks": [
+      1
+    ],
+    "embedded_roots": [
+      1
+    ]
+  },
+  "loop_clusters": {
+    "clusters": {
+      "528c8276e31f": {
+        "cluster_id": "528c8276e31f",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,inc,mov,inc,add,jne,mov,sub,adc,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          1
+        ],
+        "loop_count": 1,
+        "total_iters": 26888,
+        "iterations_complete": true,
+        "representative_loop_id": 1,
+        "header": "175bf8",
+        "backedge": "175c09",
+        "range_size": 19,
+        "mnemonic_head": "mov,inc,mov,inc,add,jne,mov,sub,adc,jb",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "b72ca0e179ed": {
+        "cluster_id": "b72ca0e179ed",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,inc,mov,inc,dec,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          2
+        ],
+        "loop_count": 1,
+        "total_iters": 5502,
+        "iterations_complete": true,
+        "representative_loop_id": 2,
+        "header": "175c8d",
+        "backedge": "175c94",
+        "range_size": 9,
+        "mnemonic_head": "mov,inc,mov,inc,dec,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "4e07347becee": {
+        "cluster_id": "4e07347becee",
+        "fingerprint": [
+          "counter.cmp_jb_walk",
+          "cng_3des.exe",
+          "add,jne,mov,sub,adc,jb,mov,add,jne,mov,sub,adc"
+        ],
+        "label": "counter.cmp_jb_walk",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.5,
+        "category": "control_flow",
+        "loop_ids": [
+          3,
+          4
+        ],
+        "loop_count": 2,
+        "total_iters": 18172,
+        "iterations_complete": true,
+        "representative_loop_id": 3,
+        "header": "175bfe",
+        "backedge": "175cad",
+        "range_size": 180,
+        "mnemonic_head": "add,jne,mov,sub,adc,jb,mov,add,jne,mov,sub,adc",
+        "activity": {
+          "mem_r": 10,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 29,
+          "xor": 2
+        },
+        "activity_saturated": false
+      },
+      "35f1fc455785": {
+        "cluster_id": "35f1fc455785",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "add,jne,mov,sub,adc,adc,add,jae"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          5,
+          6
+        ],
+        "loop_count": 2,
+        "total_iters": 25368,
+        "iterations_complete": true,
+        "representative_loop_id": 5,
+        "header": "175c10",
+        "backedge": "175c1f",
+        "range_size": 17,
+        "mnemonic_head": "add,jne,mov,sub,adc,adc,add,jae",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "1da990dadef1": {
+        "cluster_id": "1da990dadef1",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,add,mov,add,sub,ja"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          7
+        ],
+        "loop_count": 1,
+        "total_iters": 17036,
+        "iterations_complete": true,
+        "representative_loop_id": 7,
+        "header": "175c9c",
+        "backedge": "175ca9",
+        "range_size": 15,
+        "mnemonic_head": "mov,add,mov,add,sub,ja",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "985006f014b3": {
+        "cluster_id": "985006f014b3",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "add,jne,mov,sub,adc,adc,add,jae,jne,mov,sub,adc"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          8,
+          9
+        ],
+        "loop_count": 2,
+        "total_iters": 788,
+        "iterations_complete": true,
+        "representative_loop_id": 8,
+        "header": "175c10",
+        "backedge": "175c2a",
+        "range_size": 28,
+        "mnemonic_head": "add,jne,mov,sub,adc,adc,add,jae,jne,mov,sub,adc",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "9d39b03e922e": {
+        "cluster_id": "9d39b03e922e",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,inc,sub,cmp,ja"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          10
+        ],
+        "loop_count": 1,
+        "total_iters": 72939,
+        "iterations_complete": true,
+        "representative_loop_id": 10,
+        "header": "175cba",
+        "backedge": "175cc1",
+        "range_size": 9,
+        "mnemonic_head": "mov,inc,sub,cmp,ja",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "764bec060ae1": {
+        "cluster_id": "764bec060ae1",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "cmp,ja,cmp,jne,mov,mov,shr,rol,xchg,sub,sub,add"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          11
+        ],
+        "loop_count": 1,
+        "total_iters": 1709,
+        "iterations_complete": true,
+        "representative_loop_id": 11,
+        "header": "175cbf",
+        "backedge": "175ce4",
+        "range_size": 39,
+        "mnemonic_head": "cmp,ja,cmp,jne,mov,mov,shr,rol,xchg,sub,sub,add",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "3915a0920c58": {
+        "cluster_id": "3915a0920c58",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,inc,sub,cmp,ja,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          12
+        ],
+        "loop_count": 1,
+        "total_iters": 445,
+        "iterations_complete": true,
+        "representative_loop_id": 12,
+        "header": "175cba",
+        "backedge": "175cc6",
+        "range_size": 14,
+        "mnemonic_head": "mov,inc,sub,cmp,ja,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "92352af790cf": {
+        "cluster_id": "92352af790cf",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,inc,or,je,mov,push,dec,repne scasb,push,call,or,je"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          13
+        ],
+        "loop_count": 1,
+        "total_iters": 79,
+        "iterations_complete": true,
+        "representative_loop_id": 13,
+        "header": "175d09",
+        "backedge": "175d26",
+        "range_size": 31,
+        "mnemonic_head": "mov,inc,or,je,mov,push,dec,repne scasb,push,call,or,je",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "371a68e1af0a": {
+        "cluster_id": "371a68e1af0a",
+        "fingerprint": [
+          "crypto.xor_rotate",
+          "cng_3des.exe",
+          "xor,mov,inc,or,je,cmp,ja,add,mov,xchg,rol,xchg"
+        ],
+        "label": "crypto.xor_rotate",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.5,
+        "category": "crypto",
+        "loop_ids": [
+          14
+        ],
+        "loop_count": 1,
+        "total_iters": 2025,
+        "iterations_complete": true,
+        "representative_loop_id": 14,
+        "header": "175d34",
+        "backedge": "175d50",
+        "range_size": 30,
+        "mnemonic_head": "xor,mov,inc,or,je,cmp,ja,add,mov,xchg,rol,xchg",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 8,
+          "xor": 1
+        },
+        "activity_saturated": false
+      },
+      "a43f5b02a91a": {
+        "cluster_id": "a43f5b02a91a",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "add,mov,xchg,rol,xchg,add,mov,jmp,and,shl,mov,add"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          15
+        ],
+        "loop_count": 1,
+        "total_iters": 92,
+        "iterations_complete": true,
+        "representative_loop_id": 15,
+        "header": "175d41",
+        "backedge": "175d5d",
+        "range_size": 30,
+        "mnemonic_head": "add,mov,xchg,rol,xchg,add,mov,jmp,and,shl,mov,add",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "628bb22127f6": {
+        "cluster_id": "628bb22127f6",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "push,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          16
+        ],
+        "loop_count": 1,
+        "total_iters": 31,
+        "iterations_complete": true,
+        "representative_loop_id": 16,
+        "header": "175d93",
+        "backedge": "175d97",
+        "range_size": 6,
+        "mnemonic_head": "push,cmp,jne",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 1,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "374b3178c6b9": {
+        "cluster_id": "374b3178c6b9",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,test,je,mov,call,call,test,je,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          17
+        ],
+        "loop_count": 1,
+        "total_iters": 15,
+        "iterations_complete": true,
+        "representative_loop_id": 17,
+        "header": "15dc98",
+        "backedge": "15dcb2",
+        "range_size": 28,
+        "mnemonic_head": "mov,test,je,mov,call,call,test,je,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "d629d4e94802": {
+        "cluster_id": "d629d4e94802",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "cmp,je,mov,test,je,lock inc,cmp,je,mov,test,je,lock inc"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          18
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 18,
+        "header": "15d857",
+        "backedge": "15d87f",
+        "range_size": 42,
+        "mnemonic_head": "cmp,je,mov,test,je,lock inc,cmp,je,mov,test,je,lock inc",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "2e0ee3d79e7a": {
+        "cluster_id": "2e0ee3d79e7a",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "push,push,lea,push,call,or,and,mov,lea,mov,lea,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          19
+        ],
+        "loop_count": 1,
+        "total_iters": 63,
+        "iterations_complete": true,
+        "representative_loop_id": 19,
+        "header": "15b890",
+        "backedge": "15b8c5",
+        "range_size": 55,
+        "mnemonic_head": "push,push,lea,push,call,or,and,mov,lea,mov,lea,mov",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 8,
+          "calls": 1,
+          "calc": 6,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "0a414451f72e": {
+        "cluster_id": "0a414451f72e",
+        "fingerprint": [
+          "memory.byte_or_scan",
+          "cng_3des.exe",
+          "cmp,jae,mov,or,inc,movzx,inc,cmp,jbe"
+        ],
+        "label": "memory.byte_or_scan",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.5,
+        "category": "memory_scan",
+        "loop_ids": [
+          20
+        ],
+        "loop_count": 1,
+        "total_iters": 314,
+        "iterations_complete": true,
+        "representative_loop_id": 20,
+        "header": "15cca8",
+        "backedge": "15ccc0",
+        "range_size": 26,
+        "mnemonic_head": "cmp,jae,mov,or,inc,movzx,inc,cmp,jbe",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "63ba44b8bddf": {
+        "cluster_id": "63ba44b8bddf",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,lea,mov,lea,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          21
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 21,
+        "header": "15cd04",
+        "backedge": "15cd13",
+        "range_size": 17,
+        "mnemonic_head": "mov,lea,mov,lea,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "6812b9cb892a": {
+        "cluster_id": "6812b9cb892a",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,inc,cmp,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          22
+        ],
+        "loop_count": 1,
+        "total_iters": 255,
+        "iterations_complete": true,
+        "representative_loop_id": 22,
+        "header": "15c784",
+        "backedge": "15c78e",
+        "range_size": 12,
+        "mnemonic_head": "mov,inc,cmp,jb",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "d426e73b6548": {
+        "cluster_id": "d426e73b6548",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "cmp,jae,mov,inc,cmp,jbe"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          23
+        ],
+        "loop_count": 1,
+        "total_iters": 126,
+        "iterations_complete": true,
+        "representative_loop_id": 23,
+        "header": "15c7ae",
+        "backedge": "15c7bd",
+        "range_size": 17,
+        "mnemonic_head": "cmp,jae,mov,inc,cmp,jbe",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "6df0555f8d16": {
+        "cluster_id": "6df0555f8d16",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "cmp,je,inc,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          24
+        ],
+        "loop_count": 1,
+        "total_iters": 512,
+        "iterations_complete": true,
+        "representative_loop_id": 24,
+        "header": "1623c1",
+        "backedge": "1623ca",
+        "range_size": 11,
+        "mnemonic_head": "cmp,je,inc,cmp,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "da71ec851c38": {
+        "cluster_id": "da71ec851c38",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "movzx,test,je,or,mov,jmp,test,je,or,mov,jmp,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          25
+        ],
+        "loop_count": 1,
+        "total_iters": 255,
+        "iterations_complete": true,
+        "representative_loop_id": 25,
+        "header": "15c834",
+        "backedge": "15c86b",
+        "range_size": 57,
+        "mnemonic_head": "movzx,test,je,or,mov,jmp,test,je,or,mov,jmp,mov",
+        "activity": {
+          "mem_r": 5,
+          "mem_w": 3,
+          "calls": 0,
+          "calc": 7,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "85fcc83e6460": {
+        "cluster_id": "85fcc83e6460",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "cmp,jne,test,mov,sete,inc,mov,jmp,inc,test,je,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          26
+        ],
+        "loop_count": 1,
+        "total_iters": 214,
+        "iterations_complete": true,
+        "representative_loop_id": 26,
+        "header": "157075",
+        "backedge": "1570be",
+        "range_size": 75,
+        "mnemonic_head": "cmp,jne,test,mov,sete,inc,mov,jmp,inc,test,je,mov",
+        "activity": {
+          "mem_r": 8,
+          "mem_w": 6,
+          "calls": 1,
+          "calc": 14,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "a603a1dff001": {
+        "cluster_id": "a603a1dff001",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          27
+        ],
+        "loop_count": 1,
+        "total_iters": 1521,
+        "iterations_complete": true,
+        "representative_loop_id": 27,
+        "header": "15cff0",
+        "backedge": "15cff9",
+        "range_size": 11,
+        "mnemonic_head": "mov,add,cmp,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "d0c12feabe78": {
+        "cluster_id": "d0c12feabe78",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,lea,mov,add,cmp,jne,sub,sar,lea,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          28
+        ],
+        "loop_count": 1,
+        "total_iters": 37,
+        "iterations_complete": true,
+        "representative_loop_id": 28,
+        "header": "15cfeb",
+        "backedge": "15d008",
+        "range_size": 31,
+        "mnemonic_head": "mov,lea,mov,add,cmp,jne,sub,sar,lea,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "96aea6d03dd5": {
+        "cluster_id": "96aea6d03dd5",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,inc,test,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          29,
+          31
+        ],
+        "loop_count": 2,
+        "total_iters": 3042,
+        "iterations_complete": true,
+        "representative_loop_id": 29,
+        "header": "1572b7",
+        "backedge": "1572bc",
+        "range_size": 7,
+        "mnemonic_head": "mov,inc,test,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "ddeb2cacb8ec": {
+        "cluster_id": "ddeb2cacb8ec",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "cmp,mov,cmove,mov,lea,mov,inc,test,jne,sub,inc,add"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          30
+        ],
+        "loop_count": 1,
+        "total_iters": 38,
+        "iterations_complete": true,
+        "representative_loop_id": 30,
+        "header": "1572aa",
+        "backedge": "1572ca",
+        "range_size": 34,
+        "mnemonic_head": "cmp,mov,cmove,mov,lea,mov,inc,test,jne,sub,inc,add",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "9a0f665f6047": {
+        "cluster_id": "9a0f665f6047",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,lea,mov,test,je,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          32
+        ],
+        "loop_count": 1,
+        "total_iters": 1521,
+        "iterations_complete": true,
+        "representative_loop_id": 32,
+        "header": "157fa0",
+        "backedge": "157fb0",
+        "range_size": 18,
+        "mnemonic_head": "mov,lea,mov,test,je,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "6f4d889cd729": {
+        "cluster_id": "6f4d889cd729",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cng_3des.exe",
+          "mov,lea,mov,inc,test,jne,sub,lea,mov,cmp,je,push"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          33
+        ],
+        "loop_count": 1,
+        "total_iters": 38,
+        "iterations_complete": true,
+        "representative_loop_id": 33,
+        "header": "1572eb",
+        "backedge": "157341",
+        "range_size": 88,
+        "mnemonic_head": "mov,lea,mov,inc,test,jne,sub,lea,mov,cmp,je,push",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 3,
+          "calls": 3,
+          "calc": 12,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "43dc957b2124": {
+        "cluster_id": "43dc957b2124",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,test,je,mov,call,call,test,jne,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          34
+        ],
+        "loop_count": 1,
+        "total_iters": 7,
+        "iterations_complete": true,
+        "representative_loop_id": 34,
+        "header": "157508",
+        "backedge": "157522",
+        "range_size": 28,
+        "mnemonic_head": "mov,test,je,mov,call,call,test,jne,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "518f0fd64990": {
+        "cluster_id": "518f0fd64990",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "cmp,jb,mov,pop,xchg,mov,mov,ret,sub,test,jmp"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          35
+        ],
+        "loop_count": 1,
+        "total_iters": 9,
+        "iterations_complete": true,
+        "representative_loop_id": 35,
+        "header": "1514d4",
+        "backedge": "1514e9",
+        "range_size": 23,
+        "mnemonic_head": "cmp,jb,mov,pop,xchg,mov,mov,ret,sub,test,jmp",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "fd77ca7227f5": {
+        "cluster_id": "fd77ca7227f5",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cng_3des.exe",
+          "cmp,jl,movzx,mov,push,push,call,mov,cmp,jae,movzx,cmp"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          36
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 36,
+        "header": "155ba7",
+        "backedge": "155d39",
+        "range_size": 408,
+        "mnemonic_head": "cmp,jl,movzx,mov,push,push,call,mov,cmp,jae,movzx,cmp",
+        "activity": {
+          "mem_r": 25,
+          "mem_w": 30,
+          "calls": 8,
+          "calc": 38,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "3e41e230515b": {
+        "cluster_id": "3e41e230515b",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "cmp,jae,mov,inc,cmp,jne,inc,mov,inc,mov,inc,lea"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          37
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 37,
+        "header": "159336",
+        "backedge": "159350",
+        "range_size": 28,
+        "mnemonic_head": "cmp,jae,mov,inc,cmp,jne,inc,mov,inc,mov,inc,lea",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 3,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "d6ed75bdb15f": {
+        "cluster_id": "d6ed75bdb15f",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,mov,add,add,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          38
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 38,
+        "header": "1534d7",
+        "backedge": "1534e4",
+        "range_size": 15,
+        "mnemonic_head": "mov,mov,add,add,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "0e87f21ede29": {
+        "cluster_id": "0e87f21ede29",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,test,je,mov,call,call,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          39
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 39,
+        "header": "1574e0",
+        "backedge": "1574f6",
+        "range_size": 24,
+        "mnemonic_head": "mov,test,je,mov,call,call,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "3d5eb9e8c5e7": {
+        "cluster_id": "3d5eb9e8c5e7",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          40
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 40,
+        "header": "158642",
+        "backedge": "15867c",
+        "range_size": 60,
+        "mnemonic_head": "mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call,mov",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "f3c3ad69a8c6": {
+        "cluster_id": "f3c3ad69a8c6",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "cmp,je,mov,test,je,lock dec,cmp,je,mov,test,je,lock dec"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          41
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 41,
+        "header": "15daa3",
+        "backedge": "15dacb",
+        "range_size": 42,
+        "mnemonic_head": "cmp,je,mov,test,je,lock dec,cmp,je,mov,test,je,lock dec",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "09ab462a8257": {
+        "cluster_id": "09ab462a8257",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "mov,mov,inc,inc,dec,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          42
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 42,
+        "header": "1534ed",
+        "backedge": "1534f4",
+        "range_size": 9,
+        "mnemonic_head": "mov,mov,inc,inc,dec,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "91ed6b22c6ba": {
+        "cluster_id": "91ed6b22c6ba",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cng_3des.exe",
+          "mov,cmp,je,mov,mov,push,push,call,pop,pop,test,je"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          43
+        ],
+        "loop_count": 1,
+        "total_iters": 512,
+        "iterations_complete": true,
+        "representative_loop_id": 43,
+        "header": "1546a4",
+        "backedge": "1546f8",
+        "range_size": 86,
+        "mnemonic_head": "mov,cmp,je,mov,mov,push,push,call,pop,pop,test,je",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 8,
+          "calls": 2,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "e3eca849e2dd": {
+        "cluster_id": "e3eca849e2dd",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cng_3des.exe",
+          "push,call,pop,lea,mov,push,push,push,mov,push,call,test"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          44
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 44,
+        "header": "158680",
+        "backedge": "1586f6",
+        "range_size": 120,
+        "mnemonic_head": "push,call,pop,lea,mov,push,push,push,mov,push,call,test",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 2,
+          "calls": 6,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "a5006ed73816": {
+        "cluster_id": "a5006ed73816",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cng_3des.exe",
+          "mov,cmp,je,mov,mov,test,je,mov,nop,shr,test,je"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          45
+        ],
+        "loop_count": 1,
+        "total_iters": 509,
+        "iterations_complete": true,
+        "representative_loop_id": 45,
+        "header": "1589ac",
+        "backedge": "158a0e",
+        "range_size": 100,
+        "mnemonic_head": "mov,cmp,je,mov,mov,test,je,mov,nop,shr,test,je",
+        "activity": {
+          "mem_r": 11,
+          "mem_w": 3,
+          "calls": 3,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "a5d060a008ff": {
+        "cluster_id": "a5d060a008ff",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_3des.exe",
+          "push,push,push,call,test,je,inc,add,add,cmp,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_3des.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          46
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 46,
+        "header": "158c6f",
+        "backedge": "158c92",
+        "range_size": 37,
+        "mnemonic_head": "push,push,push,call,test,je,inc,add,add,cmp,jb",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      }
+    },
+    "loop_to_cluster": {
+      "1": "528c8276e31f",
+      "2": "b72ca0e179ed",
+      "3": "4e07347becee",
+      "4": "4e07347becee",
+      "5": "35f1fc455785",
+      "6": "35f1fc455785",
+      "7": "1da990dadef1",
+      "8": "985006f014b3",
+      "9": "985006f014b3",
+      "10": "9d39b03e922e",
+      "11": "764bec060ae1",
+      "12": "3915a0920c58",
+      "13": "92352af790cf",
+      "14": "371a68e1af0a",
+      "15": "a43f5b02a91a",
+      "16": "628bb22127f6",
+      "17": "374b3178c6b9",
+      "18": "d629d4e94802",
+      "19": "2e0ee3d79e7a",
+      "20": "0a414451f72e",
+      "21": "63ba44b8bddf",
+      "22": "6812b9cb892a",
+      "23": "d426e73b6548",
+      "24": "6df0555f8d16",
+      "25": "da71ec851c38",
+      "26": "85fcc83e6460",
+      "27": "a603a1dff001",
+      "28": "d0c12feabe78",
+      "29": "96aea6d03dd5",
+      "31": "96aea6d03dd5",
+      "30": "ddeb2cacb8ec",
+      "32": "9a0f665f6047",
+      "33": "6f4d889cd729",
+      "34": "43dc957b2124",
+      "35": "518f0fd64990",
+      "36": "fd77ca7227f5",
+      "37": "3e41e230515b",
+      "38": "d6ed75bdb15f",
+      "39": "0e87f21ede29",
+      "40": "3d5eb9e8c5e7",
+      "41": "f3c3ad69a8c6",
+      "42": "09ab462a8257",
+      "43": "91ed6b22c6ba",
+      "44": "e3eca849e2dd",
+      "45": "a5006ed73816",
+      "46": "a5d060a008ff"
+    },
+    "stats": {
+      "input_loops": 46,
+      "cluster_count": 42,
+      "compaction_ratio": 0.9130434782608695,
+      "largest_cluster": {
+        "cluster_id": "4e07347becee",
+        "loop_count": 2,
+        "label": "counter.cmp_jb_walk"
+      },
+      "by_label_total_iters": {
+        "unknown.utility": 158551,
+        "counter.cmp_jb_walk": 18172,
+        "crypto.xor_rotate": 2025,
+        "memory.byte_or_scan": 314,
+        "fs.read_write_pair": 1077
+      },
+      "strict": false
+    },
+    "dependencies": []
+  },
+  "byte_signatures": {
+    "structure_hints": [],
+    "aeskeyfind_hits": [],
+    "bcrypt_rsa_blob_hits": [],
+    "cryptoapi_rsa_blob_hits": [],
+    "avaddon_session_hits": [],
+    "plaintext_key_blob_hits": [],
+    "chacha_state_hits": [],
+    "wanakiwi_prime_hits": [],
+    "rsa_moduli_in_chain": 0,
+    "snapshots_scanned": 3,
+    "structure_hint_count": 0,
+    "aeskeyfind_count": 0,
+    "bcrypt_rsa_blob_count": 0,
+    "bcrypt_rsa_blob_public_count": 0,
+    "bcrypt_rsa_blob_private_count": 0,
+    "bcrypt_rsa_blob_private_exported_count": 0,
+    "cryptoapi_rsa_blob_count": 0,
+    "cryptoapi_rsa_blob_public_count": 0,
+    "cryptoapi_rsa_blob_private_count": 0,
+    "cryptoapi_rsa_blob_private_exported_count": 0,
+    "avaddon_session_count": 0,
+    "plaintext_key_blob_count": 0,
+    "chacha_state_count": 0,
+    "wanakiwi_prime_count": 0
+  },
+  "stream_limits": {
+    "loop_events": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "io_events": {
+      "format": "io_summary_v1",
+      "seq": 2,
+      "partial": false,
+      "invalid_newer": 0,
+      "content_sha256": "9fe83ac6950df0f87b650198912d68cc6024b469978200ed7c81bc9284cbe11e",
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0
+    },
+    "crypto_events": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "key_residue_snapshots": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "images": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    }
+  },
+  "io_global": {
+    "total_events": 50,
+    "by_group": {
+      "file_io": 30,
+      "mmap_io": 17,
+      "handle_io": 3
+    },
+    "by_kind": {
+      "out": 41,
+      "in": 9
+    },
+    "by_api": {
+      "NtOpenFile": 13,
+      "WriteFile": 8,
+      "NtMapViewOfSection": 7,
+      "NtOpenSection": 6,
+      "NtWriteFile": 4,
+      "CloseHandle": 3,
+      "NtCreateFile": 3,
+      "NtCreateSection": 3,
+      "NtQueryInformationFile": 2,
+      "NtUnmapViewOfSection": 1
+    },
+    "by_dll": {
+      "?": 50
+    },
+    "orphan_count": 50,
+    "orphan_breakdown": {
+      "by_group": {
+        "file_io": 30,
+        "mmap_io": 17,
+        "handle_io": 3
+      },
+      "by_kind": {
+        "out": 41,
+        "in": 9
+      },
+      "by_api": {
+        "NtOpenFile": 13,
+        "WriteFile": 8,
+        "NtMapViewOfSection": 7,
+        "NtOpenSection": 6,
+        "NtWriteFile": 4,
+        "CloseHandle": 3,
+        "NtCreateFile": 3,
+        "NtCreateSection": 3,
+        "NtQueryInformationFile": 2,
+        "NtUnmapViewOfSection": 1
+      },
+      "by_dll": {
+        "?": 50
+      }
+    }
+  },
+  "crypto_global": {
+    "total_events": 12,
+    "merged_call_count": 6,
+    "cipher_api_calls": {
+      "BCryptEncrypt": 1
+    },
+    "symmetric_api_calls": {
+      "BCryptEncrypt": 1
+    },
+    "rng_activity": {
+      "attempts": 0,
+      "by_api": {},
+      "failed_calls": 0,
+      "failed_by_api": {},
+      "invalid_length_calls": 0,
+      "invalid_length_by_api": {},
+      "unobserved_calls": 0,
+      "unobserved_by_api": {},
+      "output_calls": 0,
+      "output_by_api": {},
+      "confirmed": 0,
+      "status_unknown": 0,
+      "direct_calls": 0,
+      "delegated_calls": 0,
+      "direct_bytes": 0,
+      "missing_lengths": 0
+    },
+    "cipher_return_status": {
+      "succeeded": 1
+    },
+    "cipher_failed_by_api": {},
+    "captured_only_total": 0,
+    "by_kind": {
+      "normal_op": 4,
+      "keygen": 1,
+      "sym_enc": 1
+    },
+    "by_api": {
+      "BCryptOpenAlgorithmProvider": 1,
+      "BCryptSetProperty": 1,
+      "BCryptGenerateSymmetricKey": 1,
+      "BCryptEncrypt": 1,
+      "BCryptDestroyKey": 1,
+      "BCryptCloseAlgorithmProvider": 1
+    },
+    "evidence_by_api": {
+      "BCryptOpenAlgorithmProvider": 1,
+      "BCryptSetProperty": 1,
+      "BCryptGenerateSymmetricKey": 1,
+      "BCryptEncrypt": 1,
+      "BCryptCloseAlgorithmProvider": 1
+    },
+    "evidence_by_kind": {
+      "normal_op": 3,
+      "keygen": 1,
+      "sym_enc": 1
+    },
+    "cipher_evidence_by_api": {
+      "BCryptEncrypt": 1
+    },
+    "verified_digests": {},
+    "verified_digest_calls": 0,
+    "by_dll": {
+      "bcrypt.dll": 6
+    },
+    "by_bucket": {
+      "normal_op": 4,
+      "crypto": 2
+    },
+    "orphan_count": 6,
+    "orphan_recovered_by_ip": 0,
+    "orphan_raw": 6,
+    "asym_blobs": [],
+    "sym_keys": [
+      {
+        "call_id": null,
+        "api": "BCryptGenerateSymmetricKey",
+        "kind": "keygen",
+        "len": 24,
+        "hex": "580b1afd3726434caebf6ea46175fdfb23a2b96b4c0e1f0d",
+        "source": "in_buf_length_only+snapshot_extracted",
+        "spec": "FIPS-197 (AES-192) / SP 800-67 (3DES)",
+        "producer_tag": 1,
+        "snapshot_provenance": {
+          "snapshot_file": "crypto_1.bin",
+          "buf_address": "93fa88",
+          "offset_in_file": 0,
+          "snapshot_seq": 1,
+          "producer_tag": 1
+        }
+      }
+    ],
+    "sym_keys_count": 1,
+    "cipher_params": [],
+    "cipher_modes": [],
+    "cipher_mode": null,
+    "iv_candidates": [],
+    "iv_total": 0
+  },
+  "loops": {
+    "1": {
+      "loop_id": 1,
+      "header": "175bf8",
+      "backedge": "175c09",
+      "loop_end": "175c0b",
+      "range_size": 19,
+      "snapshot_actual_bytes": 19,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 26888,
+      "final_iterations": 26888,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25bf8",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 10,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 19,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "528c8276e31f",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "10": {
+      "loop_id": 10,
+      "header": "175cba",
+      "backedge": "175cc1",
+      "loop_end": "175cc3",
+      "range_size": 9,
+      "snapshot_actual_bytes": 9,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 72939,
+      "final_iterations": 72939,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25cba",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 5,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 9,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "9d39b03e922e",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "11": {
+      "loop_id": 11,
+      "header": "175cbf",
+      "backedge": "175ce4",
+      "loop_end": "175ce6",
+      "range_size": 39,
+      "snapshot_actual_bytes": 39,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1709,
+      "final_iterations": 1709,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25cbf",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 16,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 39,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "764bec060ae1",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "12": {
+      "loop_id": 12,
+      "header": "175cba",
+      "backedge": "175cc6",
+      "loop_end": "175cc8",
+      "range_size": 14,
+      "snapshot_actual_bytes": 14,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 445,
+      "final_iterations": 445,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25cba",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 7,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 14,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "3915a0920c58",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "13": {
+      "loop_id": 13,
+      "header": "175d09",
+      "backedge": "175d26",
+      "loop_end": "175d28",
+      "range_size": 31,
+      "snapshot_actual_bytes": 31,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 79,
+      "final_iterations": 79,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25d09",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 31,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "92352af790cf",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "GetProcAddress"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "14": {
+      "loop_id": 14,
+      "header": "175d34",
+      "backedge": "175d50",
+      "loop_end": "175d52",
+      "range_size": 30,
+      "snapshot_actual_bytes": 30,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 2025,
+      "final_iterations": 2025,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25d34",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 30,
+      "label": "crypto.xor_rotate",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "crypto",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "pattern_only",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "s2_source": null,
+        "process_context": [
+          "keygen",
+          "sym_enc"
+        ],
+        "note": "S2=- S3=- families=[]"
+      },
+      "cluster_id": "371a68e1af0a",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 8,
+        "xor": 1
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "crypto.xor_rotate",
+          "category": "crypto",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "15": {
+      "loop_id": 15,
+      "header": "175d41",
+      "backedge": "175d5d",
+      "loop_end": "175d5f",
+      "range_size": 30,
+      "snapshot_actual_bytes": 30,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 92,
+      "final_iterations": 92,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25d41",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 13,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 30,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "a43f5b02a91a",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "16": {
+      "loop_id": 16,
+      "header": "175d93",
+      "backedge": "175d97",
+      "loop_end": "175d99",
+      "range_size": 6,
+      "snapshot_actual_bytes": 6,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 31,
+      "final_iterations": 31,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25d93",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 3,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 6,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "628bb22127f6",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 1,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "17": {
+      "loop_id": 17,
+      "header": "15dc98",
+      "backedge": "15dcb2",
+      "loop_end": "15dcb4",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 15,
+      "final_iterations": 15,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0xdc98",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "374b3178c6b9",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "18": {
+      "loop_id": 18,
+      "header": "15d857",
+      "backedge": "15d87f",
+      "loop_end": "15d881",
+      "range_size": 42,
+      "snapshot_actual_bytes": 42,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0xd857",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 42,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "d629d4e94802",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "19": {
+      "loop_id": 19,
+      "header": "15b890",
+      "backedge": "15b8c5",
+      "loop_end": "15b8c7",
+      "range_size": 55,
+      "snapshot_actual_bytes": 55,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 63,
+      "final_iterations": 63,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0xb890",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 55,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "2e0ee3d79e7a",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 8,
+        "calls": 1,
+        "calc": 6,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "2": {
+      "loop_id": 2,
+      "header": "175c8d",
+      "backedge": "175c94",
+      "loop_end": "175c96",
+      "range_size": 9,
+      "snapshot_actual_bytes": 9,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5502,
+      "final_iterations": 5502,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25c8d",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 9,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "b72ca0e179ed",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "20": {
+      "loop_id": 20,
+      "header": "15cca8",
+      "backedge": "15ccc0",
+      "loop_end": "15ccc2",
+      "range_size": 26,
+      "snapshot_actual_bytes": 26,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 314,
+      "final_iterations": 314,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0xcca8",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 9,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 26,
+      "label": "memory.byte_or_scan",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "memory_scan",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "0a414451f72e",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "memory.byte_or_scan",
+          "category": "memory_scan",
+          "confidence": 0.5
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "21": {
+      "loop_id": 21,
+      "header": "15cd04",
+      "backedge": "15cd13",
+      "loop_end": "15cd15",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0xcd04",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "63ba44b8bddf",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "22": {
+      "loop_id": 22,
+      "header": "15c784",
+      "backedge": "15c78e",
+      "loop_end": "15c790",
+      "range_size": 12,
+      "snapshot_actual_bytes": 12,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 255,
+      "final_iterations": 255,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0xc784",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 12,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "6812b9cb892a",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "23": {
+      "loop_id": 23,
+      "header": "15c7ae",
+      "backedge": "15c7bd",
+      "loop_end": "15c7bf",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 126,
+      "final_iterations": 126,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0xc7ae",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "d426e73b6548",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "24": {
+      "loop_id": 24,
+      "header": "1623c1",
+      "backedge": "1623ca",
+      "loop_end": "1623cc",
+      "range_size": 11,
+      "snapshot_actual_bytes": 11,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 512,
+      "final_iterations": 512,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x123c1",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 5,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 11,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "6df0555f8d16",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "25": {
+      "loop_id": 25,
+      "header": "15c834",
+      "backedge": "15c86b",
+      "loop_end": "15c86d",
+      "range_size": 57,
+      "snapshot_actual_bytes": 57,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 255,
+      "final_iterations": 255,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0xc834",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 57,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "da71ec851c38",
+      "activity": {
+        "mem_r": 5,
+        "mem_w": 3,
+        "calls": 0,
+        "calc": 7,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "26": {
+      "loop_id": 26,
+      "header": "157075",
+      "backedge": "1570be",
+      "loop_end": "1570c0",
+      "range_size": 75,
+      "snapshot_actual_bytes": 75,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 214,
+      "final_iterations": 214,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x7075",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 36,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 75,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "85fcc83e6460",
+      "activity": {
+        "mem_r": 8,
+        "mem_w": 6,
+        "calls": 1,
+        "calc": 14,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "27": {
+      "loop_id": 27,
+      "header": "15cff0",
+      "backedge": "15cff9",
+      "loop_end": "15cffb",
+      "range_size": 11,
+      "snapshot_actual_bytes": 11,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0xcff0",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 11,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "a603a1dff001",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "28": {
+      "loop_id": 28,
+      "header": "15cfeb",
+      "backedge": "15d008",
+      "loop_end": "15d00a",
+      "range_size": 31,
+      "snapshot_actual_bytes": 31,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 37,
+      "final_iterations": 37,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0xcfeb",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 12,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 31,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "d0c12feabe78",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "29": {
+      "loop_id": 29,
+      "header": "1572b7",
+      "backedge": "1572bc",
+      "loop_end": "1572be",
+      "range_size": 7,
+      "snapshot_actual_bytes": 7,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x72b7",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 7,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "96aea6d03dd5",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "3": {
+      "loop_id": 3,
+      "header": "175bfe",
+      "backedge": "175cad",
+      "loop_end": "175cb2",
+      "range_size": 180,
+      "snapshot_actual_bytes": 180,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 17996,
+      "final_iterations": 17996,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25bfe",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 78,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 180,
+      "label": "counter.cmp_jb_walk",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "control_flow",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "4e07347becee",
+      "activity": {
+        "mem_r": 10,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 29,
+        "xor": 2
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "counter.cmp_jb_walk",
+          "category": "control_flow",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "crypto.xor_chain_double",
+          "category": "crypto_or_mask_mix",
+          "confidence": 0.4
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "30": {
+      "loop_id": 30,
+      "header": "1572aa",
+      "backedge": "1572ca",
+      "loop_end": "1572cc",
+      "range_size": 34,
+      "snapshot_actual_bytes": 34,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 38,
+      "final_iterations": 38,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x72aa",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 16,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 34,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "ddeb2cacb8ec",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "31": {
+      "loop_id": 31,
+      "header": "1572f0",
+      "backedge": "1572f5",
+      "loop_end": "1572f7",
+      "range_size": 7,
+      "snapshot_actual_bytes": 7,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x72f0",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 7,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "96aea6d03dd5",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "32": {
+      "loop_id": 32,
+      "header": "157fa0",
+      "backedge": "157fb0",
+      "loop_end": "157fb2",
+      "range_size": 18,
+      "snapshot_actual_bytes": 18,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x7fa0",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 7,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 18,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "9a0f665f6047",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "33": {
+      "loop_id": 33,
+      "header": "1572eb",
+      "backedge": "157341",
+      "loop_end": "157343",
+      "range_size": 88,
+      "snapshot_actual_bytes": 88,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 38,
+      "final_iterations": 38,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x72eb",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 38,
+      "control_transfer_count": 3,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 88,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "6f4d889cd729",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 3,
+        "calls": 3,
+        "calc": 12,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "34": {
+      "loop_id": 34,
+      "header": "157508",
+      "backedge": "157522",
+      "loop_end": "157524",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 7,
+      "final_iterations": 7,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x7508",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "43dc957b2124",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "35": {
+      "loop_id": 35,
+      "header": "1514d4",
+      "backedge": "1514e9",
+      "loop_end": "1514eb",
+      "range_size": 23,
+      "snapshot_actual_bytes": 23,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 9,
+      "final_iterations": 9,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x14d4",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 23,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "518f0fd64990",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "36": {
+      "loop_id": 36,
+      "header": "155ba7",
+      "backedge": "155d39",
+      "loop_end": "155d3f",
+      "range_size": 408,
+      "snapshot_actual_bytes": 408,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x5ba7",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 132,
+      "control_transfer_count": 5,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 408,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "fd77ca7227f5",
+      "activity": {
+        "mem_r": 25,
+        "mem_w": 30,
+        "calls": 8,
+        "calc": 38,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "37": {
+      "loop_id": 37,
+      "header": "159336",
+      "backedge": "159350",
+      "loop_end": "159352",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x9336",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 14,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "3e41e230515b",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 3,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "38": {
+      "loop_id": 38,
+      "header": "1534d7",
+      "backedge": "1534e4",
+      "loop_end": "1534e6",
+      "range_size": 15,
+      "snapshot_actual_bytes": 15,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x34d7",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 15,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "d6ed75bdb15f",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "39": {
+      "loop_id": 39,
+      "header": "1574e0",
+      "backedge": "1574f6",
+      "loop_end": "1574f8",
+      "range_size": 24,
+      "snapshot_actual_bytes": 24,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x74e0",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 9,
+      "control_transfer_count": 2,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 24,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "0e87f21ede29",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "4": {
+      "loop_id": 4,
+      "header": "175bfe",
+      "backedge": "175c96",
+      "loop_end": "175c9b",
+      "range_size": 157,
+      "snapshot_actual_bytes": 157,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 176,
+      "final_iterations": 176,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25bfe",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 69,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 157,
+      "label": "counter.cmp_jb_walk",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "control_flow",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "4e07347becee",
+      "activity": {
+        "mem_r": 9,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 25,
+        "xor": 2
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "counter.cmp_jb_walk",
+          "category": "control_flow",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "crypto.xor_chain_double",
+          "category": "crypto_or_mask_mix",
+          "confidence": 0.4
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "40": {
+      "loop_id": 40,
+      "header": "158642",
+      "backedge": "15867c",
+      "loop_end": "15867e",
+      "range_size": 60,
+      "snapshot_actual_bytes": 60,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x8642",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 21,
+      "control_transfer_count": 1,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 60,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "3d5eb9e8c5e7",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "41": {
+      "loop_id": 41,
+      "header": "15daa3",
+      "backedge": "15dacb",
+      "loop_end": "15dacd",
+      "range_size": 42,
+      "snapshot_actual_bytes": 42,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0xdaa3",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 42,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "f3c3ad69a8c6",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "42": {
+      "loop_id": 42,
+      "header": "1534ed",
+      "backedge": "1534f4",
+      "loop_end": "1534f6",
+      "range_size": 9,
+      "snapshot_actual_bytes": 9,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x34ed",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 9,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "09ab462a8257",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "43": {
+      "loop_id": 43,
+      "header": "1546a4",
+      "backedge": "1546f8",
+      "loop_end": "1546fa",
+      "range_size": 86,
+      "snapshot_actual_bytes": 86,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 512,
+      "final_iterations": 512,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x46a4",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 34,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 86,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "91ed6b22c6ba",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 8,
+        "calls": 2,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "44": {
+      "loop_id": 44,
+      "header": "158680",
+      "backedge": "1586f6",
+      "loop_end": "1586f8",
+      "range_size": 120,
+      "snapshot_actual_bytes": 120,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x8680",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 49,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 120,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "e3eca849e2dd",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 2,
+        "calls": 6,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "45": {
+      "loop_id": 45,
+      "header": "1589ac",
+      "backedge": "158a0e",
+      "loop_end": "158a10",
+      "range_size": 100,
+      "snapshot_actual_bytes": 100,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 509,
+      "final_iterations": 509,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x89ac",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 32,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 100,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "a5006ed73816",
+      "activity": {
+        "mem_r": 11,
+        "mem_w": 3,
+        "calls": 3,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "46": {
+      "loop_id": 46,
+      "header": "158c6f",
+      "backedge": "158c92",
+      "loop_end": "158c94",
+      "range_size": 37,
+      "snapshot_actual_bytes": 37,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x8c6f",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 37,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "a5d060a008ff",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "5": {
+      "loop_id": 5,
+      "header": "175c10",
+      "backedge": "175c1f",
+      "loop_end": "175c21",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 71,
+      "reported_total_iterations": 20999,
+      "final_iterations": 20999,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25c10",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 8,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "35f1fc455785",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "6": {
+      "loop_id": 6,
+      "header": "175c5d",
+      "backedge": "175c6c",
+      "loop_end": "175c6e",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 41,
+      "reported_total_iterations": 4369,
+      "final_iterations": 4369,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25c5d",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 8,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "35f1fc455785",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "7": {
+      "loop_id": 7,
+      "header": "175c9c",
+      "backedge": "175ca9",
+      "loop_end": "175cab",
+      "range_size": 15,
+      "snapshot_actual_bytes": 15,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 99,
+      "reported_total_iterations": 17036,
+      "final_iterations": 17036,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25c9c",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 15,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "1da990dadef1",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "8": {
+      "loop_id": 8,
+      "header": "175c10",
+      "backedge": "175c2a",
+      "loop_end": "175c2c",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 639,
+      "final_iterations": 639,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25c10",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 13,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "985006f014b3",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "9": {
+      "loop_id": 9,
+      "header": "175c5d",
+      "backedge": "175c77",
+      "loop_end": "175c79",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 6,
+      "reported_total_iterations": 149,
+      "final_iterations": 149,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_3DES.exe",
+      "image_module": "cng_3des.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_3DES.exe+0x25c5d",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 13,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "985006f014b3",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    }
+  },
+  "repeated_blocks": {
+    "status": "ok",
+    "content_sha256": "b9fcf40ff3fc2a37284987f7059e9cd80899921023a74ac8c63d67fc92667dda",
+    "blocks": 348,
+    "version": 4,
+    "regions": 141,
+    "logical_bytes": 3728,
+    "minimum": 4,
+    "code_bytes": 3593,
+    "rejected": 0,
+    "skipped": 1,
+    "sites": [],
+    "bitness": 32,
+    "omitted": 0,
+    "rules": [
+      "crypto.xor_stream",
+      "crypto.xor_rotate",
+      "crypto.aes_ni",
+      "crypto.aes_software_sbox",
+      "crypto.aes_mixcolumns",
+      "crypto.aes_ttable",
+      "crypto.sha1_round",
+      "crypto.sha2_round",
+      "crypto.md5_round",
+      "crypto.chacha_quarter",
+      "crypto.bignum_modexp",
+      "crypto.bignum_montgomery",
+      "crypto.crc32_table",
+      "crypto.xor_pointer_walk_double",
+      "crypto.xor_chain_double",
+      "crypto.des_feistel_round",
+      "crypto.salsa20_quarter",
+      "crypto.hmac_ipad_opad",
+      "crypto.tea_round"
+    ],
+    "scanned": 347,
+    "rule_matches": [
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 7664,
+        "size": 69,
+        "entries": 27,
+        "image_id": 2,
+        "image_base": 1376256,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 18308,
+        "size": 30,
+        "entries": 7,
+        "image_id": 2,
+        "image_base": 1376256,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 30098,
+        "size": 31,
+        "entries": 4,
+        "image_id": 2,
+        "image_base": 1376256,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 53147,
+        "size": 29,
+        "entries": 6,
+        "image_id": 2,
+        "image_base": 1376256,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 83736,
+        "size": 51,
+        "entries": 4,
+        "image_id": 2,
+        "image_base": 1376256,
+        "main": true,
+        "image_role": "executable.target"
+      }
+    ],
+    "rule_sites": [],
+    "variant_sites": [],
+    "family_candidates": []
+  },
+  "snapshot_issues": {},
+  "decode_modes": {
+    "32": 46
+  },
+  "cryptographic_findings": [
+    {
+      "algorithm": "3DES",
+      "kind": "cipher",
+      "status": "supported",
+      "evidence": [
+        "BCryptEncrypt input/output match (CBC)"
+      ],
+      "loop_ids": [],
+      "key_refs": [
+        "ref-01"
+      ],
+      "evidence_sites": {},
+      "material_only": false,
+      "structural_only": false,
+      "variants": [
+        {
+          "name": "3DES-CBC",
+          "status": "supported",
+          "source": "input/output match"
+        }
+      ]
+    },
+    {
+      "algorithm": "XOR rotate",
+      "kind": "operation",
+      "status": "candidate",
+      "evidence": [
+        "Loop rule xor_rotate"
+      ],
+      "loop_ids": [
+        14
+      ],
+      "key_refs": [],
+      "evidence_sites": {
+        "Loop rule xor_rotate": [
+          14
+        ]
+      }
+    }
+  ],
+  "unassigned_key_refs": [],
+  "key_references": [
+    {
+      "ref": "ref-01",
+      "inventory": "sym_keys",
+      "index": 0,
+      "length": 24,
+      "source": "BCryptGenerateSymmetricKey",
+      "relation": "verified operation",
+      "tagged_uses": [
+        "BCryptEncrypt"
+      ],
+      "operation_check": {
+        "family": "3DES",
+        "pattern": "CBC",
+        "matched": 63,
+        "input_seq": 2,
+        "output_seq": 3
+      },
+      "algorithm": "3DES",
+      "variant_names": [
+        "3DES-CBC"
+      ]
+    }
+  ],
+  "findings_version": "algorithm-inventory-v27",
+  "identified_algorithms": [
+    "3DES"
+  ],
+  "identified_ciphers": [
+    "3DES"
+  ],
+  "identified_hashes": [],
+  "operation_ciphers": [
+    "3DES"
+  ],
+  "material_only_ciphers": [],
+  "code_only_ciphers": [],
+  "tentative_algorithms": []
+}

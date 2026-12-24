@@ -1,5 +1,25 @@
 ﻿# Rule Provenance — LoopPatterns
 
+## Native implementation checks
+
+The original audit below covers 82 entries. The runtime catalog grew from 84 to 91 entries in this revision. The seven new checks have design references and behavioral tests. They were not part of the original quotation audit.
+
+The YARA links identify the public rules reviewed for comparison. No YARA signatures are executed or copied into these checks. The detector verifies connected operations using the references in the second column.
+
+| Label | Design or reference implementation | Related public rule | Required evidence |
+|---|---|---|---|
+| [crypto.rc4_round](../../onHost/analysis/loop/verifiers/indexed_rounds.py) | [Go crypto/rc4, XORKeyStream, lines 71–83](https://go.dev/src/crypto/rc4/rc4.go#L71) | [rc4_ksa](https://github.com/kionactf/crypto-detection/blob/1b1c7bfede7133f097ed823bed64df92f4a4bc96/yararules/rc4/rc4_x64.yar#L2) | Dependent indices, reciprocal swaps in one permutation array and indexed output XOR. |
+| [crypto.rc5_round](../../onHost/analysis/loop/verifiers/indexed_rounds.py) | [RFC 2040, section 6](https://www.rfc-editor.org/rfc/rfc2040.html#section-6) | [RC6_Constants (shared with RC5)](https://github.com/Yara-Rules/rules/blob/0f93570194a80d2f2032869055808b0ddcdfb360/crypto/crypto_signatures.yar#L299) | Linked word updates using XOR, rotation by the other word and subkey addition, or their inverse. |
+| [crypto.rc6_round](../../onHost/analysis/loop/verifiers/indexed_rounds.py) | [Rivest et al., The RC6 Block Cipher, version 1.1, section 2.2](https://www.grc.com/r%26d/rc6.pdf#page=3) | [RC6_Constants](https://github.com/Yara-Rules/rules/blob/0f93570194a80d2f2032869055808b0ddcdfb360/crypto/crypto_signatures.yar#L299) | Two state-derived products and crossed variable rotations in a four-word update. |
+| [crypto.blowfish_round](../../onHost/analysis/loop/verifiers/substitution_rounds.py) | [Schneier, Description of a New Variable-Length Key, 64-Bit Block Cipher (Blowfish), Function F](https://www.schneier.com/academic/archives/1994/09/description_of_a_new.html) | [BLOWFISH_Constants](https://github.com/Yara-Rules/rules/blob/0f93570194a80d2f2032869055808b0ddcdfb360/crypto/crypto_signatures.yar#L238) | Two dependent Feistel updates with four byte-indexed table reads and add, XOR, add mixing. |
+| [crypto.aria_round](../../onHost/analysis/loop/verifiers/substitution_rounds.py) | [RFC 5794, sections 2.4.2 and 2.4.3](https://www.rfc-editor.org/rfc/rfc5794.html#section-2.4.2) | [ARIA_SB2](https://github.com/Yara-Rules/rules/blob/0f93570194a80d2f2032869055808b0ddcdfb360/crypto/crypto_signatures.yar#L1060) | Four columns of substituted words linked by the ARIA diffusion and byte permutations. |
+| [crypto.chacha_simd](../../onHost/analysis/loop/verifiers/lane_rounds.py) | [RFC 8439, section 2.1](https://www.rfc-editor.org/rfc/rfc8439.html#section-2.1) | [ChaCha_rol_x64_openssl_SSE3](https://github.com/kionactf/crypto-detection/blob/1b1c7bfede7133f097ed823bed64df92f4a4bc96/yararules/chacha/chacha_x64.yar#L15) | Connected quarter-round in packed 32-bit lanes with the ChaCha rotation schedule. |
+| [crypto.salsa20_simd](../../onHost/analysis/loop/verifiers/lane_rounds.py) | [Bernstein, Salsa20 specification, section 3](https://cr.yp.to/snuffle/spec.pdf#page=2) | [salsa20 (shared constant)](https://github.com/polymorf/findcrypt-yara/blob/044644b9c52ae3e7b2305bac15b0c12c9e31a282/findcrypt3.rules#L1564) | Connected quarter-round in packed 32-bit lanes with the Salsa20 rotation schedule. |
+
+Every match reports implementation evidence. The confidence field controls ordering and does not estimate accuracy. A cipher inferred from code alone cannot bind a key to a file.
+
+## Original verification pass
+
 **82 rules** in this phase. Each URL was fetched and each cited quote checked against the fetched HTML. The per-rule verdict below (see the label legend) records the actual outcome for that rule: a quote located to a specific `line:col`, only partially located, not located, or the page not usable for location at all — bot-protected, forbidden, dead/redirected, or SPA-rendered. A large share of upstream references (notably vendor documentation behind bot protection) fall in the not-located or page-unusable groups, so a line-located citation is the strong case rather than the norm; the rows record each rule's true verdict without rounding it up.
 
 ## Verification label legend

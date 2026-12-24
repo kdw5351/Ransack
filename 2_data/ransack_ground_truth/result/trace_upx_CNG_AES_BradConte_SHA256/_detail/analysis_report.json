@@ -1,0 +1,6322 @@
+{
+  "_meta": {
+    "generated_at": "2026-12-17T11:01:25+00:00",
+    "trace_dir": "ransack_ground_truth/traces/trace_upx_CNG_AES_BradConte_SHA256/proc_5852",
+    "main_exe": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe"
+  },
+  "runtime": {
+    "seconds": 25.031,
+    "peak_working_set_bytes": 95621120
+  },
+  "loaded_dlls": {
+    "count": 9,
+    "source": "images",
+    "list": [
+      "kernel32.dll",
+      "KernelBase.dll",
+      "ntdll.dll",
+      "apphelp.dll",
+      "bcrypt.dll",
+      "bcryptprimitives.dll",
+      "kernel.appcore.dll",
+      "msvcrt.dll",
+      "rpcrt4.dll"
+    ]
+  },
+  "behavior_profile": {
+    "stage1_init": {
+      "crypto_dlls_loaded": [
+        "bcrypt.dll",
+        "bcryptprimitives.dll"
+      ],
+      "dll_count": 9,
+      "dll_source": "images"
+    },
+    "stage2_keygen": {
+      "rng_apis": [],
+      "keygen_apis": [
+        "BCryptGenerateSymmetricKey"
+      ],
+      "kdf_apis": [],
+      "hash_apis": [],
+      "key_import_apis": [],
+      "hash_calls": 0,
+      "key_import_calls": 0,
+      "rng_calls": 0,
+      "rng_output_calls": 0,
+      "rng_failed_calls": 0,
+      "rng_unobserved_calls": 0,
+      "rng_invalid_length_calls": 0,
+      "keygen_calls": 1,
+      "kdf_calls": 0
+    },
+    "stage3_loops": {
+      "total_hot_loops": 53,
+      "excluded_snapshots": 0,
+      "crypto_label_loops": [
+        14,
+        37,
+        39,
+        40,
+        42,
+        43
+      ],
+      "io_loops": [],
+      "crypto_call_loops": []
+    },
+    "stage4_encrypt": {
+      "sym_apis": [
+        "BCryptEncrypt"
+      ],
+      "asym_apis": [],
+      "sym_calls": 1,
+      "asym_calls": 0,
+      "key_export_calls": 0,
+      "normal_op_calls": 4,
+      "memop_calls": 0,
+      "encrypt_calls": 1,
+      "sym_encrypt_calls": 1,
+      "decrypt_calls": 0,
+      "unknown_direction_calls": 0,
+      "succeeded_calls": 1,
+      "failed_calls": 0,
+      "size_queries": 0,
+      "invalid_lengths": 0,
+      "no_data_outputs": 0,
+      "unknown_success_calls": 0
+    },
+    "stage5_fileops": {
+      "opens": 16,
+      "reads": 0,
+      "writes": 12,
+      "deletes": 0,
+      "moves": 0,
+      "groups": {
+        "file_io": 30,
+        "mmap_io": 17,
+        "handle_io": 3
+      }
+    },
+    "algorithms_detected_via_apis": [],
+    "coverage": {
+      "notes": [],
+      "missing_for_full_analysis": [
+        "buffer_bytes",
+        "io_file_paths"
+      ]
+    },
+    "api_catalog_observations": []
+  },
+  "correlated": true,
+  "broad_correlated": true,
+  "correlation_evidence": {
+    "has_file_activity": true,
+    "cipher_families": [
+      "AES"
+    ],
+    "api_attempts": [
+      "BCryptEncrypt"
+    ],
+    "material_only_families": [],
+    "loop_hits": [
+      {
+        "loop_id": 2,
+        "rank": 2,
+        "rule": "crypto.xor_stream"
+      },
+      {
+        "loop_id": 4,
+        "rank": 2,
+        "rule": "crypto.xor_stream"
+      },
+      {
+        "loop_id": 14,
+        "rank": 1,
+        "rule": "crypto.xor_rotate"
+      },
+      {
+        "loop_id": 39,
+        "rank": 1,
+        "rule": "crypto.xor_rotate"
+      },
+      {
+        "loop_id": 40,
+        "rank": 3,
+        "rule": "crypto.xor_rotate"
+      },
+      {
+        "loop_id": 42,
+        "rank": 1,
+        "rule": "crypto.xor_rotate"
+      },
+      {
+        "loop_id": 43,
+        "rank": 3,
+        "rule": "crypto.xor_rotate"
+      }
+    ],
+    "loop_rule_only": false,
+    "broad_matched": true,
+    "matched": true
+  },
+  "recovery_cases": {
+    "passed": [
+      {
+        "case_id": "RC-04",
+        "name": "untraced_symmetric_key_root",
+        "strategy": "untraced_root_replay",
+        "confidence_when_met": 0.95,
+        "lead_only": false,
+        "description": "A symmetric-encryption sink whose observed key-flow path has no RNG ancestor (at least 80% of distinct symmetric sink tags). The root may be build-fixed (embedded in .rdata/.data) OR a derivation below the capture boundary; RC-04 flags the untraced root as a lead, and the key origin requires analyst verification (replay the captured/root key, then confirm whether it is build-fixed).",
+        "real_samples": [
+          "JigSaw (.NET, 16-byte AES hardcoded in string table)",
+          "DirCrypt",
+          "Locky static fallback path",
+          "AIDS Trojan (1989)"
+        ],
+        "evidence": [
+          {
+            "primitive": "hardcoded_key_ratio_at_least",
+            "kwargs": {
+              "ratio": 0.8
+            },
+            "observed": "1/1 symmetric sink tags without an RNG ancestor, threshold=0.80",
+            "support": "OK",
+            "ok": true
+          },
+          {
+            "primitive": "hardcoded_key_recoverable",
+            "kwargs": {
+              "min_sym": 1,
+              "min_embedded": 1
+            },
+            "observed": "direct captured key: 1 unique sym keys; threshold 1",
+            "support": "OK",
+            "ok": true
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "symmetric operation: BCryptEncrypt",
+            "support": "OK",
+            "ok": true
+          }
+        ]
+      },
+      {
+        "case_id": "RC-07",
+        "name": "captured_symmetric_session_keys",
+        "strategy": "sym_brute_correlation",
+        "confidence_when_met": 0.95,
+        "lead_only": false,
+        "description": "Captured symmetric key candidate bytes co-occur with a cipher operation and key-related metadata. File attribution and recovery require separate validation.",
+        "real_samples": [
+          "12 of 20 active families in PayBreak Table 1: Almalocker, Cerber, Chimera, CryptoFortress, CryptoLocker, CryptoWall, CrypWall, GPcode, Locky, SamSam, Thor Locky, Tox"
+        ],
+        "evidence": [
+          {
+            "primitive": "captured_symmetric_keys_at_least",
+            "kwargs": {
+              "n": 1
+            },
+            "observed": "1 distinct captured key candidates with bytes, threshold 1",
+            "support": "OK",
+            "ok": true
+          },
+          {
+            "primitive": "has_symmetric_operation",
+            "kwargs": {},
+            "observed": "symmetric operation: BCryptEncrypt",
+            "support": "OK",
+            "ok": true
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "decryption_essentials.json"
+            },
+            "observed": "decryption_essentials.json: present via crypto_events_N.jsonl (kinds=keygen)",
+            "support": "OK",
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "failed": [
+      {
+        "case_id": "RC-01",
+        "name": "rsa_private_blob_exported_full",
+        "strategy": "asym_priv_universal",
+        "confidence_when_met": 0.98,
+        "lead_only": false,
+        "description": "A complete, consistent private RSA blob was observed at the output of an export call. File attribution requires separate validation.",
+        "real_samples": [
+          "AKO/MedusaLocker (export-to-disk variant)"
+        ],
+        "evidence": [
+          {
+            "primitive": "private_blob_exported",
+            "kwargs": {},
+            "observed": "private blobs bound to an export output=0",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "private_blob_exported",
+            "kwargs": {},
+            "observed": "private blobs bound to an export output=0",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-02",
+        "name": "per_run_rsa_keypair_in_heap",
+        "strategy": "memory_residue_scan",
+        "confidence_when_met": 0.85,
+        "lead_only": false,
+        "description": "A validated private RSA structure or factor was observed. The origin and use of this material remain unverified.",
+        "real_samples": [
+          "early CryptoLocker (server-keygen variants)",
+          "TorrentLocker"
+        ],
+        "evidence": [
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob",
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: present via chunked key_residue_snapshots_N.jsonl",
+            "support": "OK",
+            "ok": true
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "HIGH",
+              "allowed_byte_sigs": [
+                "bcrypt_rsa_blob",
+                "cryptoapi_rsa_blob",
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=HIGH, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-03",
+        "name": "memory_residue_prime_scan_cryptoapi",
+        "strategy": "memory_residue_scan",
+        "confidence_when_met": 0.55,
+        "lead_only": false,
+        "description": "wanakiwi/wannakey technique: CryptoAPI heap retains 128-byte RSA primes p, q after CryptReleaseContext on pre-Win10 systems. Found by sliding 128-byte window at 4-byte stride; accepted via N % candidate == 0 divisibility against on-disk public modulus.",
+        "real_samples": [
+          "WannaCry (XP/Win7, via wanakiwi/wannakey)"
+        ],
+        "evidence": [
+          {
+            "primitive": "has_any_event",
+            "kwargs": {
+              "apis": [
+                "CryptGenKey",
+                "CryptAcquireContextW",
+                "CryptAcquireContextA"
+              ]
+            },
+            "observed": "hit: none",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "MID",
+              "allowed_byte_sigs": [
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=MID, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "file_present",
+            "kwargs": {
+              "rel_path": "key_residue_map.json"
+            },
+            "observed": "key_residue_map.json: present via chunked key_residue_snapshots_N.jsonl",
+            "support": "OK",
+            "ok": true
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "has_any_event",
+            "kwargs": {
+              "apis": [
+                "CryptGenKey",
+                "CryptAcquireContextW",
+                "CryptAcquireContextA"
+              ]
+            },
+            "observed": "hit: none",
+            "support": "OK",
+            "ok": false
+          },
+          {
+            "primitive": "residue_class_at_least",
+            "kwargs": {
+              "level": "MID",
+              "allowed_byte_sigs": [
+                "wanakiwi_prime"
+              ]
+            },
+            "observed": "residue=NONE, threshold=MID, matching signatures=[]",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-05",
+        "name": "observed_rng_output",
+        "strategy": "review_rng_provenance",
+        "confidence_when_met": null,
+        "lead_only": true,
+        "description": "Review observed random output and any link to key generation. Predictability, key use and file recovery require independent verification.",
+        "real_samples": [],
+        "evidence": [
+          {
+            "primitive": "observed_rng_output",
+            "kwargs": {},
+            "observed": "0 RNG attempt(s), no output observed",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "observed_rng_output",
+            "kwargs": {},
+            "observed": "0 RNG attempt(s), no output observed",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "case_id": "RC-06",
+        "name": "decisive_cipher_artifact_captured",
+        "strategy": "concrete_artifact_to_cipher_id",
+        "confidence_when_met": 0.65,
+        "lead_only": false,
+        "description": "A decisive cryptographic artifact -- a non-ambiguous cipher magic constant, a heap key-residue byte signature, or an ambiguous constant that an in-loop round pattern corroborates -- was captured in the trace. Unlike a vague AES/XOR library-API presence (which carries no recoverable value), or a pattern-only round structure with no backing constant, this concrete artifact pins the cipher/family and opens a partial-recovery path even when the full key is not dumped.",
+        "real_samples": [
+          "HDLocker (TEA-16 delta constant captured in a loop immediate; binary-embedded keyspace bruteforce, own paper §IV-B)"
+        ],
+        "evidence": [
+          {
+            "primitive": "decisive_cipher_artifact",
+            "kwargs": {},
+            "observed": "decisive artifacts=0: none",
+            "support": "OK",
+            "ok": false
+          }
+        ],
+        "blocking_evidence": [
+          {
+            "primitive": "decisive_cipher_artifact",
+            "kwargs": {},
+            "observed": "decisive artifacts=0: none",
+            "support": "OK",
+            "ok": false
+          }
+        ]
+      }
+    ],
+    "feasible_strategies": [
+      "sym_brute_correlation",
+      "untraced_root_replay"
+    ],
+    "passed_count": 2,
+    "total_cases": 7,
+    "support_status": "OK"
+  },
+  "residue": {
+    "residue_class": "NONE",
+    "total_matches": 0,
+    "unique_tags_with_hit": 0,
+    "total_captured_keys": 0,
+    "snapshots_scanned": 0,
+    "matches_per_snapshot": {},
+    "matches_per_tag": {},
+    "first_hit_per_tag": {},
+    "note": "no captured keys or no snapshots"
+  },
+  "cipher_constants": {
+    "status": "not_detected",
+    "hits": [],
+    "by_loop": {},
+    "by_constant": {},
+    "reason": "No crypto_constants.json entry matched any immediate in any loop disassembly (BE/LE + 4-byte 2's complement)."
+  },
+  "sym_key_inference": {
+    "total_keys": 1,
+    "with_algorithm_in": 0,
+    "verified_operations": 1,
+    "by_verified_family": {
+      "AES": 1
+    },
+    "inferred": 0,
+    "by_inferred_algo": {},
+    "candidate_only": 0,
+    "by_candidate_family": {},
+    "rules_loaded": 14
+  },
+  "wrapped_key_inference": {
+    "total_keys": 0,
+    "with_algorithm_in": 0,
+    "verified_operations": 0,
+    "by_verified_family": {},
+    "inferred": 0,
+    "by_inferred_algo": {},
+    "candidate_only": 0,
+    "by_candidate_family": {},
+    "rules_loaded": 14
+  },
+  "cross_axis": {
+    "verdict_counts": {
+      "corroborated": 0,
+      "byte_gated": 0,
+      "pattern_only": 6,
+      "downgraded": 0,
+      "not_applicable": 47
+    },
+    "downgrades": [],
+    "unlabelled_evidence": []
+  },
+  "chain": {
+    "nodes": [
+      {
+        "tag": 1,
+        "born_by": [
+          "BCryptGenerateSymmetricKey",
+          "keygen",
+          "76074f40"
+        ],
+        "parents": [],
+        "children": [
+          2
+        ],
+        "is_src": false,
+        "is_sink": true,
+        "is_embedded_root": true,
+        "sink_apis": [
+          "BCryptEncrypt"
+        ],
+        "derived_via": [
+          [
+            "BCryptGenerateSymmetricKey",
+            "keygen"
+          ]
+        ],
+        "first_bytes_hex": null
+      },
+      {
+        "tag": 2,
+        "born_by": [
+          "BCryptEncrypt",
+          "sym_enc",
+          "76075300"
+        ],
+        "parents": [
+          1
+        ],
+        "children": [],
+        "is_src": false,
+        "is_sink": false,
+        "is_embedded_root": false,
+        "sink_apis": [],
+        "derived_via": [
+          [
+            "BCryptEncrypt",
+            "sym_enc"
+          ]
+        ],
+        "first_bytes_hex": null
+      }
+    ],
+    "edges": [
+      {
+        "parent": 0,
+        "child": 1,
+        "api": "BCryptGenerateSymmetricKey",
+        "kind": "keygen",
+        "ip": "76074f40",
+        "count": 1,
+        "in_len_total": 32,
+        "out_len_total": 0
+      },
+      {
+        "parent": 1,
+        "child": 2,
+        "api": "BCryptEncrypt",
+        "kind": "sym_enc",
+        "ip": "76075300",
+        "count": 1,
+        "in_len_total": 4096,
+        "out_len_total": 4096
+      }
+    ],
+    "stats": {
+      "node_count": 2,
+      "edge_count": 2,
+      "source_count": 0,
+      "embedded_root_count": 1,
+      "sink_count": 1,
+      "symmetric_sink_count": 1,
+      "symmetric_sinks_without_rng_ancestor": 1,
+      "sinks_with_rng_ancestor": 0,
+      "sinks_without_rng_ancestor": 1,
+      "hardcoded_key_ratio": 1.0,
+      "max_chain_depth": 1,
+      "rng_to_keygen_path_count": 0,
+      "rng_to_keygen_total": 0,
+      "rng_to_keygen_truncated": false,
+      "noncrypto_keygen_sources": []
+    },
+    "rng_to_keygen_paths": [],
+    "src_tags": [],
+    "sinks": [
+      1
+    ],
+    "embedded_roots": [
+      1
+    ]
+  },
+  "loop_clusters": {
+    "clusters": {
+      "efaa747927e5": {
+        "cluster_id": "efaa747927e5",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,inc,mov,inc,add,jne,mov,sub,adc,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          1
+        ],
+        "loop_count": 1,
+        "total_iters": 31442,
+        "iterations_complete": true,
+        "representative_loop_id": 1,
+        "header": "c08360",
+        "backedge": "c08371",
+        "range_size": 19,
+        "mnemonic_head": "mov,inc,mov,inc,add,jne,mov,sub,adc,jb",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "73476747daf0": {
+        "cluster_id": "73476747daf0",
+        "fingerprint": [
+          "counter.cmp_jb_walk",
+          "cng_aes_bradconte_sha256.exe",
+          "add,jne,mov,sub,adc,jb,mov,add,jne,mov,sub,adc"
+        ],
+        "label": "counter.cmp_jb_walk",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.5,
+        "category": "control_flow",
+        "loop_ids": [
+          2,
+          4
+        ],
+        "loop_count": 2,
+        "total_iters": 18643,
+        "iterations_complete": true,
+        "representative_loop_id": 2,
+        "header": "c08366",
+        "backedge": "c08415",
+        "range_size": 180,
+        "mnemonic_head": "add,jne,mov,sub,adc,jb,mov,add,jne,mov,sub,adc",
+        "activity": {
+          "mem_r": 10,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 29,
+          "xor": 2
+        },
+        "activity_saturated": false
+      },
+      "44f78b046a50": {
+        "cluster_id": "44f78b046a50",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,inc,mov,inc,dec,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          3
+        ],
+        "loop_count": 1,
+        "total_iters": 3986,
+        "iterations_complete": true,
+        "representative_loop_id": 3,
+        "header": "c083f5",
+        "backedge": "c083fc",
+        "range_size": 9,
+        "mnemonic_head": "mov,inc,mov,inc,dec,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "fc7f94922216": {
+        "cluster_id": "fc7f94922216",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "add,jne,mov,sub,adc,adc,add,jae"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          5,
+          6
+        ],
+        "loop_count": 2,
+        "total_iters": 26105,
+        "iterations_complete": true,
+        "representative_loop_id": 5,
+        "header": "c08378",
+        "backedge": "c08387",
+        "range_size": 17,
+        "mnemonic_head": "add,jne,mov,sub,adc,adc,add,jae",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "f392fbb5f1d6": {
+        "cluster_id": "f392fbb5f1d6",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,add,mov,add,sub,ja"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          7
+        ],
+        "loop_count": 1,
+        "total_iters": 19083,
+        "iterations_complete": true,
+        "representative_loop_id": 7,
+        "header": "c08404",
+        "backedge": "c08411",
+        "range_size": 15,
+        "mnemonic_head": "mov,add,mov,add,sub,ja",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "ca4263ed9897": {
+        "cluster_id": "ca4263ed9897",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "add,jne,mov,sub,adc,adc,add,jae,jne,mov,sub,adc"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          8,
+          9
+        ],
+        "loop_count": 2,
+        "total_iters": 839,
+        "iterations_complete": true,
+        "representative_loop_id": 8,
+        "header": "c08378",
+        "backedge": "c08392",
+        "range_size": 28,
+        "mnemonic_head": "add,jne,mov,sub,adc,adc,add,jae,jne,mov,sub,adc",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "65ee3a896554": {
+        "cluster_id": "65ee3a896554",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,inc,sub,cmp,ja"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          10
+        ],
+        "loop_count": 1,
+        "total_iters": 74526,
+        "iterations_complete": true,
+        "representative_loop_id": 10,
+        "header": "c08422",
+        "backedge": "c08429",
+        "range_size": 9,
+        "mnemonic_head": "mov,inc,sub,cmp,ja",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "d1d439bc4e3f": {
+        "cluster_id": "d1d439bc4e3f",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "cmp,ja,cmp,jne,mov,mov,shr,rol,xchg,sub,sub,add"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          11
+        ],
+        "loop_count": 1,
+        "total_iters": 1718,
+        "iterations_complete": true,
+        "representative_loop_id": 11,
+        "header": "c08427",
+        "backedge": "c0844c",
+        "range_size": 39,
+        "mnemonic_head": "cmp,ja,cmp,jne,mov,mov,shr,rol,xchg,sub,sub,add",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "7aef85468fc1": {
+        "cluster_id": "7aef85468fc1",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,inc,sub,cmp,ja,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          12
+        ],
+        "loop_count": 1,
+        "total_iters": 405,
+        "iterations_complete": true,
+        "representative_loop_id": 12,
+        "header": "c08422",
+        "backedge": "c0842e",
+        "range_size": 14,
+        "mnemonic_head": "mov,inc,sub,cmp,ja,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "c8421cd6818b": {
+        "cluster_id": "c8421cd6818b",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,inc,or,je,mov,push,dec,repne scasb,push,call,or,je"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          13
+        ],
+        "loop_count": 1,
+        "total_iters": 79,
+        "iterations_complete": true,
+        "representative_loop_id": 13,
+        "header": "c08471",
+        "backedge": "c0848e",
+        "range_size": 31,
+        "mnemonic_head": "mov,inc,or,je,mov,push,dec,repne scasb,push,call,or,je",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "828f7f5ad35f": {
+        "cluster_id": "828f7f5ad35f",
+        "fingerprint": [
+          "crypto.xor_rotate",
+          "cng_aes_bradconte_sha256.exe",
+          "xor,mov,inc,or,je,cmp,ja,add,mov,xchg,rol,xchg"
+        ],
+        "label": "crypto.xor_rotate",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.5,
+        "category": "crypto",
+        "loop_ids": [
+          14
+        ],
+        "loop_count": 1,
+        "total_iters": 2037,
+        "iterations_complete": true,
+        "representative_loop_id": 14,
+        "header": "c0849c",
+        "backedge": "c084b8",
+        "range_size": 30,
+        "mnemonic_head": "xor,mov,inc,or,je,cmp,ja,add,mov,xchg,rol,xchg",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 8,
+          "xor": 1
+        },
+        "activity_saturated": false
+      },
+      "4af062737c5d": {
+        "cluster_id": "4af062737c5d",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "add,mov,xchg,rol,xchg,add,mov,jmp,and,shl,mov,add"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          15
+        ],
+        "loop_count": 1,
+        "total_iters": 90,
+        "iterations_complete": true,
+        "representative_loop_id": 15,
+        "header": "c084a9",
+        "backedge": "c084c5",
+        "range_size": 30,
+        "mnemonic_head": "add,mov,xchg,rol,xchg,add,mov,jmp,and,shl,mov,add",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "f592fe984ba5": {
+        "cluster_id": "f592fe984ba5",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "push,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          16
+        ],
+        "loop_count": 1,
+        "total_iters": 31,
+        "iterations_complete": true,
+        "representative_loop_id": 16,
+        "header": "c084fb",
+        "backedge": "c084ff",
+        "range_size": 6,
+        "mnemonic_head": "push,cmp,jne",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 1,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "92dd0ce27645": {
+        "cluster_id": "92dd0ce27645",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,test,je,mov,call,call,test,je,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          17
+        ],
+        "loop_count": 1,
+        "total_iters": 15,
+        "iterations_complete": true,
+        "representative_loop_id": 17,
+        "header": "bee2a8",
+        "backedge": "bee2c2",
+        "range_size": 28,
+        "mnemonic_head": "mov,test,je,mov,call,call,test,je,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "256993253a9a": {
+        "cluster_id": "256993253a9a",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "cmp,je,mov,test,je,lock inc,cmp,je,mov,test,je,lock inc"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          18
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 18,
+        "header": "bede67",
+        "backedge": "bede8f",
+        "range_size": 42,
+        "mnemonic_head": "cmp,je,mov,test,je,lock inc,cmp,je,mov,test,je,lock inc",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "18fa0b5177dd": {
+        "cluster_id": "18fa0b5177dd",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "push,push,lea,push,call,or,and,mov,lea,mov,lea,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          19
+        ],
+        "loop_count": 1,
+        "total_iters": 63,
+        "iterations_complete": true,
+        "representative_loop_id": 19,
+        "header": "bebea0",
+        "backedge": "bebed5",
+        "range_size": 55,
+        "mnemonic_head": "push,push,lea,push,call,or,and,mov,lea,mov,lea,mov",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 8,
+          "calls": 1,
+          "calc": 6,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "74f01d8a95d2": {
+        "cluster_id": "74f01d8a95d2",
+        "fingerprint": [
+          "memory.byte_or_scan",
+          "cng_aes_bradconte_sha256.exe",
+          "cmp,jae,mov,or,inc,movzx,inc,cmp,jbe"
+        ],
+        "label": "memory.byte_or_scan",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.5,
+        "category": "memory_scan",
+        "loop_ids": [
+          20
+        ],
+        "loop_count": 1,
+        "total_iters": 314,
+        "iterations_complete": true,
+        "representative_loop_id": 20,
+        "header": "bed2b8",
+        "backedge": "bed2d0",
+        "range_size": 26,
+        "mnemonic_head": "cmp,jae,mov,or,inc,movzx,inc,cmp,jbe",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "96f0824f357d": {
+        "cluster_id": "96f0824f357d",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,lea,mov,lea,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          21
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 21,
+        "header": "bed314",
+        "backedge": "bed323",
+        "range_size": 17,
+        "mnemonic_head": "mov,lea,mov,lea,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "aa1bbc5aaff1": {
+        "cluster_id": "aa1bbc5aaff1",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,inc,cmp,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          22
+        ],
+        "loop_count": 1,
+        "total_iters": 255,
+        "iterations_complete": true,
+        "representative_loop_id": 22,
+        "header": "becd94",
+        "backedge": "becd9e",
+        "range_size": 12,
+        "mnemonic_head": "mov,inc,cmp,jb",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "d95a52dd7288": {
+        "cluster_id": "d95a52dd7288",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "cmp,jae,mov,inc,cmp,jbe"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          23
+        ],
+        "loop_count": 1,
+        "total_iters": 126,
+        "iterations_complete": true,
+        "representative_loop_id": 23,
+        "header": "becdbe",
+        "backedge": "becdcd",
+        "range_size": 17,
+        "mnemonic_head": "cmp,jae,mov,inc,cmp,jbe",
+        "activity": {
+          "mem_r": 0,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "f91f9b78b42b": {
+        "cluster_id": "f91f9b78b42b",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "cmp,je,inc,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          24
+        ],
+        "loop_count": 1,
+        "total_iters": 512,
+        "iterations_complete": true,
+        "representative_loop_id": 24,
+        "header": "bf29d1",
+        "backedge": "bf29da",
+        "range_size": 11,
+        "mnemonic_head": "cmp,je,inc,cmp,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "48bafe5f0969": {
+        "cluster_id": "48bafe5f0969",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "movzx,test,je,or,mov,jmp,test,je,or,mov,jmp,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          25
+        ],
+        "loop_count": 1,
+        "total_iters": 255,
+        "iterations_complete": true,
+        "representative_loop_id": 25,
+        "header": "bece44",
+        "backedge": "bece7b",
+        "range_size": 57,
+        "mnemonic_head": "movzx,test,je,or,mov,jmp,test,je,or,mov,jmp,mov",
+        "activity": {
+          "mem_r": 5,
+          "mem_w": 3,
+          "calls": 0,
+          "calc": 7,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "317c01b4f5a9": {
+        "cluster_id": "317c01b4f5a9",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "cmp,jne,test,mov,sete,inc,mov,jmp,inc,test,je,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          26
+        ],
+        "loop_count": 1,
+        "total_iters": 246,
+        "iterations_complete": true,
+        "representative_loop_id": 26,
+        "header": "be7695",
+        "backedge": "be76de",
+        "range_size": 75,
+        "mnemonic_head": "cmp,jne,test,mov,sete,inc,mov,jmp,inc,test,je,mov",
+        "activity": {
+          "mem_r": 8,
+          "mem_w": 6,
+          "calls": 1,
+          "calc": 14,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "d9bed8626267": {
+        "cluster_id": "d9bed8626267",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          27
+        ],
+        "loop_count": 1,
+        "total_iters": 1521,
+        "iterations_complete": true,
+        "representative_loop_id": 27,
+        "header": "bed600",
+        "backedge": "bed609",
+        "range_size": 11,
+        "mnemonic_head": "mov,add,cmp,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "29cefda4fbb2": {
+        "cluster_id": "29cefda4fbb2",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,lea,mov,add,cmp,jne,sub,sar,lea,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          28
+        ],
+        "loop_count": 1,
+        "total_iters": 37,
+        "iterations_complete": true,
+        "representative_loop_id": 28,
+        "header": "bed5fb",
+        "backedge": "bed618",
+        "range_size": 31,
+        "mnemonic_head": "mov,lea,mov,add,cmp,jne,sub,sar,lea,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "f80f097f4e2f": {
+        "cluster_id": "f80f097f4e2f",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,inc,test,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          29,
+          31
+        ],
+        "loop_count": 2,
+        "total_iters": 3042,
+        "iterations_complete": true,
+        "representative_loop_id": 29,
+        "header": "be78d7",
+        "backedge": "be78dc",
+        "range_size": 7,
+        "mnemonic_head": "mov,inc,test,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 2,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "9033f7e1c4bc": {
+        "cluster_id": "9033f7e1c4bc",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "cmp,mov,cmove,mov,lea,mov,inc,test,jne,sub,inc,add"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          30
+        ],
+        "loop_count": 1,
+        "total_iters": 38,
+        "iterations_complete": true,
+        "representative_loop_id": 30,
+        "header": "be78ca",
+        "backedge": "be78ea",
+        "range_size": 34,
+        "mnemonic_head": "cmp,mov,cmove,mov,lea,mov,inc,test,jne,sub,inc,add",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 0,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "50668763cab2": {
+        "cluster_id": "50668763cab2",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,lea,mov,test,je,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          32
+        ],
+        "loop_count": 1,
+        "total_iters": 1521,
+        "iterations_complete": true,
+        "representative_loop_id": 32,
+        "header": "be8610",
+        "backedge": "be8620",
+        "range_size": 18,
+        "mnemonic_head": "mov,lea,mov,test,je,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "a62f3b7a7701": {
+        "cluster_id": "a62f3b7a7701",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,lea,mov,inc,test,jne,sub,lea,mov,cmp,je,push"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          33
+        ],
+        "loop_count": 1,
+        "total_iters": 38,
+        "iterations_complete": true,
+        "representative_loop_id": 33,
+        "header": "be790b",
+        "backedge": "be7961",
+        "range_size": 88,
+        "mnemonic_head": "mov,lea,mov,inc,test,jne,sub,lea,mov,cmp,je,push",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 3,
+          "calls": 3,
+          "calc": 12,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "4ffcbf6d3725": {
+        "cluster_id": "4ffcbf6d3725",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,test,je,mov,call,call,test,jne,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          34
+        ],
+        "loop_count": 1,
+        "total_iters": 7,
+        "iterations_complete": true,
+        "representative_loop_id": 34,
+        "header": "be7b28",
+        "backedge": "be7b42",
+        "range_size": 28,
+        "mnemonic_head": "mov,test,je,mov,call,call,test,jne,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "3255244f5d2f": {
+        "cluster_id": "3255244f5d2f",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "cmp,jb,mov,pop,xchg,mov,mov,ret,sub,test,jmp"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          35
+        ],
+        "loop_count": 1,
+        "total_iters": 8,
+        "iterations_complete": true,
+        "representative_loop_id": 35,
+        "header": "be1af4",
+        "backedge": "be1b09",
+        "range_size": 23,
+        "mnemonic_head": "cmp,jb,mov,pop,xchg,mov,mov,ret,sub,test,jmp",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 4,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "0428aed138c7": {
+        "cluster_id": "0428aed138c7",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "cmp,jae,mov,inc,cmp,jne,inc,mov,inc,mov,inc,lea"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          36
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 36,
+        "header": "be9946",
+        "backedge": "be9960",
+        "range_size": 28,
+        "mnemonic_head": "cmp,jae,mov,inc,cmp,jne,inc,mov,inc,mov,inc,lea",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 3,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "35b6bff63781": {
+        "cluster_id": "35b6bff63781",
+        "fingerprint": [
+          "crypto.sha2_round",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,mov,mov,inc,cmp,jne,xor,lea,nop,movzx,lea,movzx"
+        ],
+        "label": "crypto.sha2_round",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.8,
+        "category": "crypto",
+        "loop_ids": [
+          37
+        ],
+        "loop_count": 1,
+        "total_iters": 4095,
+        "iterations_complete": true,
+        "representative_loop_id": 37,
+        "header": "be18d0",
+        "backedge": "be1a99",
+        "range_size": 463,
+        "mnemonic_head": "mov,mov,mov,inc,cmp,jne,xor,lea,nop,movzx,lea,movzx",
+        "activity": {
+          "mem_r": 50,
+          "mem_w": 28,
+          "calls": 0,
+          "calc": 55,
+          "xor": 13
+        },
+        "activity_saturated": false
+      },
+      "9aadc638e2c3": {
+        "cluster_id": "9aadc638e2c3",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "movzx,lea,movzx,shl,or,movzx,shl,or,movzx,shl,or,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          38,
+          41
+        ],
+        "loop_count": 2,
+        "total_iters": 975,
+        "iterations_complete": true,
+        "representative_loop_id": 38,
+        "header": "be18f0",
+        "backedge": "be191a",
+        "range_size": 44,
+        "mnemonic_head": "movzx,lea,movzx,shl,or,movzx,shl,or,movzx,shl,or,mov",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "43ed038a5e84": {
+        "cluster_id": "43ed038a5e84",
+        "fingerprint": [
+          "crypto.xor_rotate",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,lea,mov,mov,mov,ror,ror,xor,shr,xor,mov,mov"
+        ],
+        "label": "crypto.xor_rotate",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.5,
+        "category": "crypto",
+        "loop_ids": [
+          39,
+          42
+        ],
+        "loop_count": 2,
+        "total_iters": 3055,
+        "iterations_complete": true,
+        "representative_loop_id": 39,
+        "header": "be1925",
+        "backedge": "be195d",
+        "range_size": 58,
+        "mnemonic_head": "mov,lea,mov,mov,mov,ror,ror,xor,shr,xor,mov,mov",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 11,
+          "xor": 4
+        },
+        "activity_saturated": false
+      },
+      "c5c9ec1f46b3": {
+        "cluster_id": "c5c9ec1f46b3",
+        "fingerprint": [
+          "crypto.sha2_round",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,mov,mov,ror,and,ror,mov,xor,not,and,mov,ror"
+        ],
+        "label": "crypto.sha2_round",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.8,
+        "category": "crypto",
+        "loop_ids": [
+          40,
+          43
+        ],
+        "loop_count": 2,
+        "total_iters": 4095,
+        "iterations_complete": true,
+        "representative_loop_id": 40,
+        "header": "be19a0",
+        "backedge": "be1a34",
+        "range_size": 154,
+        "mnemonic_head": "mov,mov,mov,ror,and,ror,mov,xor,not,and,mov,ror",
+        "activity": {
+          "mem_r": 12,
+          "mem_w": 6,
+          "calls": 0,
+          "calc": 20,
+          "xor": 7
+        },
+        "activity_saturated": false
+      },
+      "754fc2b42f54": {
+        "cluster_id": "754fc2b42f54",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,mov,add,add,sub,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          44
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 44,
+        "header": "be4a07",
+        "backedge": "be4a14",
+        "range_size": 15,
+        "mnemonic_head": "mov,mov,add,add,sub,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "d2a81601b5eb": {
+        "cluster_id": "d2a81601b5eb",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cng_aes_bradconte_sha256.exe",
+          "cmp,jl,movzx,mov,push,push,call,mov,cmp,jae,movzx,cmp"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          45
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 45,
+        "header": "be61c7",
+        "backedge": "be6359",
+        "range_size": 408,
+        "mnemonic_head": "cmp,jl,movzx,mov,push,push,call,mov,cmp,jae,movzx,cmp",
+        "activity": {
+          "mem_r": 25,
+          "mem_w": 30,
+          "calls": 8,
+          "calc": 38,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "502875ccc29a": {
+        "cluster_id": "502875ccc29a",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,test,je,mov,call,call,add,cmp,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          46
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 46,
+        "header": "be7b00",
+        "backedge": "be7b16",
+        "range_size": 24,
+        "mnemonic_head": "mov,test,je,mov,call,call,add,cmp,jne",
+        "activity": {
+          "mem_r": 2,
+          "mem_w": 0,
+          "calls": 2,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "068f5da1ebc7": {
+        "cluster_id": "068f5da1ebc7",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call,mov"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          47
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 47,
+        "header": "be8c52",
+        "backedge": "be8c8c",
+        "range_size": 60,
+        "mnemonic_head": "mov,lea,mov,nop,test,je,cmp,jne,jmp,push,call,mov",
+        "activity": {
+          "mem_r": 4,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "73cd01f1d9c7": {
+        "cluster_id": "73cd01f1d9c7",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "cmp,je,mov,test,je,lock dec,cmp,je,mov,test,je,lock dec"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          48
+        ],
+        "loop_count": 1,
+        "total_iters": 5,
+        "iterations_complete": true,
+        "representative_loop_id": 48,
+        "header": "bee0b3",
+        "backedge": "bee0db",
+        "range_size": 42,
+        "mnemonic_head": "cmp,je,mov,test,je,lock dec,cmp,je,mov,test,je,lock dec",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 2,
+          "calls": 0,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "597302914a0f": {
+        "cluster_id": "597302914a0f",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,mov,inc,inc,dec,jne"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          49
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 49,
+        "header": "be4a1d",
+        "backedge": "be4a24",
+        "range_size": 9,
+        "mnemonic_head": "mov,mov,inc,inc,dec,jne",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 0,
+          "calc": 3,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "4b070f301d0e": {
+        "cluster_id": "4b070f301d0e",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,cmp,je,mov,mov,push,push,call,pop,pop,test,je"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          50
+        ],
+        "loop_count": 1,
+        "total_iters": 512,
+        "iterations_complete": true,
+        "representative_loop_id": 50,
+        "header": "be4cc4",
+        "backedge": "be4d18",
+        "range_size": 86,
+        "mnemonic_head": "mov,cmp,je,mov,mov,push,push,call,pop,pop,test,je",
+        "activity": {
+          "mem_r": 6,
+          "mem_w": 8,
+          "calls": 2,
+          "calc": 8,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "f96f725fc1b3": {
+        "cluster_id": "f96f725fc1b3",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cng_aes_bradconte_sha256.exe",
+          "push,call,pop,lea,mov,push,push,push,mov,push,call,test"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          51
+        ],
+        "loop_count": 1,
+        "total_iters": 4,
+        "iterations_complete": true,
+        "representative_loop_id": 51,
+        "header": "be8c90",
+        "backedge": "be8d06",
+        "range_size": 120,
+        "mnemonic_head": "push,call,pop,lea,mov,push,push,push,mov,push,call,test",
+        "activity": {
+          "mem_r": 3,
+          "mem_w": 2,
+          "calls": 6,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "8e971fda3c45": {
+        "cluster_id": "8e971fda3c45",
+        "fingerprint": [
+          "fs.read_write_pair",
+          "cng_aes_bradconte_sha256.exe",
+          "mov,cmp,je,mov,mov,test,je,mov,nop,shr,test,je"
+        ],
+        "label": "fs.read_write_pair",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.55,
+        "category": "file_io",
+        "loop_ids": [
+          52
+        ],
+        "loop_count": 1,
+        "total_iters": 509,
+        "iterations_complete": true,
+        "representative_loop_id": 52,
+        "header": "be8fbc",
+        "backedge": "be901e",
+        "range_size": 100,
+        "mnemonic_head": "mov,cmp,je,mov,mov,test,je,mov,nop,shr,test,je",
+        "activity": {
+          "mem_r": 11,
+          "mem_w": 3,
+          "calls": 3,
+          "calc": 9,
+          "xor": 0
+        },
+        "activity_saturated": false
+      },
+      "97e9c39f129b": {
+        "cluster_id": "97e9c39f129b",
+        "fingerprint": [
+          "unknown.utility",
+          "cng_aes_bradconte_sha256.exe",
+          "push,push,push,call,test,je,inc,add,add,cmp,jb"
+        ],
+        "label": "unknown.utility",
+        "image_module": "cng_aes_bradconte_sha256.exe",
+        "confidence": 0.0,
+        "category": "fallback",
+        "loop_ids": [
+          53
+        ],
+        "loop_count": 1,
+        "total_iters": 14,
+        "iterations_complete": true,
+        "representative_loop_id": 53,
+        "header": "be927f",
+        "backedge": "be92a2",
+        "range_size": 37,
+        "mnemonic_head": "push,push,push,call,test,je,inc,add,add,cmp,jb",
+        "activity": {
+          "mem_r": 1,
+          "mem_w": 1,
+          "calls": 1,
+          "calc": 5,
+          "xor": 0
+        },
+        "activity_saturated": false
+      }
+    },
+    "loop_to_cluster": {
+      "1": "efaa747927e5",
+      "2": "73476747daf0",
+      "4": "73476747daf0",
+      "3": "44f78b046a50",
+      "5": "fc7f94922216",
+      "6": "fc7f94922216",
+      "7": "f392fbb5f1d6",
+      "8": "ca4263ed9897",
+      "9": "ca4263ed9897",
+      "10": "65ee3a896554",
+      "11": "d1d439bc4e3f",
+      "12": "7aef85468fc1",
+      "13": "c8421cd6818b",
+      "14": "828f7f5ad35f",
+      "15": "4af062737c5d",
+      "16": "f592fe984ba5",
+      "17": "92dd0ce27645",
+      "18": "256993253a9a",
+      "19": "18fa0b5177dd",
+      "20": "74f01d8a95d2",
+      "21": "96f0824f357d",
+      "22": "aa1bbc5aaff1",
+      "23": "d95a52dd7288",
+      "24": "f91f9b78b42b",
+      "25": "48bafe5f0969",
+      "26": "317c01b4f5a9",
+      "27": "d9bed8626267",
+      "28": "29cefda4fbb2",
+      "29": "f80f097f4e2f",
+      "31": "f80f097f4e2f",
+      "30": "9033f7e1c4bc",
+      "32": "50668763cab2",
+      "33": "a62f3b7a7701",
+      "34": "4ffcbf6d3725",
+      "35": "3255244f5d2f",
+      "36": "0428aed138c7",
+      "37": "35b6bff63781",
+      "38": "9aadc638e2c3",
+      "41": "9aadc638e2c3",
+      "39": "43ed038a5e84",
+      "42": "43ed038a5e84",
+      "40": "c5c9ec1f46b3",
+      "43": "c5c9ec1f46b3",
+      "44": "754fc2b42f54",
+      "45": "d2a81601b5eb",
+      "46": "502875ccc29a",
+      "47": "068f5da1ebc7",
+      "48": "73cd01f1d9c7",
+      "49": "597302914a0f",
+      "50": "4b070f301d0e",
+      "51": "f96f725fc1b3",
+      "52": "8e971fda3c45",
+      "53": "97e9c39f129b"
+    },
+    "stats": {
+      "input_loops": 53,
+      "cluster_count": 46,
+      "compaction_ratio": 0.8679245283018868,
+      "largest_cluster": {
+        "cluster_id": "73476747daf0",
+        "loop_count": 2,
+        "label": "counter.cmp_jb_walk"
+      },
+      "by_label_total_iters": {
+        "unknown.utility": 166984,
+        "counter.cmp_jb_walk": 18643,
+        "crypto.xor_rotate": 5092,
+        "memory.byte_or_scan": 314,
+        "fs.read_write_pair": 1077,
+        "crypto.sha2_round": 8190
+      },
+      "strict": false
+    },
+    "dependencies": []
+  },
+  "byte_signatures": {
+    "structure_hints": [],
+    "aeskeyfind_hits": [],
+    "bcrypt_rsa_blob_hits": [],
+    "cryptoapi_rsa_blob_hits": [],
+    "avaddon_session_hits": [],
+    "plaintext_key_blob_hits": [],
+    "chacha_state_hits": [],
+    "wanakiwi_prime_hits": [],
+    "rsa_moduli_in_chain": 0,
+    "snapshots_scanned": 3,
+    "structure_hint_count": 0,
+    "aeskeyfind_count": 0,
+    "bcrypt_rsa_blob_count": 0,
+    "bcrypt_rsa_blob_public_count": 0,
+    "bcrypt_rsa_blob_private_count": 0,
+    "bcrypt_rsa_blob_private_exported_count": 0,
+    "cryptoapi_rsa_blob_count": 0,
+    "cryptoapi_rsa_blob_public_count": 0,
+    "cryptoapi_rsa_blob_private_count": 0,
+    "cryptoapi_rsa_blob_private_exported_count": 0,
+    "avaddon_session_count": 0,
+    "plaintext_key_blob_count": 0,
+    "chacha_state_count": 0,
+    "wanakiwi_prime_count": 0
+  },
+  "stream_limits": {
+    "loop_events": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "io_events": {
+      "format": "io_summary_v1",
+      "seq": 2,
+      "partial": false,
+      "invalid_newer": 0,
+      "content_sha256": "9fe83ac6950df0f87b650198912d68cc6024b469978200ed7c81bc9284cbe11e",
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0
+    },
+    "crypto_events": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "key_residue_snapshots": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    },
+    "images": {
+      "limit_reached": false,
+      "row_limit_reached": false,
+      "skipped_chunks": 0,
+      "unread_chunks": 0,
+      "rows_dropped": 0,
+      "partial": false,
+      "malformed_rows": 0,
+      "non_object_rows": 0,
+      "truncated_rows": 0,
+      "invalid_utf8_rows": 0
+    }
+  },
+  "io_global": {
+    "total_events": 50,
+    "by_group": {
+      "file_io": 30,
+      "mmap_io": 17,
+      "handle_io": 3
+    },
+    "by_kind": {
+      "out": 41,
+      "in": 9
+    },
+    "by_api": {
+      "NtOpenFile": 13,
+      "WriteFile": 8,
+      "NtMapViewOfSection": 7,
+      "NtOpenSection": 6,
+      "NtWriteFile": 4,
+      "CloseHandle": 3,
+      "NtCreateFile": 3,
+      "NtCreateSection": 3,
+      "NtQueryInformationFile": 2,
+      "NtUnmapViewOfSection": 1
+    },
+    "by_dll": {
+      "?": 50
+    },
+    "orphan_count": 50,
+    "orphan_breakdown": {
+      "by_group": {
+        "file_io": 30,
+        "mmap_io": 17,
+        "handle_io": 3
+      },
+      "by_kind": {
+        "out": 41,
+        "in": 9
+      },
+      "by_api": {
+        "NtOpenFile": 13,
+        "WriteFile": 8,
+        "NtMapViewOfSection": 7,
+        "NtOpenSection": 6,
+        "NtWriteFile": 4,
+        "CloseHandle": 3,
+        "NtCreateFile": 3,
+        "NtCreateSection": 3,
+        "NtQueryInformationFile": 2,
+        "NtUnmapViewOfSection": 1
+      },
+      "by_dll": {
+        "?": 50
+      }
+    }
+  },
+  "crypto_global": {
+    "total_events": 12,
+    "merged_call_count": 6,
+    "cipher_api_calls": {
+      "BCryptEncrypt": 1
+    },
+    "symmetric_api_calls": {
+      "BCryptEncrypt": 1
+    },
+    "rng_activity": {
+      "attempts": 0,
+      "by_api": {},
+      "failed_calls": 0,
+      "failed_by_api": {},
+      "invalid_length_calls": 0,
+      "invalid_length_by_api": {},
+      "unobserved_calls": 0,
+      "unobserved_by_api": {},
+      "output_calls": 0,
+      "output_by_api": {},
+      "confirmed": 0,
+      "status_unknown": 0,
+      "direct_calls": 0,
+      "delegated_calls": 0,
+      "direct_bytes": 0,
+      "missing_lengths": 0
+    },
+    "cipher_return_status": {
+      "succeeded": 1
+    },
+    "cipher_failed_by_api": {},
+    "captured_only_total": 0,
+    "by_kind": {
+      "normal_op": 4,
+      "keygen": 1,
+      "sym_enc": 1
+    },
+    "by_api": {
+      "BCryptOpenAlgorithmProvider": 1,
+      "BCryptSetProperty": 1,
+      "BCryptGenerateSymmetricKey": 1,
+      "BCryptEncrypt": 1,
+      "BCryptDestroyKey": 1,
+      "BCryptCloseAlgorithmProvider": 1
+    },
+    "evidence_by_api": {
+      "BCryptOpenAlgorithmProvider": 1,
+      "BCryptSetProperty": 1,
+      "BCryptGenerateSymmetricKey": 1,
+      "BCryptEncrypt": 1,
+      "BCryptCloseAlgorithmProvider": 1
+    },
+    "evidence_by_kind": {
+      "normal_op": 3,
+      "keygen": 1,
+      "sym_enc": 1
+    },
+    "cipher_evidence_by_api": {
+      "BCryptEncrypt": 1
+    },
+    "verified_digests": {},
+    "verified_digest_calls": 0,
+    "by_dll": {
+      "bcrypt.dll": 6
+    },
+    "by_bucket": {
+      "normal_op": 4,
+      "crypto": 2
+    },
+    "orphan_count": 6,
+    "orphan_recovered_by_ip": 0,
+    "orphan_raw": 6,
+    "asym_blobs": [],
+    "sym_keys": [
+      {
+        "call_id": null,
+        "api": "BCryptGenerateSymmetricKey",
+        "kind": "keygen",
+        "len": 32,
+        "hex": "d7b6e8272584033ea5ffff569de50db4337abae4eff2a669bb61ca54cc8e01e4",
+        "source": "in_buf_length_only+snapshot_extracted",
+        "spec": "FIPS-197 (AES-256) / RFC-7539 (ChaCha20)",
+        "producer_tag": 1,
+        "snapshot_provenance": {
+          "snapshot_file": "crypto_1.bin",
+          "buf_address": "bf81d8",
+          "offset_in_file": 0,
+          "snapshot_seq": 1,
+          "producer_tag": 1
+        }
+      }
+    ],
+    "sym_keys_count": 1,
+    "cipher_params": [],
+    "cipher_modes": [],
+    "cipher_mode": null,
+    "iv_candidates": [],
+    "iv_total": 0
+  },
+  "loops": {
+    "1": {
+      "loop_id": 1,
+      "header": "c08360",
+      "backedge": "c08371",
+      "loop_end": "c08373",
+      "range_size": 19,
+      "snapshot_actual_bytes": 19,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 31442,
+      "final_iterations": 31442,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x28360",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 10,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 19,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "efaa747927e5",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "10": {
+      "loop_id": 10,
+      "header": "c08422",
+      "backedge": "c08429",
+      "loop_end": "c0842b",
+      "range_size": 9,
+      "snapshot_actual_bytes": 9,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 74526,
+      "final_iterations": 74526,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x28422",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 5,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 9,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "65ee3a896554",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "11": {
+      "loop_id": 11,
+      "header": "c08427",
+      "backedge": "c0844c",
+      "loop_end": "c0844e",
+      "range_size": 39,
+      "snapshot_actual_bytes": 39,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1718,
+      "final_iterations": 1718,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x28427",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 16,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 39,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "d1d439bc4e3f",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "12": {
+      "loop_id": 12,
+      "header": "c08422",
+      "backedge": "c0842e",
+      "loop_end": "c08430",
+      "range_size": 14,
+      "snapshot_actual_bytes": 14,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 405,
+      "final_iterations": 405,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x28422",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 7,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 14,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "7aef85468fc1",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "13": {
+      "loop_id": 13,
+      "header": "c08471",
+      "backedge": "c0848e",
+      "loop_end": "c08490",
+      "range_size": 31,
+      "snapshot_actual_bytes": 31,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 79,
+      "final_iterations": 79,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x28471",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 31,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "c8421cd6818b",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [
+        "GetProcAddress"
+      ],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "14": {
+      "loop_id": 14,
+      "header": "c0849c",
+      "backedge": "c084b8",
+      "loop_end": "c084ba",
+      "range_size": 30,
+      "snapshot_actual_bytes": 30,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 2037,
+      "final_iterations": 2037,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x2849c",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 30,
+      "label": "crypto.xor_rotate",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "crypto",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "pattern_only",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "s2_source": null,
+        "process_context": [
+          "keygen",
+          "sym_enc"
+        ],
+        "note": "S2=- S3=- families=[]"
+      },
+      "cluster_id": "828f7f5ad35f",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 8,
+        "xor": 1
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "crypto.xor_rotate",
+          "category": "crypto",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "15": {
+      "loop_id": 15,
+      "header": "c084a9",
+      "backedge": "c084c5",
+      "loop_end": "c084c7",
+      "range_size": 30,
+      "snapshot_actual_bytes": 30,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 90,
+      "final_iterations": 90,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x284a9",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 13,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 30,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "4af062737c5d",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "16": {
+      "loop_id": 16,
+      "header": "c084fb",
+      "backedge": "c084ff",
+      "loop_end": "c08501",
+      "range_size": 6,
+      "snapshot_actual_bytes": 6,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 31,
+      "final_iterations": 31,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x284fb",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 3,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 6,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "f592fe984ba5",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 1,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "17": {
+      "loop_id": 17,
+      "header": "bee2a8",
+      "backedge": "bee2c2",
+      "loop_end": "bee2c4",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 15,
+      "final_iterations": 15,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0xe2a8",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "92dd0ce27645",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "18": {
+      "loop_id": 18,
+      "header": "bede67",
+      "backedge": "bede8f",
+      "loop_end": "bede91",
+      "range_size": 42,
+      "snapshot_actual_bytes": 42,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0xde67",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 42,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "256993253a9a",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "19": {
+      "loop_id": 19,
+      "header": "bebea0",
+      "backedge": "bebed5",
+      "loop_end": "bebed7",
+      "range_size": 55,
+      "snapshot_actual_bytes": 55,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 63,
+      "final_iterations": 63,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0xbea0",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 55,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "18fa0b5177dd",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 8,
+        "calls": 1,
+        "calc": 6,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "2": {
+      "loop_id": 2,
+      "header": "c08366",
+      "backedge": "c08415",
+      "loop_end": "c0841a",
+      "range_size": 180,
+      "snapshot_actual_bytes": 180,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 18471,
+      "final_iterations": 18471,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x28366",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 78,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 180,
+      "label": "counter.cmp_jb_walk",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "control_flow",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "73476747daf0",
+      "activity": {
+        "mem_r": 10,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 29,
+        "xor": 2
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "counter.cmp_jb_walk",
+          "category": "control_flow",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "crypto.xor_chain_double",
+          "category": "crypto_or_mask_mix",
+          "confidence": 0.4
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "20": {
+      "loop_id": 20,
+      "header": "bed2b8",
+      "backedge": "bed2d0",
+      "loop_end": "bed2d2",
+      "range_size": 26,
+      "snapshot_actual_bytes": 26,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 314,
+      "final_iterations": 314,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0xd2b8",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 9,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 26,
+      "label": "memory.byte_or_scan",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "memory_scan",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "74f01d8a95d2",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "memory.byte_or_scan",
+          "category": "memory_scan",
+          "confidence": 0.5
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "21": {
+      "loop_id": 21,
+      "header": "bed314",
+      "backedge": "bed323",
+      "loop_end": "bed325",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0xd314",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "96f0824f357d",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "22": {
+      "loop_id": 22,
+      "header": "becd94",
+      "backedge": "becd9e",
+      "loop_end": "becda0",
+      "range_size": 12,
+      "snapshot_actual_bytes": 12,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 255,
+      "final_iterations": 255,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0xcd94",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 12,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "aa1bbc5aaff1",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "23": {
+      "loop_id": 23,
+      "header": "becdbe",
+      "backedge": "becdcd",
+      "loop_end": "becdcf",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 126,
+      "final_iterations": 126,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0xcdbe",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "d95a52dd7288",
+      "activity": {
+        "mem_r": 0,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "24": {
+      "loop_id": 24,
+      "header": "bf29d1",
+      "backedge": "bf29da",
+      "loop_end": "bf29dc",
+      "range_size": 11,
+      "snapshot_actual_bytes": 11,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 512,
+      "final_iterations": 512,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x129d1",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 5,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 11,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "f91f9b78b42b",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "25": {
+      "loop_id": 25,
+      "header": "bece44",
+      "backedge": "bece7b",
+      "loop_end": "bece7d",
+      "range_size": 57,
+      "snapshot_actual_bytes": 57,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 255,
+      "final_iterations": 255,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0xce44",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 17,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 57,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "48bafe5f0969",
+      "activity": {
+        "mem_r": 5,
+        "mem_w": 3,
+        "calls": 0,
+        "calc": 7,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "26": {
+      "loop_id": 26,
+      "header": "be7695",
+      "backedge": "be76de",
+      "loop_end": "be76e0",
+      "range_size": 75,
+      "snapshot_actual_bytes": 75,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 246,
+      "final_iterations": 246,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x7695",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 36,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 75,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "317c01b4f5a9",
+      "activity": {
+        "mem_r": 8,
+        "mem_w": 6,
+        "calls": 1,
+        "calc": 14,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "27": {
+      "loop_id": 27,
+      "header": "bed600",
+      "backedge": "bed609",
+      "loop_end": "bed60b",
+      "range_size": 11,
+      "snapshot_actual_bytes": 11,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0xd600",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 11,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "d9bed8626267",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "28": {
+      "loop_id": 28,
+      "header": "bed5fb",
+      "backedge": "bed618",
+      "loop_end": "bed61a",
+      "range_size": 31,
+      "snapshot_actual_bytes": 31,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 37,
+      "final_iterations": 37,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0xd5fb",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 12,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 31,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "29cefda4fbb2",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "29": {
+      "loop_id": 29,
+      "header": "be78d7",
+      "backedge": "be78dc",
+      "loop_end": "be78de",
+      "range_size": 7,
+      "snapshot_actual_bytes": 7,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x78d7",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 7,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "f80f097f4e2f",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "3": {
+      "loop_id": 3,
+      "header": "c083f5",
+      "backedge": "c083fc",
+      "loop_end": "c083fe",
+      "range_size": 9,
+      "snapshot_actual_bytes": 9,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 3986,
+      "final_iterations": 3986,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x283f5",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 9,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "44f78b046a50",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "30": {
+      "loop_id": 30,
+      "header": "be78ca",
+      "backedge": "be78ea",
+      "loop_end": "be78ec",
+      "range_size": 34,
+      "snapshot_actual_bytes": 34,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 38,
+      "final_iterations": 38,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x78ca",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 16,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 34,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "9033f7e1c4bc",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "31": {
+      "loop_id": 31,
+      "header": "be7910",
+      "backedge": "be7915",
+      "loop_end": "be7917",
+      "range_size": 7,
+      "snapshot_actual_bytes": 7,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x7910",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 4,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 7,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "f80f097f4e2f",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 2,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "32": {
+      "loop_id": 32,
+      "header": "be8610",
+      "backedge": "be8620",
+      "loop_end": "be8622",
+      "range_size": 18,
+      "snapshot_actual_bytes": 18,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 1521,
+      "final_iterations": 1521,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x8610",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 7,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 18,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "50668763cab2",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "33": {
+      "loop_id": 33,
+      "header": "be790b",
+      "backedge": "be7961",
+      "loop_end": "be7963",
+      "range_size": 88,
+      "snapshot_actual_bytes": 88,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 38,
+      "final_iterations": 38,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x790b",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 38,
+      "control_transfer_count": 3,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 88,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "a62f3b7a7701",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 3,
+        "calls": 3,
+        "calc": 12,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "34": {
+      "loop_id": 34,
+      "header": "be7b28",
+      "backedge": "be7b42",
+      "loop_end": "be7b44",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 7,
+      "final_iterations": 7,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x7b28",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 2,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "4ffcbf6d3725",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "35": {
+      "loop_id": 35,
+      "header": "be1af4",
+      "backedge": "be1b09",
+      "loop_end": "be1b0b",
+      "range_size": 23,
+      "snapshot_actual_bytes": 23,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 8,
+      "final_iterations": 8,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x1af4",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 23,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "3255244f5d2f",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "36": {
+      "loop_id": 36,
+      "header": "be9946",
+      "backedge": "be9960",
+      "loop_end": "be9962",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x9946",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 14,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "0428aed138c7",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 3,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "37": {
+      "loop_id": 37,
+      "header": "be18d0",
+      "backedge": "be1a99",
+      "loop_end": "be1a9f",
+      "range_size": 463,
+      "snapshot_actual_bytes": 463,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 4095,
+      "final_iterations": 4095,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x18d0",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 143,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 463,
+      "label": "crypto.sha2_round",
+      "verified_rules": [
+        {
+          "label": "crypto.sha2_round",
+          "corroboration": {
+            "verdict": "pattern_only",
+            "s2_hits": [],
+            "s3_hits": [],
+            "s2_other": [],
+            "s3_other": [],
+            "s2_source": null,
+            "process_context": [],
+            "note": "S2=- S3=- families=['sha2']"
+          }
+        }
+      ],
+      "family_candidates": [],
+      "category": "crypto",
+      "confidence": 0.8,
+      "corroboration": {
+        "verdict": "pattern_only",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "s2_source": null,
+        "process_context": [],
+        "note": "S2=- S3=- families=['sha2']"
+      },
+      "cluster_id": "35b6bff63781",
+      "activity": {
+        "mem_r": 50,
+        "mem_w": 28,
+        "calls": 0,
+        "calc": 55,
+        "xor": 13
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "crypto.sha2_round",
+          "category": "crypto",
+          "confidence": 0.8
+        },
+        {
+          "name": "encoding.base64_pack",
+          "category": "encoding",
+          "confidence": 0.55
+        },
+        {
+          "name": "counter.cmp_jb_walk",
+          "category": "control_flow",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_rotate",
+          "category": "crypto",
+          "confidence": 0.5
+        },
+        {
+          "name": "encoding.base64",
+          "category": "encoding",
+          "confidence": 0.5
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "38": {
+      "loop_id": 38,
+      "header": "be18f0",
+      "backedge": "be191a",
+      "loop_end": "be191c",
+      "range_size": 44,
+      "snapshot_actual_bytes": 44,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 960,
+      "final_iterations": 960,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x18f0",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 44,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "9aadc638e2c3",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "39": {
+      "loop_id": 39,
+      "header": "be1925",
+      "backedge": "be195d",
+      "loop_end": "be195f",
+      "range_size": 58,
+      "snapshot_actual_bytes": 58,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 3008,
+      "final_iterations": 3008,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x1925",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 23,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 58,
+      "label": "crypto.xor_rotate",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "crypto",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "pattern_only",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "s2_source": null,
+        "process_context": [
+          "keygen",
+          "sym_enc"
+        ],
+        "note": "S2=- S3=- families=[]"
+      },
+      "cluster_id": "43ed038a5e84",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 11,
+        "xor": 4
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "crypto.xor_rotate",
+          "category": "crypto",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "crypto.xor_chain_double",
+          "category": "crypto_or_mask_mix",
+          "confidence": 0.4
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "4": {
+      "loop_id": 4,
+      "header": "c08366",
+      "backedge": "c083fe",
+      "loop_end": "c08403",
+      "range_size": 157,
+      "snapshot_actual_bytes": 157,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 172,
+      "final_iterations": 172,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x28366",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 69,
+      "control_transfer_count": 1,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 157,
+      "label": "counter.cmp_jb_walk",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "control_flow",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "73476747daf0",
+      "activity": {
+        "mem_r": 9,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 25,
+        "xor": 2
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "counter.cmp_jb_walk",
+          "category": "control_flow",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "crypto.xor_chain_double",
+          "category": "crypto_or_mask_mix",
+          "confidence": 0.4
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "40": {
+      "loop_id": 40,
+      "header": "be19a0",
+      "backedge": "be1a34",
+      "loop_end": "be1a3a",
+      "range_size": 154,
+      "snapshot_actual_bytes": 154,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 4032,
+      "final_iterations": 4032,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x19a0",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 50,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 154,
+      "label": "crypto.sha2_round",
+      "verified_rules": [
+        {
+          "label": "crypto.sha2_round",
+          "corroboration": {
+            "verdict": "pattern_only",
+            "s2_hits": [],
+            "s3_hits": [],
+            "s2_other": [],
+            "s3_other": [],
+            "s2_source": null,
+            "process_context": [],
+            "note": "S2=- S3=- families=['sha2']"
+          }
+        }
+      ],
+      "family_candidates": [],
+      "category": "crypto",
+      "confidence": 0.8,
+      "corroboration": {
+        "verdict": "pattern_only",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "s2_source": null,
+        "process_context": [],
+        "note": "S2=- S3=- families=['sha2']"
+      },
+      "cluster_id": "c5c9ec1f46b3",
+      "activity": {
+        "mem_r": 12,
+        "mem_w": 6,
+        "calls": 0,
+        "calc": 20,
+        "xor": 7
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "crypto.sha2_round",
+          "category": "crypto",
+          "confidence": 0.8
+        },
+        {
+          "name": "counter.cmp_jb_walk",
+          "category": "control_flow",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_rotate",
+          "category": "crypto",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "crypto.xor_chain_double",
+          "category": "crypto_or_mask_mix",
+          "confidence": 0.4
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "41": {
+      "loop_id": 41,
+      "header": "be1711",
+      "backedge": "be173b",
+      "loop_end": "be173d",
+      "range_size": 44,
+      "snapshot_actual_bytes": 44,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 15,
+      "final_iterations": 15,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x1711",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 44,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "9aadc638e2c3",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "42": {
+      "loop_id": 42,
+      "header": "be1746",
+      "backedge": "be177e",
+      "loop_end": "be1780",
+      "range_size": 58,
+      "snapshot_actual_bytes": 58,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 47,
+      "final_iterations": 47,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x1746",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 23,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 58,
+      "label": "crypto.xor_rotate",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "crypto",
+      "confidence": 0.5,
+      "corroboration": {
+        "verdict": "pattern_only",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "s2_source": null,
+        "process_context": [
+          "keygen",
+          "sym_enc"
+        ],
+        "note": "S2=- S3=- families=[]"
+      },
+      "cluster_id": "43ed038a5e84",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 11,
+        "xor": 4
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "crypto.xor_rotate",
+          "category": "crypto",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "crypto.xor_chain_double",
+          "category": "crypto_or_mask_mix",
+          "confidence": 0.4
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "43": {
+      "loop_id": 43,
+      "header": "be17c0",
+      "backedge": "be1854",
+      "loop_end": "be185a",
+      "range_size": 154,
+      "snapshot_actual_bytes": 154,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 63,
+      "final_iterations": 63,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x17c0",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 50,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 154,
+      "label": "crypto.sha2_round",
+      "verified_rules": [
+        {
+          "label": "crypto.sha2_round",
+          "corroboration": {
+            "verdict": "pattern_only",
+            "s2_hits": [],
+            "s3_hits": [],
+            "s2_other": [],
+            "s3_other": [],
+            "s2_source": null,
+            "process_context": [],
+            "note": "S2=- S3=- families=['sha2']"
+          }
+        }
+      ],
+      "family_candidates": [],
+      "category": "crypto",
+      "confidence": 0.8,
+      "corroboration": {
+        "verdict": "pattern_only",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "s2_source": null,
+        "process_context": [],
+        "note": "S2=- S3=- families=['sha2']"
+      },
+      "cluster_id": "c5c9ec1f46b3",
+      "activity": {
+        "mem_r": 12,
+        "mem_w": 6,
+        "calls": 0,
+        "calc": 20,
+        "xor": 7
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "crypto.sha2_round",
+          "category": "crypto",
+          "confidence": 0.8
+        },
+        {
+          "name": "counter.cmp_jb_walk",
+          "category": "control_flow",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_rotate",
+          "category": "crypto",
+          "confidence": 0.5
+        },
+        {
+          "name": "crypto.xor_stream",
+          "category": "crypto",
+          "confidence": 0.45
+        },
+        {
+          "name": "crypto.xor_chain_double",
+          "category": "crypto_or_mask_mix",
+          "confidence": 0.4
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "44": {
+      "loop_id": 44,
+      "header": "be4a07",
+      "backedge": "be4a14",
+      "loop_end": "be4a16",
+      "range_size": 15,
+      "snapshot_actual_bytes": 15,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x4a07",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 15,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "754fc2b42f54",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "45": {
+      "loop_id": 45,
+      "header": "be61c7",
+      "backedge": "be6359",
+      "loop_end": "be635f",
+      "range_size": 408,
+      "snapshot_actual_bytes": 408,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 10,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x61c7",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 132,
+      "control_transfer_count": 5,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 408,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "d2a81601b5eb",
+      "activity": {
+        "mem_r": 25,
+        "mem_w": 30,
+        "calls": 8,
+        "calc": 38,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "46": {
+      "loop_id": 46,
+      "header": "be7b00",
+      "backedge": "be7b16",
+      "loop_end": "be7b18",
+      "range_size": 24,
+      "snapshot_actual_bytes": 24,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x7b00",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 9,
+      "control_transfer_count": 2,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 24,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "502875ccc29a",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 2,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "47": {
+      "loop_id": 47,
+      "header": "be8c52",
+      "backedge": "be8c8c",
+      "loop_end": "be8c8e",
+      "range_size": 60,
+      "snapshot_actual_bytes": 60,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x8c52",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 21,
+      "control_transfer_count": 1,
+      "capture_complete": false,
+      "capture_end_reason": "ret_instruction",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 60,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "068f5da1ebc7",
+      "activity": {
+        "mem_r": 4,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "48": {
+      "loop_id": 48,
+      "header": "bee0b3",
+      "backedge": "bee0db",
+      "loop_end": "bee0dd",
+      "range_size": 42,
+      "snapshot_actual_bytes": 42,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 5,
+      "final_iterations": 5,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0xe0b3",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 15,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 42,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "73cd01f1d9c7",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 2,
+        "calls": 0,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "49": {
+      "loop_id": 49,
+      "header": "be4a1d",
+      "backedge": "be4a24",
+      "loop_end": "be4a26",
+      "range_size": 9,
+      "snapshot_actual_bytes": 9,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x4a1d",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 9,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "597302914a0f",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "5": {
+      "loop_id": 5,
+      "header": "c08378",
+      "backedge": "c08387",
+      "loop_end": "c08389",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 69,
+      "reported_total_iterations": 21628,
+      "final_iterations": 21628,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x28378",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 8,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "fc7f94922216",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "50": {
+      "loop_id": 50,
+      "header": "be4cc4",
+      "backedge": "be4d18",
+      "loop_end": "be4d1a",
+      "range_size": 86,
+      "snapshot_actual_bytes": 86,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 512,
+      "final_iterations": 512,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x4cc4",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 34,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 86,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "4b070f301d0e",
+      "activity": {
+        "mem_r": 6,
+        "mem_w": 8,
+        "calls": 2,
+        "calc": 8,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "51": {
+      "loop_id": 51,
+      "header": "be8c90",
+      "backedge": "be8d06",
+      "loop_end": "be8d08",
+      "range_size": 120,
+      "snapshot_actual_bytes": 120,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 4,
+      "final_iterations": 4,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x8c90",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 49,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 120,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "f96f725fc1b3",
+      "activity": {
+        "mem_r": 3,
+        "mem_w": 2,
+        "calls": 6,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "52": {
+      "loop_id": 52,
+      "header": "be8fbc",
+      "backedge": "be901e",
+      "loop_end": "be9020",
+      "range_size": 100,
+      "snapshot_actual_bytes": 100,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 509,
+      "final_iterations": 509,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x8fbc",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 32,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 100,
+      "label": "fs.read_write_pair",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "file_io",
+      "confidence": 0.55,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "8e971fda3c45",
+      "activity": {
+        "mem_r": 11,
+        "mem_w": 3,
+        "calls": 3,
+        "calc": 9,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "fs.read_write_pair",
+          "category": "file_io",
+          "confidence": 0.55
+        },
+        {
+          "name": "fs.file_copy_loop",
+          "category": "file_io",
+          "confidence": 0.45
+        },
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "53": {
+      "loop_id": 53,
+      "header": "be927f",
+      "backedge": "be92a2",
+      "loop_end": "be92a4",
+      "range_size": 37,
+      "snapshot_actual_bytes": 37,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 4,
+      "reported_total_iterations": 14,
+      "final_iterations": 14,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x927f",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 11,
+      "control_transfer_count": 0,
+      "capture_complete": false,
+      "capture_end_reason": "overlap_snapshot_only",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 37,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "97e9c39f129b",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 1,
+        "calc": 5,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "6": {
+      "loop_id": 6,
+      "header": "c083c5",
+      "backedge": "c083d4",
+      "loop_end": "c083d6",
+      "range_size": 17,
+      "snapshot_actual_bytes": 17,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 36,
+      "reported_total_iterations": 4477,
+      "final_iterations": 4477,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x283c5",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 8,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 17,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "fc7f94922216",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "7": {
+      "loop_id": 7,
+      "header": "c08404",
+      "backedge": "c08411",
+      "loop_end": "c08413",
+      "range_size": 15,
+      "snapshot_actual_bytes": 15,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 87,
+      "reported_total_iterations": 19083,
+      "final_iterations": 19083,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x28404",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 6,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 15,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "f392fbb5f1d6",
+      "activity": {
+        "mem_r": 1,
+        "mem_w": 1,
+        "calls": 0,
+        "calc": 3,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "8": {
+      "loop_id": 8,
+      "header": "c08378",
+      "backedge": "c08392",
+      "loop_end": "c08394",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 708,
+      "final_iterations": 708,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x28378",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 13,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "ca4263ed9897",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    },
+    "9": {
+      "loop_id": 9,
+      "header": "c083c5",
+      "backedge": "c083df",
+      "loop_end": "c083e1",
+      "range_size": 28,
+      "snapshot_actual_bytes": 28,
+      "snapshot_issue": "",
+      "bitness": 32,
+      "bitness_source": "explicit",
+      "aes_ni": {},
+      "iteration_at_capture": 5,
+      "reported_total_iterations": 131,
+      "final_iterations": 131,
+      "thread_count_seen": 1,
+      "image_path": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe",
+      "image_module": "cng_aes_bradconte_sha256.exe",
+      "image_role": "executable.target",
+      "routine_name": "ground_truth/binaries/upx/CNG_AES_BradConte_SHA256.exe+0x283c5",
+      "instruction_count_meta": null,
+      "instruction_count_disasm": 13,
+      "control_transfer_count": 0,
+      "capture_complete": true,
+      "capture_end_reason": "iteration_end",
+      "snapshot_written": true,
+      "snapshot_complete": true,
+      "safe_copy_bytes": 28,
+      "label": "unknown.utility",
+      "verified_rules": [],
+      "family_candidates": [],
+      "category": "fallback",
+      "confidence": 0.0,
+      "corroboration": {
+        "verdict": "not_applicable",
+        "s2_hits": [],
+        "s3_hits": [],
+        "s2_other": [],
+        "s3_other": [],
+        "note": "non-crypto pattern label"
+      },
+      "cluster_id": "ca4263ed9897",
+      "activity": {
+        "mem_r": 2,
+        "mem_w": 0,
+        "calls": 0,
+        "calc": 4,
+        "xor": 0
+      },
+      "io_summary": {},
+      "crypto_summary": {},
+      "apis_called_in_loop": [],
+      "matches": [
+        {
+          "name": "unknown.utility",
+          "category": "fallback",
+          "confidence": 0.0
+        }
+      ],
+      "suppressed_crypto": []
+    }
+  },
+  "repeated_blocks": {
+    "status": "ok",
+    "content_sha256": "7fc76799f83a283121653982a5e2b6d07e482e668c2b16c29d2e17d61c62cdfc",
+    "blocks": 375,
+    "version": 4,
+    "regions": 148,
+    "logical_bytes": 4857,
+    "minimum": 4,
+    "code_bytes": 4448,
+    "rejected": 0,
+    "skipped": 1,
+    "sites": [],
+    "bitness": 32,
+    "omitted": 0,
+    "rules": [
+      "crypto.xor_stream",
+      "crypto.xor_rotate",
+      "crypto.aes_ni",
+      "crypto.aes_software_sbox",
+      "crypto.aes_mixcolumns",
+      "crypto.aes_ttable",
+      "crypto.sha1_round",
+      "crypto.sha2_round",
+      "crypto.md5_round",
+      "crypto.chacha_quarter",
+      "crypto.bignum_modexp",
+      "crypto.bignum_montgomery",
+      "crypto.crc32_table",
+      "crypto.xor_pointer_walk_double",
+      "crypto.xor_chain_double",
+      "crypto.des_feistel_round",
+      "crypto.salsa20_quarter",
+      "crypto.hmac_ipad_opad",
+      "crypto.tea_round"
+    ],
+    "scanned": 374,
+    "rule_matches": [
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 5958,
+        "size": 58,
+        "entries": 47,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 5958,
+        "size": 58,
+        "entries": 47,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 5958,
+        "size": 58,
+        "entries": 47,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 6080,
+        "size": 154,
+        "entries": 63,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 6080,
+        "size": 154,
+        "entries": 63,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.sha2_round",
+        "rva": 6080,
+        "size": 154,
+        "entries": 63,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 6080,
+        "size": 154,
+        "entries": 63,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 6374,
+        "size": 54,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 6428,
+        "size": 67,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 6428,
+        "size": 67,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 6428,
+        "size": 67,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 6437,
+        "size": 58,
+        "entries": 3008,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 6437,
+        "size": 58,
+        "entries": 3008,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 6437,
+        "size": 58,
+        "entries": 3008,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 6495,
+        "size": 58,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 6560,
+        "size": 154,
+        "entries": 4032,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 6560,
+        "size": 154,
+        "entries": 4032,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.sha2_round",
+        "rva": 6560,
+        "size": 154,
+        "entries": 4032,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 6560,
+        "size": 154,
+        "entries": 4032,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 6564,
+        "size": 150,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 6564,
+        "size": 150,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.sha2_round",
+        "rva": 6564,
+        "size": 150,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_chain_double",
+        "rva": 6564,
+        "size": 150,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 9232,
+        "size": 69,
+        "entries": 28,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 19876,
+        "size": 30,
+        "entries": 7,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_rotate",
+        "rva": 31666,
+        "size": 31,
+        "entries": 4,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 54699,
+        "size": 29,
+        "entries": 6,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "rule": "crypto.xor_stream",
+        "rva": 85302,
+        "size": 51,
+        "entries": 4,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      }
+    ],
+    "rule_sites": [
+      {
+        "family": "SHA-2",
+        "status": "inferred",
+        "evidence": "SHA-2 rotations with Choice and Majority feeding additions",
+        "rule": "crypto.sha2_round",
+        "rva": 6080,
+        "size": 154,
+        "entries": 63,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      },
+      {
+        "family": "SHA-2",
+        "status": "inferred",
+        "evidence": "SHA-2 rotations with Choice and Majority feeding additions",
+        "rule": "crypto.sha2_round",
+        "rva": 6564,
+        "size": 150,
+        "entries": 64,
+        "image_id": 2,
+        "image_base": 12451840,
+        "main": true,
+        "image_role": "executable.target"
+      }
+    ],
+    "variant_sites": [],
+    "family_candidates": []
+  },
+  "snapshot_issues": {},
+  "decode_modes": {
+    "32": 53
+  },
+  "cryptographic_findings": [
+    {
+      "algorithm": "AES",
+      "kind": "cipher",
+      "status": "supported",
+      "evidence": [
+        "BCryptEncrypt input/output match (CBC)"
+      ],
+      "loop_ids": [],
+      "key_refs": [
+        "ref-01"
+      ],
+      "evidence_sites": {},
+      "material_only": false,
+      "structural_only": false,
+      "variants": [
+        {
+          "name": "AES-256-CBC",
+          "status": "supported",
+          "source": "input/output match"
+        }
+      ]
+    },
+    {
+      "algorithm": "SHA-2",
+      "kind": "hash",
+      "status": "inferred",
+      "evidence": [
+        "SHA-2 rotations with Choice and Majority feeding additions",
+        "Repeated main-image block (crypto.sha2_round): SHA-2 rotations with Choice and Majority feeding additions"
+      ],
+      "loop_ids": [
+        37,
+        40,
+        43
+      ],
+      "key_refs": [],
+      "evidence_sites": {
+        "SHA-2 rotations with Choice and Majority feeding additions": [
+          37,
+          40,
+          43
+        ]
+      },
+      "material_only": false,
+      "structural_only": false,
+      "repeated_block_sites": [
+        {
+          "family": "SHA-2",
+          "status": "inferred",
+          "evidence": "SHA-2 rotations with Choice and Majority feeding additions",
+          "rule": "crypto.sha2_round",
+          "rva": 6080,
+          "size": 154,
+          "entries": 63,
+          "image_id": 2,
+          "image_base": 12451840,
+          "main": true,
+          "image_role": "executable.target"
+        },
+        {
+          "family": "SHA-2",
+          "status": "inferred",
+          "evidence": "SHA-2 rotations with Choice and Majority feeding additions",
+          "rule": "crypto.sha2_round",
+          "rva": 6564,
+          "size": 150,
+          "entries": 64,
+          "image_id": 2,
+          "image_base": 12451840,
+          "main": true,
+          "image_role": "executable.target"
+        }
+      ]
+    },
+    {
+      "algorithm": "XOR rotate",
+      "kind": "operation",
+      "status": "candidate",
+      "evidence": [
+        "Loop rule xor_rotate"
+      ],
+      "loop_ids": [
+        14,
+        39,
+        42
+      ],
+      "key_refs": [],
+      "evidence_sites": {
+        "Loop rule xor_rotate": [
+          14,
+          39,
+          42
+        ]
+      }
+    }
+  ],
+  "unassigned_key_refs": [],
+  "key_references": [
+    {
+      "ref": "ref-01",
+      "inventory": "sym_keys",
+      "index": 0,
+      "length": 32,
+      "source": "BCryptGenerateSymmetricKey",
+      "relation": "verified operation",
+      "tagged_uses": [
+        "BCryptEncrypt"
+      ],
+      "operation_check": {
+        "family": "AES",
+        "pattern": "CBC",
+        "matched": 31,
+        "input_seq": 2,
+        "output_seq": 3
+      },
+      "algorithm": "AES",
+      "variant_names": [
+        "AES-256-CBC"
+      ]
+    }
+  ],
+  "findings_version": "algorithm-inventory-v27",
+  "identified_algorithms": [
+    "AES",
+    "SHA-2"
+  ],
+  "identified_ciphers": [
+    "AES"
+  ],
+  "identified_hashes": [
+    "SHA-2"
+  ],
+  "operation_ciphers": [
+    "AES"
+  ],
+  "material_only_ciphers": [],
+  "code_only_ciphers": [],
+  "tentative_algorithms": []
+}

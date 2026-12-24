@@ -1,6 +1,9 @@
 # Sample Report — `example_trace`
 
-> Unified per-sample evidence report. Consolidates paper-grade citation-backed evidence with execution-order timeline and per-loop behavior categorization. All numerical claims here align with the **RANSACK per-sample metrics** (Key Detection / File Recoverability / Loop-Based Behavior Recovery).
+> **Excluded snapshots** 0 failed or partial writes and 3 invalid records.
+
+
+> The report summarizes API observations, key evidence, recovery leads and loop labels.
 
 ## 1. Identity
 
@@ -8,31 +11,61 @@
 |---|---|
 | family tag | `example` |
 | session | `example_trace` |
-| execution_quality | **encrypted_partial** |
-| recovery tier | **INFEASIBLE** (0/7 RC cases matched) |
-| `NO_PAYLOAD_RUN` flag | `False` |
-| `VALIDATED` flag | `False` |
-| primary cipher | **no cipher identified** |
-| key_chain_depth | 0 |
-| runtime_sec | 0.06 |
+| execution_quality | **activity_observed** |
+| recovery tier | **NO_RC_MATCH** (0/7 RC cases matched) |
+| Encryption API attempts | 0 |
+| File validation | unassessed |
+| Maximum key graph depth | 0 |
+| runtime_sec | 0.03 |
 
-## 2. Recovery Verdict (paper PRIMARY metric)
+### Cryptographic findings
 
-- **strict RC checklist (RC-01..RC-07)**: `(none fired)` — falls into the confident no-match bucket
-- **Loop-Based Crypto Behavior Identification**: no (primary cipher = `no cipher identified`)
-- **Key Detection** (any of: captured asymmetric private key, memory-residue key, inline symmetric key, hardcoded key, or RNG output): no
-- **File Recoverability**: no
+No cryptographic findings were recorded.
+
+**Unassigned key IDs**  —
+
+## 2. Recovery evidence
+
+- **RC checklist** No predicate matched the available evidence.
+- **Cipher loop label observed** no
+- **RC and write API observed in one process** no
+- **File recovery validation** unassessed
+
+| Observation | Result |
+|---|---|
+| RNG calls with observed output | 0 |
+| Cipher operation evidence | — |
+| Key material or setup only | — |
+| Buffer material observed | no |
+| Symmetric key candidate | no |
+| Candidate linked to cipher use by tag | no |
+| Target key match | unassessed |
+
+A complete candidate may serve an auxiliary operation. A target match requires an independent reference key for the evaluated path.
 
 ## 3. Cryptographic Behavior (API trace)
 
-| metric | count | spec/source |
+| RNG observation | Count |
+|---|---:|
+| API attempts | 0 |
+| Failed calls / invalid lengths / remaining attempts without observed output | 0 / 0 / 0 |
+| Calls with observed output | 0 |
+| Confirmed status / unknown status | 0 / 0 |
+| Direct bytes with known length | 0 |
+| Missing lengths / delegated calls | 0 / 0 |
+| Source pairs with key generation or derivation | 0 |
+
+Direct bytes exclude delegated calls. RC-05 records output for review. It does not establish seed predictability, key use or file recovery.
+
+Encryption API attempts across API layers **0**. One operation can trigger multiple calls. An attempt does not establish success.
+
+| metric | count | source |
 |---|---:|---|
-| RNG calls | 0 | FIPS-140-2 §4.6 (NIST SP 800-90A); MS Learn CNG/CryptoAPI |
-| Sym encrypt calls | 0 | MS Learn BCryptEncrypt; FIPS-197 (AES) |
+| Encryption API attempts | 0 | Observed calls across layers |
 | Asym blobs captured | 0 | MS Learn BCryptExportKey; PKCS#1 |
-| Unique sym keys (chain) | 0 | RFC 5246 / FIPS-197 |
-| KDF chain depth | 0 | RFC 2104 (HMAC) / RFC 5869 (HKDF) |
-| Hardcoded-key ratio | 0.00 | RC-04 indicator (Bajpai & Enbody 2020) |
+| Distinct buffers in the symmetric inventory | 0 | RFC 5246 / FIPS-197 |
+| Maximum key graph depth | 0 | All edge types |
+| Symmetric sinks without observed RNG ancestry | no eligible tags | RC-04 indicator (Bajpai & Enbody 2020) |
 
 ## 4. File Operations
 
@@ -47,19 +80,15 @@
 
 > 14-category classification from Ransack loop classifier, spec-grounded via the loop-pattern and cipher-constant catalogs.
 
-| Category | Clusters | Iter weight | Meaning |
+| Category | Clusters | Observed iterations | Meaning |
 |---|---:|---:|---|
-| `control_flow` | 1 | 7 | Control flow dispatch (indirect call, virtual table, jump table) |
 
-## 6. Execution-Order Timeline (top 10 scored loops)
+## 6. Top 10 scored loops
 
-> Per-loop scoring weights iteration count, crypto-call density, and classifier confidence.
+No loop counts available for the displayed process.
 
-| rank | score | label | iters | header IP | cluster id | module |
+| rank | score | label | observed iters | header IP | cluster id | module |
 |---:|---:|---|---:|---|---|---|
-| 1 | 4 | `anti.short_loop` | 3 | `0xb5af13` | `3aeeb73ef9e3` | `hdlocker.exe` |
-| 2 | 3 | `anti.short_loop` | 2 | `0xc2bbf7` | `3aeeb73ef9e3` | `hdlocker.exe` |
-| 3 | 3 | `anti.short_loop` | 2 | `0xc55674` | `3aeeb73ef9e3` | `hdlocker.exe` |
 
 ## 7. References — Per-Claim Citation Map
 

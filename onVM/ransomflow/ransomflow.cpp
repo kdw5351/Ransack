@@ -23,6 +23,10 @@ KNOB<UINT32> KnobKeySnapshotBytes    (KNOB_MODE_WRITEONCE, "pintool", "key_snaps
 // clang-format on
 
 static string gTopOutputDirectory;
+std::atomic<bool> gAutoFlushStop(false);
+static std::atomic<bool> gInterrupted(false);
+static std::atomic<bool> gOutputFailed(false);
+static std::atomic<UINT32> gActiveLoopThreads(0);
 
 bool gIsManaged = false;
 
@@ -34,12 +38,11 @@ HANDLE gTraceHandle = INVALID_HANDLE_VALUE;
 string gTracePath;
 string gGlobalBuffer;
 
-PIN_LOCK gFirstSeenLock, gGlobalSeqLock;
-map<pair<ADDRINT, ADDRINT>, UINT32> *gLoopFirstSeen = NULL;
+PIN_LOCK gFirstSeenLock;
+map<LoopKey, LoopTotals> *gLoopFirstSeen = NULL;
 UINT32 gGlobalLoopSeq = 0;
 map<ADDRINT, StaticMeta *> *gMeta = NULL;
 
-map<ADDRINT, InstructionMeta *> *gInstructionMeta = NULL;
 map<LoopKey, UINT32> *gCapturedLoopIds = NULL;
 map<UINT32, LoopCaptureSummary> *gLoopCaptureSummaries = NULL;
 UINT32 gNextCaptureId = 1;
@@ -47,10 +50,10 @@ WinApi::ULONGLONG gStartTickMs = 0;
 std::size_t gPeakWorkingSetBytes = 0;
 WinApi::ULONGLONG gLastMemorySampleTickMs = 0;
 
-ChunkedLog gImageLog, gIoLog, gCryptoLog, gKeyResidueLog;
+ChunkedLog gImageLog, gCryptoLog, gKeyResidueLog;
 
 string gOutputDirectory;
-string gImageLogPath, gIoLogPath, gCryptoLogPath, gLoopLogPath;
+string gImageLogPath, gCryptoLogPath, gLoopLogPath;
 string gDllSummaryPath, gDoneSignalPath, gMainImagePath, gKeyResidueLogPath;
 
 static bool InitializeOutputFiles() {
@@ -66,7 +69,6 @@ static bool InitializeOutputFiles() {
   EnsureDirectoryChain(gOutputDirectory);
 
   gImageLogPath      = JoinPath(gOutputDirectory, "images.jsonl");
-  gIoLogPath         = JoinPath(gOutputDirectory, "io_events.jsonl");
   gCryptoLogPath     = JoinPath(gOutputDirectory, "crypto_events.jsonl");
   gLoopLogPath       = JoinPath(gOutputDirectory, "loop_events.jsonl");
   gDllSummaryPath    = JoinPath(gOutputDirectory, "loaded_dlls.json");
@@ -74,7 +76,6 @@ static bool InitializeOutputFiles() {
   gKeyResidueLogPath = JoinPath(gOutputDirectory, "key_residue_snapshots.jsonl");
 
   const size_t chunkBytes = (size_t)KnobChunkBytes.Value();
-  if (!InitChunkedLog(&gIoLog, gIoLogPath, chunkBytes)) return false;
   if (!InitChunkedLog(&gCryptoLog, gCryptoLogPath, chunkBytes)) return false;
   if (KnobKeySnapshotBytes.Value() > 0) {
     if (!InitChunkedLog(&gKeyResidueLog, gKeyResidueLogPath, chunkBytes)) return false;
@@ -85,8 +86,10 @@ static bool InitializeOutputFiles() {
 
 
 // Unity build: each .cpp below is included into this single TU in order.
+#include "src/io_counts.cpp"
 #include "src/api_hooks.cpp"
 #include "src/key_tracking.cpp"
+#include "src/repeated_blocks.cpp"
 #include "src/loop_detection.cpp"
 #include "src/loop_lifecycle.cpp"
 #include "src/rule_catalog.cpp"
@@ -121,19 +124,23 @@ int main(int argc, char *argv[]) {
   PIN_InitLock(&gStatsLock);
   PIN_InitLock(&gTraceLock);
   PIN_InitLock(&gFirstSeenLock);
-  PIN_InitLock(&gGlobalSeqLock);
-  gLoopFirstSeen = new map<pair<ADDRINT, ADDRINT>, UINT32>();
+  gLoopFirstSeen = new map<LoopKey, LoopTotals>();
   gMeta = new map<ADDRINT, StaticMeta *>();
 
   gTlsKey = PIN_CreateThreadDataKey(0);
-  gInstructionMeta = new map<ADDRINT, InstructionMeta *>();
   gCapturedLoopIds = new map<LoopKey, UINT32>();
   gLoopCaptureSummaries = new map<UINT32, LoopCaptureSummary>();
 
+  if (!InitializeRuleCatalog()) {
+    std::cerr << "Ransomflow: missing or invalid rule catalog at "
+              << GetRuleCatalogDirectory() << std::endl;
+    return -1;
+  }
   if (!InitializeOutputFiles()) return -1;
+  if (!repeat_code::Initialize()) return -1;
+  io_counts::Initialize();
   WriteProcInfo();
 
-  InitializeRuleCatalog();
   InitializeKeyTracking();
 
   gStartTickMs = GetTickCount64();
@@ -142,7 +149,9 @@ int main(int argc, char *argv[]) {
   StartAutoFlushThread();
 
   IMG_AddInstrumentFunction(OnImgLoad, 0);
+  IMG_AddUnloadFunction(OnLoopImageUnload, 0);
   TRACE_AddInstrumentFunction(OnTrace, 0);
+  TRACE_AddInstrumentFunction(repeat_code::Instrument, 0);
   PIN_AddThreadStartFunction(OnThreadStart, 0);
   PIN_AddThreadFiniFunction(OnThreadFini, 0);
   PIN_AddFiniFunction(OnFini, 0);

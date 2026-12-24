@@ -5,4 +5,5 @@
 
 static bool CaptureLoopArtifacts(UINT32 captureId, ThreadState *threadState,
                                  const LoopKey &key,
-                                 const ThreadLoopState &loopState);
+                                 const ThreadLoopState &loopState,
+                                 const PendingLoopSnapshot &snapshot);
