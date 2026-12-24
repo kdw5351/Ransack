@@ -127,5 +127,6 @@ They are intended for victims, incident responders, and academic researchers, no
 |---|---|
 | `<family>/*.py` | Standalone recovery implementation and any family-specific helper. |
 | `<family>/README.md` | Family-specific recovery summary, usage, recovery details, validation, and analysis reports. |
+| [`sample_trace/`](sample_trace/) | One trace archive per family, named `<family>_<SHA-256>.zip`. |
 | `<family>/analysis_report/` | Machine-generated RANSACK reports and source view for the analyzed run. |
 | `<family>/validation/` | Partial synthetic regression subset, runner, and last passing log. |

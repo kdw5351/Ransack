@@ -61,11 +61,9 @@ Each trace receives intermediate results in `_analysis/` and a report bundle in 
 | [assets](assets/) | Six JSON catalogues and [rule provenance](assets/rule_evidence/). |
 | [recovery_tools](recovery_tools/) | Family-specific recovery tools, analyst notes, historical results and small synthetic validation subsets for 13 families. |
 | [2_data](2_data/README.md) | Ground-truth benchmark, RANSACK traces and reports, sample review, cross-tool comparison, and a script that reproduces Tables 4–6. |
-| [data/samples.csv](data/samples.csv) | SHA-256 digests of the 6,818 samples selected for the archived reports. |
-| [data/reports](data/reports/) | 7,096 historical summaries in 6,326 sample directories. Of those directories, 770 contain separate 32-bit and 64-bit summaries. |
-| [data/sample_trace](data/sample_trace/) | 13 ZIP archives containing historical traces. |
+| [recovery_tools/sample_trace](recovery_tools/sample_trace/) | 13 ZIP archives with traces used in the recovery studies. |
 
-The archived reports predate the current analyser. A sample with two architecture-specific summaries counts once at the sample level. Current results can differ when you analyse an older trace again.
+This release omits the ransomware binaries and the raw traces from the corpus study.
 
 The [recovery studies](recovery_tools/README.md) describe what each tool needed beyond the captured evidence. Twelve families used byte-for-byte comparison with retained originals. Makop used internal file-structure checks. The included synthetic subsets exercise the tools on a small selection of inputs. The original evaluation corpora are outside this release.
 
