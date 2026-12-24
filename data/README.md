@@ -8,6 +8,6 @@ This directory contains records from the ransomware corpus study and the recover
 
 Complete report sets for the thirteen recovery studies are stored under `../recovery_tools/<family>/analysis_report/`.
 
-Sample names in `samples.csv` apply only to `reports/` and `sample_trace/`. The [sample review](../2_data/case_review/README.md) numbers its samples separately, so the same name can refer to a different binary. Compare samples by SHA-256, not by name.
+The [sample review](../2_data/case_review/README.md) recorded executable digests separately. The two sources agree on LockCrypt_1 and differ on TeslaCrypt_12.
 
 The release omits ransomware binaries and the full corpus of raw traces and memory snapshots.
