@@ -40,8 +40,6 @@ After analysis, we masked user and host paths, identifiers, buffer addresses, ha
 
 The [candidate list](population.csv) contains 272 sample–family pairs, of which 111 met the eligibility criteria. [reproduce.py](../reproduce.py) ranks each pair by the SHA-256 digest of three newline-separated UTF-8 fields in order — `ransack-table5-inferred-v1`, the family, and `capture_id`. It cycles through families in alphabetical order, taking the lowest-ranked eligible pair from an unused label group. It checks the 20 selected samples and their order against [selection.csv](selection.csv).
 
-`pe_sha256` gives the executable digest recorded for two samples. For the other 18, `sha256` comes from [samples.csv](../../data/samples.csv), matched by sample name. Ryuk1 uses the `Ryuk_1` entry.
-
 | Record | Interpretation |
 |---|---|
 | [traces.csv](traces.csv) | `detail_sha256` identifies the original JSON and `released_detail_sha256` the redacted JSON. `trace_sha256` and `detail_archive_sha256` identify the two released ZIP files. |
